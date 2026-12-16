@@ -1,0 +1,50 @@
+# t1-script-libs
+
+Classes, mixins and importable libraries for **Starsiege: Tribes** (Tribes 1, version 1.40), written entirely in plain T1 script. No plugin and no executable changes. Client-side.
+
+```
+import("std.class");
+import("std.lifecycle");
+
+Class::create("Greeter");
+Class::use("Greeter", "Lifecycle");
+
+function Greeter::onConnect(%this)
+{
+    echo("Welcome to the server!");
+}
+
+Obj::new("Greeter");
+```
+
+## Install
+
+1. Copy the contents of `config/` into your Tribes `config\` folder.
+2. Add this line near the top of `config\autoexec.cs`:
+
+   ```
+   exec("libs\\lib.cs");
+   ```
+
+## Libraries
+
+| Library | What it does |
+|---|---|
+| `std.class` | classes, instances, inheritance, mixins |
+| `std.lifecycle` | connect, disconnect and match events as class methods |
+| `std.events` | the game's own events (flags, kills, joins) as class methods |
+| `std.matcher` | turn server text into method calls |
+| `std.list` | lists |
+| `std.timer` | delayed and repeating calls, cooldowns |
+| `std.hud` | HUD panels, labels and line feeds (needs a `Hud::New` manager script) |
+
+## Try it
+
+```
+exec("probe.cs");        Probe::run();         // checks engine assumptions
+exec("demo_classes.cs"); Demo::run();
+exec("import_demo.cs");  ImportDemo::run();
+exec("timer_demo.cs");   TimerDemo::run();
+```
+
+See [docs/SPEC.md](docs/SPEC.md) for the full specification, reference and known limitations. Some engine assumptions are still unconfirmed on a real build; the spec lists them.

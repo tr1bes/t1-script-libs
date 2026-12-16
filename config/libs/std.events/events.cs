@@ -1,0 +1,96 @@
+// events.cs  -  mixin that hands the game's own events to your classes.
+// Load after std.class (import("std.events") does that for you).
+//
+//   Class::use("MyClass", "GameEvents");
+//
+// then define any of these methods on your class. Each one is optional.
+// The first argument is always the instance (%this).
+//
+//   method                                 arguments after %this
+//   -------------------------------------  ------------------------------
+//   onClientJoin                           %cl
+//   onClientDrop                           %cl
+//   onClientChangeTeam                     %cl, %newTeam
+//   onClientScoreAdd                       %cl, %scoreAdd
+//   onFlagUpdate                           (none)   a flag changed state; ask the game
+//   onFlagTimerUpdate                      (none)   ticks while a flag lies dropped
+//   onFlagGrab                             %flagTeam, %cl
+//   onFlagPickup                           %flagTeam, %cl
+//   onFlagDrop                             %flagTeam, %cl
+//   onFlagReturn                           %flagTeam, %cl   (%cl is 0 on an automatic return)
+//   onFlagStandoffReturn                   %flagTeam, %cl
+//   onFlagCap                              %flagTeam, %cl
+//   onFlagAssist                           %cl
+//   onFlagCarrierKill                      %killer
+//   onClientKilled                         %killer, %victim, %damageType
+//   onClientTeamKilled                     %killer, %victim, %damageType
+//   onClientSuicided                       %victim, %damageType
+//
+// %cl, %killer and %victim are client ids. Use Client::getName(%cl) and
+// Client::getTeam(%cl) for names and teams.
+//
+// The first argument of the flag events is a team number. A working stats
+// script (Collector) treats it as the team whose flag it is, but check that on
+// your build before relying on it. If you need to know which team a flag
+// carrier is on, ask the player: Client::getTeam(%cl).
+//
+// The event names and argument lists come from a working stats script
+// (Collector). Connect, disconnect and match events are in std.lifecycle.
+
+Mixin::create("GameEvents");
+
+// runs once when any class does Class::use(..., "GameEvents")
+function GameEvents::onUse(%class)
+{
+    GameEvents::wire();
+}
+
+function GameEvents::wire()
+{
+    if ($GameEvents::wired == 1) {
+        return;
+    }
+    $GameEvents::wired = 1;
+
+    Event::Attach(eventClientJoin,           "GameEvents::fireClientJoin");
+    Event::Attach(eventClientDrop,           "GameEvents::fireClientDrop");
+    Event::Attach(eventClientChangeTeam,     "GameEvents::fireClientChangeTeam");
+    Event::Attach(eventClientScoreAdd,       "GameEvents::fireClientScoreAdd");
+
+    Event::Attach(eventFlagUpdate,           "GameEvents::fireFlagUpdate");
+    Event::Attach(eventFlagTimerUpdate,      "GameEvents::fireFlagTimerUpdate");
+
+    Event::Attach(eventFlagGrab,             "GameEvents::fireFlagGrab");
+    Event::Attach(eventFlagPickup,           "GameEvents::fireFlagPickup");
+    Event::Attach(eventFlagDrop,             "GameEvents::fireFlagDrop");
+    Event::Attach(eventFlagReturn,           "GameEvents::fireFlagReturn");
+    Event::Attach(eventFlagStandoffReturn,   "GameEvents::fireFlagStandoffReturn");
+    Event::Attach(eventFlagCap,              "GameEvents::fireFlagCap");
+    Event::Attach(eventFlagAssist,           "GameEvents::fireFlagAssist");
+    Event::Attach(eventFlagCarrierKill,      "GameEvents::fireFlagCarrierKill");
+
+    Event::Attach(eventClientKilled,         "GameEvents::fireClientKilled");
+    Event::Attach(eventClientTeamKilled,     "GameEvents::fireClientTeamKilled");
+    Event::Attach(eventClientSuicided,       "GameEvents::fireClientSuicided");
+}
+
+// One small function per event: pass the arguments on to every instance.
+function GameEvents::fireClientJoin(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onClientJoin", %a, %b, %c); }
+function GameEvents::fireClientDrop(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onClientDrop", %a, %b, %c); }
+function GameEvents::fireClientChangeTeam(%a, %b, %c)   { Mixin::broadcast("GameEvents", "onClientChangeTeam", %a, %b, %c); }
+function GameEvents::fireClientScoreAdd(%a, %b, %c)     { Mixin::broadcast("GameEvents", "onClientScoreAdd", %a, %b, %c); }
+function GameEvents::fireFlagUpdate(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onFlagUpdate", %a, %b, %c); }
+function GameEvents::fireFlagTimerUpdate(%a, %b, %c)    { Mixin::broadcast("GameEvents", "onFlagTimerUpdate", %a, %b, %c); }
+
+function GameEvents::fireFlagGrab(%a, %b, %c)           { Mixin::broadcast("GameEvents", "onFlagGrab", %a, %b, %c); }
+function GameEvents::fireFlagPickup(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onFlagPickup", %a, %b, %c); }
+function GameEvents::fireFlagDrop(%a, %b, %c)           { Mixin::broadcast("GameEvents", "onFlagDrop", %a, %b, %c); }
+function GameEvents::fireFlagReturn(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onFlagReturn", %a, %b, %c); }
+function GameEvents::fireFlagStandoffReturn(%a, %b, %c) { Mixin::broadcast("GameEvents", "onFlagStandoffReturn", %a, %b, %c); }
+function GameEvents::fireFlagCap(%a, %b, %c)            { Mixin::broadcast("GameEvents", "onFlagCap", %a, %b, %c); }
+function GameEvents::fireFlagAssist(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onFlagAssist", %a, %b, %c); }
+function GameEvents::fireFlagCarrierKill(%a, %b, %c)    { Mixin::broadcast("GameEvents", "onFlagCarrierKill", %a, %b, %c); }
+
+function GameEvents::fireClientKilled(%a, %b, %c)       { Mixin::broadcast("GameEvents", "onClientKilled", %a, %b, %c); }
+function GameEvents::fireClientTeamKilled(%a, %b, %c)   { Mixin::broadcast("GameEvents", "onClientTeamKilled", %a, %b, %c); }
+function GameEvents::fireClientSuicided(%a, %b, %c)     { Mixin::broadcast("GameEvents", "onClientSuicided", %a, %b, %c); }

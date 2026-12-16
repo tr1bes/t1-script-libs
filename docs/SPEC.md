@@ -1,0 +1,524 @@
+# T1 Script Libraries
+
+Classes, mixins and importable libraries for Starsiege: Tribes (Tribes 1, version 1.40) script, written entirely in plain T1 script. No plugin, no executable changes.
+
+This document is the full specification. The source is in the `config/` folder.
+
+---
+
+## 1. Goals
+
+- Let T1 script authors write **class-style code** (classes, inheritance, instances, reusable behaviour) so they stop copying the same code between mods.
+- Provide an **import system** so shared code lives in **libraries** that load once, in dependency order, with version checks and name-clash warnings.
+- Ship a small **standard library** (events, lifecycle hooks, text matching, lists, timers, HUD pieces) written in that style.
+- Look and feel like normal T1 script. New ideas are function calls (`import("std.list")`, `Class::create("Vehicle")`), not new syntax, so beginners can read it.
+- Client-side focus. Nothing here needs server changes.
+
+### Non-goals
+
+- No new syntax. Method-call syntax such as `%obj.method()` was considered and dropped: T1 uses `.` for engine object properties, and properties cannot be attached to plain numeric ids.
+- No unloading. T1 functions stay defined until the game restarts.
+- No side-by-side library versions. T1 has one global function space, so there is one copy of each library name.
+
+---
+
+## 2. Status
+
+The code has been written from the T1 manual, real 1.40 scripts and testing feedback, but has only been partly exercised in game.
+
+**Seen working in game:** the importer loads libraries, classes and instances work, mixins resolve, `std.list` works, and the `ImportDemo` output prints correctly.
+
+**Found and fixed during testing:** `getWord` returns `-1` (not an empty string) when the index is past the end of the text. Word counting no longer relies on it (see section 12).
+
+**Still to confirm on a real build** (run `probe.cs`; see section 11):
+
+- `eval` can assign a function result to a global (dynamic dispatch depends on this).
+- `String::ICompare` returns `0` for equal strings.
+- `String::findSubStr` returns `-1` when the text is not found.
+- `exec` paths are relative to `config\`, and `isFile` needs `config\\` in front.
+- `Hud::New` accepts quoted function names for its wake and sleep arguments.
+
+---
+
+## 3. Engine facts used (Tribes 1.40)
+
+These were gathered from the TRIBES Script Programming manual (Jacob "Vage" Gohlke, public domain), community scripts, and scripts supplied during development. The libraries only depend on the items marked **used**.
+
+| Area | Fact | Use |
+|---|---|---|
+| Variables | `%local`, `$global`, `$a::b` namespaced globals, created on first assignment | used |
+| Strings | `@` joins strings (confirmed running). Real scripts also use `~` to join | `@` used |
+| Compare | `==` and `!=` are used on strings in real scripts. Case sensitivity is not confirmed, so case-insensitive tests use `String::ICompare(a, b) == 0` | used |
+| Empty test | `String::len(x) == 0`, so a value of `0` is never mistaken for `""` | used |
+| Operators | `++ -- += &&` `\|\|` `!` and `^` appear in real scripts | `++ += && \|\| !` used |
+| Ternary, switch | `? :` and `switch/case/break/default` appear in real 1.40 scripts | avoided in libraries |
+| Arrays | Subscripts are just text glued onto the name: `$A[%i]` is `$A<i>`. Multi-index (`$A[%x, %y]`) works. Subscripts can be strings or variables | single index with `_`-joined keys used |
+| Functions | `function Name::method(%args) { ... }` | used |
+| `getWord(text, i)` | 0-based. **Returns `-1` past the end** | used only in range |
+| `String::len`, `String::getSubStr(str, start, length)` | length, not end index | used |
+| `String::findSubStr` | assumed `-1` when absent | used (version parsing, word count) |
+| `String::explode(text, sep, "arr")` | fills `$arr[0..]`, returns count | not used |
+| `$Name++` on an unset global | works without initialising it (seen in a real script). Globals also appear case-insensitive there (`$Schedule::id` and `$Schedule::ID` are one variable), so avoid names that differ only by case | noted |
+| `String::Escape` | seen in a real script; not used here | not used |
+| `String::escapeFormatting` | makes player names safe in HUD text | used (HUD) |
+| `eval("code;")` | runs a string as script | used (`Fn::call`) |
+| `*$var()` | calls a function whose name is in a variable | seen, not used (possible replacement for `eval`) |
+| `schedule("code;", seconds)` | runs later. A real script schedules `Schedule::Exec(\"tag\", 1);`, so namespaced functions with quoted arguments work | used (`std.timer`) |
+| `isFunction(name)` | exists on 1.40 | used |
+| `isFile(path)`, `exec(path)` | file check and script load | used |
+| `deleteVariables("$Prefix*")`, `export("$Pat*", "file")` | bulk variable helpers | not used |
+| Properties | `%obj.field` works on engine objects only, not on plain numbers | not used |
+| Events | `Event::Attach(eventName, "Function")` (bare function names also work) | used |
+| Client | `Client::getFirst`, `getNext` (end on `-1`), `getName`, `getTeam`, `getManagerId()`, `getSimTime()` | used in examples |
+| GUI | `newObject(name, FearGuiFormattedText, x, y, w, h)`, `addToSet`, `removeFromSet`, `Control::SetValue`, `Control::SetVisible` | used (HUD) |
+| HUD text tags | `<f1>`..`<f3>` font/colour, `<b3,3:path>` bitmap | used (HUD) |
+
+### Event names confirmed in real scripts
+
+`eventConnected`, `eventConnectionAccepted`, `eventLeaveServer`, `eventMatchStarted`, `eventChangeMission`, `eventMissionInfo`, `eventLoadPlayGui`, `eventExit`, `eventGuiOpen`, `eventGuiClose`, `eventClientJoin`, `eventClientDrop`, `eventClientChangeTeam`, `eventClientScoreAdd`, `eventFlagGrab`, `eventFlagPickup`, `eventFlagDrop`, `eventFlagReturn`, `eventFlagStandoffReturn`, `eventFlagCap`, `eventFlagAssist`, `eventFlagCarrierKill`, `eventFlagUpdate`, `eventFlagTimerUpdate`, `eventClientKilled`, `eventClientTeamKilled`, `eventClientSuicided`.
+
+---
+
+## 4. Concepts
+
+- **Class**: a blueprint, created with `Class::create("Vehicle")`. Methods are ordinary functions named `Vehicle::method(%this, ...)`.
+- **Instance**: one live copy of a class, created with `Obj::new("Vehicle", args)`. It is just a number such as `1001`. Data is stored per instance with `Obj::set` and `Obj::get`.
+- **Inheritance**: `Class::extend("Hoverbike", "Vehicle")`. A method not defined on the child is found on the parent. `Obj::super` calls the next version up the chain.
+- **Mixin**: a feature bolted onto a class with `Class::use("MyClass", "Lifecycle")`. A mixin is a namespace of functions (`Lifecycle::onConnect` style) that classes borrow.
+- **Library**: a folder of script files plus a manifest, loaded with `import("name")`.
+- **Method call**: `Obj::send(%obj, "boost", 5)` runs the right `Class::boost(%obj, 5)`.
+
+### Method lookup order
+
+For `Obj::send(%obj, "name", ...)` on an instance of class `C`:
+
+1. `C::name`
+2. the mixins `C` uses, newest first (`Mixin::name`)
+3. `C`'s parent class, repeating from step 1
+
+`Obj::super("C", %this, "name", ...)` does the same lookup but skips step 1 for `C` itself.
+
+---
+
+## 5. Project layout
+
+```
+config\
+  probe.cs                    engine checks (run first)
+  import_demo.cs              example mod using libraries
+  timer_demo.cs               timers and cooldowns demo
+  demo_classes.cs             classes, mixins and matcher demo
+  libs\
+    lib.cs                    the import system
+    std.class\                classes, instances, mixins
+      library.cs
+      class.cs
+    std.lifecycle\            connect / disconnect / match events for classes
+      library.cs
+      lifecycle.cs
+    std.events\               the game's own events for classes
+      library.cs
+      events.cs
+    std.matcher\              server text to method calls
+      library.cs
+      matcher.cs
+    std.list\                 lists
+      library.cs
+      list.cs
+    std.timer\                delayed calls, repeating calls, cooldowns
+      library.cs
+      timer.cs
+    std.hud\                  HUD panels, labels and feeds (sits on the Hud.cs manager)
+      library.cs
+      hud.cs
+```
+
+### Install
+
+1. Copy the contents of `config\` into the Tribes `config\` folder.
+2. Add this line near the top of `config\autoexec.cs`:
+
+   ```
+   exec("libs\\lib.cs");
+   ```
+
+### Using a library
+
+```
+import("std.class");
+import("std.list");
+```
+
+### Making a library
+
+A folder `libs\my.lib\` containing a `library.cs` manifest and the code files:
+
+```
+Library::declare("my.lib", "1.0.0");
+Library::requires("std.list", "1.0");
+Library::provides("MyLib");
+Library::files("mylib.cs");
+```
+
+For something tiny, a single file `libs\my.lib.cs` with no manifest also works.
+
+---
+
+## 6. Reference: `std.class`
+
+All classes and instances. Needs no other library.
+
+### Helpers
+
+| Function | Purpose |
+|---|---|
+| `Str::isEmpty(%s)` | 1 if the text is empty. Uses `String::len`, so `0` counts as not empty |
+| `Str::eq(%a, %b)` | case-insensitive equality via `String::ICompare` |
+| `Str::wordCount(%s)` | number of space-separated words (counts spaces; does not use `getWord` at the end) |
+| `Fn::exists(%name)` | 1 if a function with that full name exists (`isFunction`) |
+| `Fn::call(%fn, %a0..%a5)` | call a function by name at run time. Arguments go through globals so quotes cannot break `eval`. Trailing empty arguments are dropped |
+
+### Classes
+
+| Function | Purpose |
+|---|---|
+| `Class::create(%name)` | define a class. Safe to run again (hot reload) |
+| `Class::extend(%name, %parent)` | define a class with a parent |
+| `Class::use(%class, %mixin)` | add a mixin. Calls `Mixin::onUse(%class)` if the mixin defines it |
+| `Class::hasMixin(%class, %mixin)` | exact class lists it |
+| `Class::uses(%class, %mixin)` | class or any parent uses it |
+| `Class::isA(%class, %target)` | same class or a descendant |
+| `Class::find(%class, %method, %skipOwn)` | resolve a method to a full function name, or `""` |
+
+### Instances
+
+| Function | Purpose |
+|---|---|
+| `Obj::new(%class, %a0..%a4)` | create an instance; calls `Class::init(%this, args)` if defined. Returns the id |
+| `Obj::destroy(%this)` | calls `onDestroy`, removes the instance and its fields |
+| `Obj::set(%this, "field", %value)` | store data. For array-like data build the name: `"carrier" @ %team` |
+| `Obj::get(%this, "field")` | read data |
+| `Obj::send(%this, "method", %a0..%a4)` | call a method; missing methods are skipped silently |
+| `Obj::super(%class, %this, "method", %a0..%a4)` | call the next implementation up the chain |
+| `Obj::className(%this)` | the instance's class name (`""` once destroyed) |
+
+Methods receive the instance id as the first argument and up to **five** more.
+
+### Mixins
+
+| Function | Purpose |
+|---|---|
+| `Mixin::create(%name)` | register a mixin |
+| `Mixin::broadcast(%mixin, %method, %a0..%a4)` | call a method on every live instance whose class uses the mixin. Do not destroy instances from inside a broadcast |
+
+### Example
+
+```
+import("std.class");
+
+Class::create("Vehicle");
+
+function Vehicle::init(%this, %name)
+{
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "speed", 0);
+}
+
+function Vehicle::boost(%this, %amt)
+{
+    Obj::set(%this, "speed", Obj::get(%this, "speed") + %amt);
+}
+
+Class::extend("Hoverbike", "Vehicle");
+
+function Hoverbike::boost(%this, %amt)
+{
+    Obj::super("Hoverbike", %this, "boost", %amt * 2);
+}
+
+%b = Obj::new("Hoverbike", "Zed");
+Obj::send(%b, "boost", 5);
+echo(Obj::get(%b, "speed"));      // 10
+```
+
+---
+
+## 7. Reference: the import system (`lib.cs`)
+
+Loaded once from `autoexec.cs`. It does not depend on any other library.
+
+| Function | Purpose |
+|---|---|
+| `import(%name)` | short form of `Library::import` |
+| `Library::import(%name)` | load a library once; returns 1 on success |
+| `Library::reload(%name)` | run a library's files again (its dependencies stay loaded) |
+| `Library::path(%dir)` | add another folder to search (relative to `config\`) |
+| `Library::isLoaded(%name)`, `Library::version(%name)`, `Library::list()` | information |
+
+### Manifest commands (call these inside a `library.cs`)
+
+| Function | Purpose |
+|---|---|
+| `Library::declare(%name, %version)` | name and version, such as `"1.2.0"` |
+| `Library::requires(%dep, %minVersion)` | import a dependency first. Version rule: same major number and at least the minor number asked for |
+| `Library::provides("Ns1 Ns2")` | register the namespaces the library defines; warns if another library already owns one |
+| `Library::files("a.cs b.cs")` | run these files (names without spaces, relative to the library folder) |
+
+### Behaviour
+
+- A manifest is ordinary script that runs top to bottom, so `requires` loads dependencies **before** `files` runs.
+- Each library loads once, however many mods import it.
+- Circular imports print an error instead of half-loading.
+- A missing library prints every path it searched. `$Lib::Verbose = 1;` traces each file and folder.
+- A library whose dependency fails to load is not marked loaded.
+- Search order for `name`: `libs\name\library.cs`, then `libs\name.cs`, in each folder added with `Library::path`.
+- Version helpers: `Ver::part(%version, %n)` and `Ver::compatible(%have, %want)`.
+
+---
+
+## 8. Reference: the standard libraries
+
+### `std.lifecycle`: connection and match events
+
+```
+Class::use("MyClass", "Lifecycle");
+```
+
+| Method to define | Runs when | Event |
+|---|---|---|
+| `onConnect` | you connect to a server | `eventConnected` |
+| `onDisconnect` | you leave the server | `eventLeaveServer` |
+| `onMatchStart` | the match starts | `eventMatchStarted` |
+| `onMissionChange` | the mission changes or ends | `eventChangeMission` |
+| `onMapLoaded` | mission info arrives | `eventMissionInfo` |
+| `onPlayGui` | the play screen loads | `eventLoadPlayGui` |
+| `onExit` | the game exits | `eventExit` |
+
+All are optional. Test by hand with `Lifecycle::fireConnect();` and similar.
+
+### `std.events`: the game's own events
+
+```
+Class::use("MyClass", "GameEvents");
+```
+
+| Method to define | Arguments after `%this` |
+|---|---|
+| `onClientJoin` | `%cl` |
+| `onClientDrop` | `%cl` |
+| `onClientChangeTeam` | `%cl, %newTeam` |
+| `onClientScoreAdd` | `%cl, %scoreAdd` |
+| `onFlagUpdate` | none (a flag changed state; ask the game) |
+| `onFlagTimerUpdate` | none (ticks while a flag lies dropped) |
+| `onFlagGrab`, `onFlagPickup`, `onFlagDrop`, `onFlagReturn`, `onFlagStandoffReturn`, `onFlagCap` | `%team, %cl` |
+| `onFlagAssist` | `%cl` |
+| `onFlagCarrierKill` | `%killer` |
+| `onClientKilled`, `onClientTeamKilled` | `%killer, %victim, %damageType` |
+| `onClientSuicided` | `%victim, %damageType` |
+
+`%cl`, `%killer` and `%victim` are client ids. Use `Client::getName(%cl)` and `Client::getTeam(%cl)`.
+
+**Caution:** the first argument of the flag events is a team number. It is unconfirmed whether it names the flag's team or the carrier's team on every build. For flag state, prefer asking the game (for example `Team::Flag::Location(%team)` in a script that provides it) from `onFlagUpdate`, or derive the carrier's team with `Client::getTeam(%cl)`.
+
+### `std.matcher`: server text to method calls
+
+```
+Class::use("MyClass", "Matcher");
+Matcher::add("MyClass", "{player} captured the {team} flag", "onCapture");
+```
+
+Then something must hand it each incoming line of server text:
+
+```
+Matcher::feed(%message);
+```
+
+Pattern rules:
+
+- Words are split on spaces; literal words must match, in any letter case.
+- `{name}` captures one or more words, up to the next literal word.
+- A `{name}` at the very end captures the rest of the line.
+- Two `{names}` in a row are not supported.
+- Up to four captures are passed to the method, in order.
+
+Test from the console with no server:
+
+```
+Matcher::feed("Zed captured the Red flag");
+```
+
+### `std.list`: lists
+
+```
+%l = List::create();
+List::add(%l, "a");
+List::get(%l, 0);
+List::size(%l);
+List::set(%l, 0, "x");
+List::removeAt(%l, 0);
+List::indexOf(%l, "x");          // -1 if absent
+List::clear(%l);
+List::each(%l, "MyMod::show");   // calls MyMod::show(%item, %index, %extra)
+List::destroy(%l);
+```
+
+Requires `std.class` (for `Fn::call`).
+
+### `std.timer`: delayed calls, repeating calls and cooldowns
+
+```
+import("std.timer");
+```
+
+Timers call a **method on an instance**, found with `Obj::send`, so the method can live on the class, a mixin or a parent.
+
+| Function | Purpose |
+|---|---|
+| `Timer::after(%obj, "method", %seconds, %arg)` | call once after a delay; returns a timer id. `%arg` is optional |
+| `Timer::every(%obj, "method", %seconds, %arg)` | call repeatedly; returns a timer id |
+| `Timer::cancel(%id)` | stop one timer |
+| `Timer::cancelAll(%obj)` | stop every timer for an instance |
+| `Timer::isActive(%id)` | 1 if it will still fire |
+| `Cooldown::start(%obj, "name", %seconds)` | begin a cooldown. Starting again restarts it |
+| `Cooldown::ready(%obj, "name")` | 1 when the cooldown is over |
+| `Cooldown::try(%obj, "name", %seconds)` | 1 and starts the cooldown if ready, otherwise 0 |
+
+Example:
+
+```
+import("std.timer");
+
+Class::create("Warner");
+
+function Warner::onWarn(%this, %msg)
+{
+    echo("Warning: " @ %msg);
+}
+
+%w = Obj::new("Warner");
+Timer::after(%w, "onWarn", 5, "five seconds passed");
+
+if (Cooldown::try(%w, "greet", 30)) {
+    echo("hello");               // at most once every 30 seconds
+}
+```
+
+Notes:
+
+- T1 cannot take back a `schedule()`, so a cancelled timer simply does nothing when its time comes.
+- A timer whose instance was destroyed stops by itself.
+- The shortest delay is 0.1 seconds. A repeating timer plans its next run **before** it calls your method, so the method may cancel its own timer.
+- One optional argument is passed to the method.
+- Requires `std.class`. Uses only `schedule`, `Obj::send` and `Obj::className`.
+
+### `std.hud`: on-screen pieces
+
+Sits on top of the HUD manager script most T1 setups already load (the one providing `Hud::New`, `Hud::New::Shaded` and `Hud::Add`). It does not replace it.
+
+| Class | Create with | Notes |
+|---|---|---|
+| `HudPanel` | `Obj::new("HudPanel", x, y, w, h, shaded)` | `shaded = 1` for a dark background. Methods: `show`, `hide`, `attach`, `name` |
+| `HudLabel` | `Obj::new("HudLabel", panel, x, y, w, h)` | `HudLabel::setText(%label, %text)`, `getText`, `clear` |
+| `HudLines` | `Obj::new("HudLines", panel, x, y, w, count)` | `push(%text)`, `pushFading(%text, %seconds)`, `clear`. Newest line at the bottom |
+
+Text helpers:
+
+| Function | Result |
+|---|---|
+| `HudText::color(2)` | `<f2>` |
+| `HudText::escape(%name)` | name made safe for HUD text |
+| `HudText::image(%path, 3, 3)` | `<b3,3:path>` |
+
+Notes:
+
+- HUD objects are not deleted while the game runs, because the HUD manager keeps a list of them. Destroying a panel or label hides it and blanks its text.
+- Panels are added to the play screen when it opens. If you create one while already in a game, run `HudPanel::attach(%panel);`.
+- Line height for `HudLines` comes from `$HudKit::lineHeight` (default 14).
+
+Example:
+
+```
+import("std.hud");
+%panel = Obj::new("HudPanel", 500, 8, 170, 40, 1);
+%label = Obj::new("HudLabel", %panel, 4, 2, 160, 20);
+HudLabel::setText(%label, HudText::color(2) @ "Hello");
+```
+
+---
+
+## 9. Writing a mod (beginner walkthrough)
+
+A library is a toolbox someone already built. `import` fetches it. A class is a blueprint, and each instance is one copy. A mixin is a feature you bolt onto a blueprint.
+
+```
+import("std.class");
+import("std.lifecycle");
+
+Class::create("Greeter");
+Class::use("Greeter", "Lifecycle");
+
+function Greeter::onConnect(%this)
+{
+    echo("Welcome to the server!");
+}
+
+Obj::new("Greeter");
+```
+
+Whenever you connect to a server, it prints a message. Teaching order: example first, then `import`, then a class, then a mixin. Avoid the words "namespace" and "inheritance" until they are needed.
+
+---
+
+## 10. Conventions and gotchas
+
+1. **String comparison** uses `==` and `!=` (as real scripts do). For case-insensitive tests use `Str::eq`.
+2. **Empty tests** use `Str::isEmpty`, never `== ""` on values that might be `0`.
+3. **Never rely on `getWord` past the end.** It returns `-1`. Count words with `Str::wordCount` first.
+4. **Array keys** are text glued to the name. Use `_` between parts (`$List::Item[%id @ "_" @ %i]`). Avoid `.` in keys.
+5. **Method arguments**: at most five after the instance.
+6. **Dynamic calls** go through `Fn::call` (globals plus `eval`), so quotes inside arguments are safe.
+7. **Namespaces are shared**: pick a unique top-level namespace for each library and list it with `Library::provides`.
+8. **Hot reload**: `Class::create` resets a class's mixin list but keeps instances. `Matcher::add` replaces an identical rule. `Lifecycle` and `GameEvents` attach their events only once.
+9. **Do not destroy instances inside `Mixin::broadcast` handlers.**
+
+---
+
+## 11. Testing
+
+1. Run the probe: `exec("probe.cs"); Probe::run();`. It prints PASS, FAIL or INFO for each engine assumption. Send back anything that fails.
+2. Run the class demo (see also step 4 for timers): `exec("demo_classes.cs"); Demo::run();`. Expected output is in the comments at the bottom of that file.
+3. Run the import demo: `exec("import_demo.cs"); ImportDemo::run();`. It should list `std.class`, `std.lifecycle` and `std.list` (each at version 1.0.0), then print the last three chat lines (`two`, `three`, `four`) and finish with `lines after connect: 0`.
+4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
+
+---
+
+## 12. Known limitations and history
+
+- Only fixed argument counts are supported (five after the instance).
+- No unloading; one copy per library name.
+- Instances are numbers, so there is no `%obj.method()` syntax and no `%obj.field` data.
+- `Fn::exists` depends on `isFunction`.
+- **History:** an early word counter looped until `getWord` returned an empty string. On 1.40 it returns `-1`, so every list counted 64 words and `Library::list` showed 64 libraries named `-1`. Word counting now searches for spaces with `String::findSubStr`.
+- **History:** the top-level `if` that set the library search path was moved into a function (`Lib::init`) in case T1 does not run bare top-level `if` blocks.
+
+---
+
+## 13. Ideas for later
+
+- `std.stats`, `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
+- Saved settings helper built on `$pref::` values.
+- Key binding helper.
+- Replace the `eval` in `Fn::call` with the `*$var()` indirect call (needs a test that it accepts arguments and returns values).
+- More examples: chat filter, score overlay.
+
+---
+
+## 14. Sources
+
+- TRIBES Script Programming manual, Jacob "Vage" Gohlke (public domain): https://archive.org/details/tribes-script-programming
+- Community Tribes 1 scripts and threads (TribalWar, Planet Starsiege).
+- Real 1.40 scripts supplied during development (a stats collector, a HUD manager and a CTF HUD) for event names, argument lists and GUI calls.
+
+---
+
+The complete source is in the `config/` folder of this repository.
