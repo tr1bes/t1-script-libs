@@ -478,7 +478,7 @@ Sits on top of the HUD manager script most T1 setups already load (the one provi
 
 | Class | Create with | Notes |
 |---|---|---|
-| `HudPanel` | `Obj::new("HudPanel", x, y, w, h, shaded)` | `shaded = 1` for a dark background. Methods: `show`, `hide`, `attach`, `name` |
+| `HudPanel` | `Obj::new("HudPanel", x, y, w, h, shaded)`, or `HudPanel::named("Name", x, y, w, h, shaded)` for a fixed name that is safe to re-run | `shaded = 1` for a dark background. Methods: `show`, `hide`, `attach` (adds to playGui once), `name` |
 | `HudLabel` | `Obj::new("HudLabel", panel, x, y, w, h)` | `HudLabel::setText(%label, %text)`, `getText`, `clear` |
 | `HudLines` | `Obj::new("HudLines", panel, x, y, w, count)` | `push(%text)`, `pushFading(%text, %seconds)`, `clear`. Newest line at the bottom |
 
@@ -495,7 +495,9 @@ Notes:
 - HUD objects are not deleted while the game runs, because the HUD manager keeps a list of them (it deletes them when the game exits). Destroying a panel or label hides it and blanks its text.
 - The manager saves and restores each panel's position by name in `$pref::hudPositions`, and calls each panel's wake and sleep function by name with no arguments (the library passes `HudKit::noop`).
 - `Hud::New` returns nothing useful on success and returns false if a panel of that name already exists.
-- Panels are added to the play screen when it opens. If you create one while already in a game, run `HudPanel::attach(%panel);`.
+- Panels are added to the play screen when it opens. If you create one while already in a game, run `HudPanel::attach(%panel);`. It adds the panel only once, however often you call it.
+- **Running a script again** must not add a second copy of a HUD to playGui. Redefine the functions every time (so fixes apply to the running instance) but create and attach the HUD once: use `HudPanel::named` (the same name returns the same panel and reuses the same GUI object), labels are named after their panel (`NameL0`, `NameL1`) and each GUI label is created once, and keep your own flag in your script (`if ($MyHud::Loaded != true) { $MyHud::Loaded = true; ... }`). Fixed names also let the HUD manager remember where a panel was dragged. Panels made with plain `Obj::new("HudPanel", ...)` get a new name every run.
+- Re-running the HUD manager script itself (`Hud.cs`) resets its list (`Hud::Init`), which these guards cannot protect against.
 - Line height for `HudLines` comes from `$HudKit::lineHeight` (default 14).
 
 Example:
@@ -543,6 +545,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 7. **Namespaces are shared**: pick a unique top-level namespace for each library and list it with `Library::provides`.
 8. **Hot reload**: `Class::create` resets a class's mixin list but keeps instances. `Matcher::add` replaces an identical rule. `Lifecycle` and `GameEvents` attach their events only once.
 9. **Do not destroy instances inside `Mixin::broadcast` handlers.**
+10. **Re-running a script**: redefine functions every time, but create and attach UI objects once, guarded by a flag such as `$MyMod::Loaded`. See `std.hud`.
 
 ---
 

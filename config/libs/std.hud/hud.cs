@@ -17,6 +17,23 @@
 //   HudText::escape(%name)       makes player names safe inside HUD text
 //   HudText::image(%path, 3, 3)  "<b3,3:path>"  a bitmap inside text
 //
+// Running a script again
+//   Re-running a script is normal while you fix it, and it must not add a second
+//   copy of a HUD to playGui. The library follows one rule: functions are
+//   redefined every time (so your fixes apply to the running instance), but the
+//   GUI objects are created and attached ONCE.
+//     * HudPanel::named("MyHud", x, y, w, h, shaded) gives the panel a fixed name.
+//       Run again, it returns the same panel (or reuses the same GUI object if the
+//       panel was destroyed) and never calls Hud::New for a second object.
+//     * A panel's labels are named after the panel (MyHudL0, MyHudL1, ...) and each
+//       GUI label is created only once.
+//     * HudPanel::attach adds the panel to playGui only once.
+//   In your own script, keep a flag the same way:
+//       if ($MyHud::Loaded != true) { $MyHud::Loaded = true; ...create the HUD... }
+//   Fixed names also let the HUD manager remember where the panel was dragged.
+//   Panels made with Obj::new("HudPanel", ...) get a new name every run; use
+//   HudPanel::named for anything you will re-run.
+//
 // Notes
 //   * HUD objects are never deleted while the game runs (the HUD manager keeps
 //     a list of them). Destroying a panel or label hides it and blanks its text.
@@ -81,18 +98,44 @@ Class::create("HudPanel");
 // shaded = 1 gives a dark background; leave it off for text only.
 function HudPanel::init(%this, %x, %y, %w, %h, %shaded)
 {
-    %name = "HudKitPanel" @ %this;
+    if (String::len($HudKit::WantName) > 0) {
+        %name = $HudKit::WantName;          // set by HudPanel::named
+    }
+    else {
+        %name = "HudKitPanel" @ %this;
+    }
     Obj::set(%this, "name", %name);
+    $HudKit::LabelCount[%name] = 0;         // labels start numbering again
 
     if (!HudKit::check()) {
         return;
     }
+    // Hud::New does nothing if a panel with this name already exists, so a
+    // re-run reuses the same GUI object.
     if (%shaded == 1) {
         Hud::New::Shaded(%name, %x, %y, %w, %h, "HudKit::noop", "HudKit::noop");
     }
     else {
         Hud::New(%name, %x, %y, %w, %h, "HudKit::noop", "HudKit::noop", "");
     }
+    Control::SetVisible(%name, true);
+}
+
+// A panel with a fixed name, safe to run again. If a panel of this name already
+// exists it is returned instead of making another one.
+function HudPanel::named(%name, %x, %y, %w, %h, %shaded)
+{
+    %old = $HudKit::PanelObj[%name];
+    if (String::len(%old) > 0) {
+        if (String::len(Obj::className(%old)) > 0) {
+            return %old;
+        }
+    }
+    $HudKit::WantName = %name;
+    %panel = Obj::new("HudPanel", %x, %y, %w, %h, %shaded);
+    $HudKit::WantName = "";
+    $HudKit::PanelObj[%name] = %panel;
+    return %panel;
 }
 
 function HudPanel::name(%this)
@@ -111,10 +154,15 @@ function HudPanel::hide(%this)
 }
 
 // Add the panel to the play screen right now. Only needed if you create the
-// panel while a game is already running.
+// panel while a game is already running. It adds the panel once, however many
+// times you call it.
 function HudPanel::attach(%this)
 {
     %name = Obj::get(%this, "name");
+    if ($HudKit::Attached[%name] == 1) {
+        return;
+    }
+    $HudKit::Attached[%name] = 1;
     %handle = $Hud::Huds[%name];
     addToSet(playGui, %handle);
 }
@@ -132,16 +180,23 @@ Class::create("HudLabel");
 // Obj::new("HudLabel", panel, x, y, width, height)
 function HudLabel::init(%this, %panel, %x, %y, %w, %h)
 {
-    %name = "HudKitLabel" @ %this;
+    // Named after its panel (MyHudL0, MyHudL1, ...) so a re-run finds the same one.
+    %panelName = Obj::get(%panel, "name");
+    %n = $HudKit::LabelCount[%panelName];
+    $HudKit::LabelCount[%panelName] = %n + 1;
+    %name = %panelName @ "L" @ %n;
     Obj::set(%this, "name", %name);
     Obj::set(%this, "panel", %panel);
 
     if (!HudKit::check()) {
         return;
     }
-    newObject(%name, FearGuiFormattedText, %x, %y, %w, %h);
-    %panelName = Obj::get(%panel, "name");
-    Hud::Add(%panelName, %name);
+    // create the GUI label only once
+    if ($HudKit::LabelMade[%name] != 1) {
+        $HudKit::LabelMade[%name] = 1;
+        newObject(%name, FearGuiFormattedText, %x, %y, %w, %h);
+        Hud::Add(%panelName, %name);
+    }
 }
 
 // Text can use the colour and bitmap tags from HudText::.
