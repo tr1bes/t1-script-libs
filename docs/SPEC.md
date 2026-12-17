@@ -209,6 +209,10 @@ All classes and instances. Needs no other library.
 | `Obj::send(%this, "method", %a0..%a4)` | call a method; missing methods are skipped silently |
 | `Obj::super(%class, %this, "method", %a0..%a4)` | call the next implementation up the chain |
 | `Obj::className(%this)` | the instance's class name (`""` once destroyed) |
+| `Obj::named("key", "Class", %a0..%a4)` | one instance per key, safe to run again. The first call creates it (like `Obj::new`); later calls, including after re-running a script, return the same instance without calling `init` again |
+| `Obj::isLoaded("key")` | 1 if an object is registered under that key and still exists |
+| `Obj::find("key")` | its id, or `""` if not loaded |
+| `Obj::newKey()` | for a constructor: the key it was created with by `Obj::named`, or `""`. Read it first in `init` |
 
 Methods receive the instance id as the first argument and up to **five** more.
 
@@ -478,9 +482,9 @@ Sits on top of the HUD manager script most T1 setups already load (the one provi
 
 | Class | Create with | Notes |
 |---|---|---|
-| `HudPanel` | `Obj::new("HudPanel", x, y, w, h, shaded)`, or `HudPanel::named("Name", x, y, w, h, shaded)` for a fixed name that is safe to re-run | `shaded = 1` for a dark background. Methods: `show`, `hide`, `attach` (adds to playGui once), `name` |
-| `HudLabel` | `Obj::new("HudLabel", panel, x, y, w, h)` | `HudLabel::setText(%label, %text)`, `getText`, `clear` |
-| `HudLines` | `Obj::new("HudLines", panel, x, y, w, count)` | `push(%text)`, `pushFading(%text, %seconds)`, `clear`. Newest line at the bottom |
+| `HudPanel` | `Obj::named("MyHud", "HudPanel", x, y, w, h, shaded)` | `shaded = 1` for a dark background. Methods: `show`, `hide`, `attach` (adds to playGui once), `name` |
+| `HudLabel` | `Obj::named("MyHudText", "HudLabel", panel, x, y, w, h)` | `HudLabel::setText(%label, %text)`, `getText`, `clear` |
+| `HudLines` | `Obj::named("MyHudFeed", "HudLines", panel, x, y, w, count)` | `push(%text)`, `pushFading(%text, %seconds)`, `clear`. Newest line at the bottom |
 
 Text helpers:
 
@@ -496,8 +500,10 @@ Notes:
 - The manager saves and restores each panel's position by name in `$pref::hudPositions`, and calls each panel's wake and sleep function by name with no arguments (the library passes `HudKit::noop`).
 - `Hud::New` returns nothing useful on success and returns false if a panel of that name already exists.
 - Panels are added to the play screen when it opens. If you create one while already in a game, run `HudPanel::attach(%panel);`. It adds the panel only once, however often you call it.
-- **Running a script again** must not add a second copy of a HUD to playGui. Redefine the functions every time (so fixes apply to the running instance) but create and attach the HUD once: use `HudPanel::named` (the same name returns the same panel and reuses the same GUI object), labels are named after their panel (`NameL0`, `NameL1`) and each GUI label is created once, and keep your own flag in your script (`if ($MyHud::Loaded != true) { $MyHud::Loaded = true; ... }`). Fixed names also let the HUD manager remember where a panel was dragged. Panels made with plain `Obj::new("HudPanel", ...)` get a new name every run.
-- Line height for `HudLines` comes from `$HudKit::lineHeight` (default 14).
+- **Running a script again** must not add a second copy of a HUD to playGui. Create each piece with `Obj::named("key", ...)` and the library tracks what is already loaded: run the script again and you get the same panel, label or feed back, nothing is created twice and nothing is added to playGui twice. `Obj::isLoaded("MyHud")` checks whether it is already there and `Obj::find("MyHud")` returns it. Functions are redefined every run, so fixes apply to the running HUD.
+- The key is also the GUI object name, so use letters and digits only. Fixed names also let the HUD manager remember where you dragged a panel.
+- A panel's or label's size and position are only used the first time. To change them, `Obj::destroy` the old object first, then create it again.
+- Without a key (`Obj::new("HudPanel", ...)`) a panel gets a new name every run, which is fine for something you create once.
 
 Building a HUD with only the HUD manager's own functions (no `std.hud`) works the same way. The HUD manager (`Hud.cs`) is a game-level script that runs once, so create the panel and its labels behind a flag:
 
@@ -520,7 +526,7 @@ function MyHud::draw(%text)
 }
 ```
 
-Functions sit outside the flag so they are redefined on every run. `std.hud` wraps the same calls in classes, so use whichever you prefer.
+Functions sit outside the flag so they are redefined on every run. `std.hud` wraps the same calls in classes and keeps the "already loaded" state for you (`Obj::named`, `Obj::isLoaded`), so you do not need your own flag. Use whichever you prefer.
 
 Example:
 
@@ -567,7 +573,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 7. **Namespaces are shared**: pick a unique top-level namespace for each library and list it with `Library::provides`.
 8. **Hot reload**: `Class::create` resets a class's mixin list but keeps instances. `Matcher::add` replaces an identical rule. `Lifecycle` and `GameEvents` attach their events only once.
 9. **Do not destroy instances inside `Mixin::broadcast` handlers.**
-10. **Re-running a script**: redefine functions every time, but create and attach UI objects once, guarded by a flag such as `$MyMod::Loaded`. See `std.hud`.
+10. **Re-running a script**: functions are redefined every time, but UI objects must be created and attached once. Create them with `Obj::named("key", ...)` and check with `Obj::isLoaded("key")`; no flag of your own is needed. See `std.hud`.
 
 ---
 

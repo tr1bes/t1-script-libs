@@ -19,20 +19,26 @@
 //
 // Running a script again
 //   Re-running a script is normal while you fix it, and it must not add a second
-//   copy of a HUD to playGui. The library follows one rule: functions are
-//   redefined every time (so your fixes apply to the running instance), but the
-//   GUI objects are created and attached ONCE.
-//     * HudPanel::named("MyHud", x, y, w, h, shaded) gives the panel a fixed name.
-//       Run again, it returns the same panel (or reuses the same GUI object if the
-//       panel was destroyed) and never calls Hud::New for a second object.
-//     * A panel's labels are named after the panel (MyHudL0, MyHudL1, ...) and each
-//       GUI label is created only once.
-//     * HudPanel::attach adds the panel to playGui only once.
-//   In your own script, keep a flag the same way:
-//       if ($MyHud::Loaded != true) { $MyHud::Loaded = true; ...create the HUD... }
-//   Fixed names also let the HUD manager remember where the panel was dragged.
-//   Panels made with Obj::new("HudPanel", ...) get a new name every run; use
-//   HudPanel::named for anything you will re-run.
+//   copy of a HUD to playGui. Give each piece a key with Obj::named (from
+//   std.class) and the library keeps track of what is already loaded:
+//
+//       %panel = Obj::named("MyHud", "HudPanel", 440, 8, 200, 130, 1);
+//       %label = Obj::named("MyHudText", "HudLabel", %panel, 6, 4, 188, 124);
+//       %feed  = Obj::named("MyHudFeed", "HudLines", %panel, 6, 4, 188, 6);
+//
+//   Run it again and you get the same panel, label and feed back. Nothing is
+//   created twice and nothing is added to playGui twice.
+//       Obj::isLoaded("MyHud")    is it already there?
+//       Obj::find("MyHud")        its id
+//   The key is also the GUI object name, so use letters and digits only. Fixed
+//   names also let the HUD manager remember where you dragged a panel.
+//
+//   Functions are redefined on every run, so fixes apply to the running HUD. A
+//   panel's or label's size and position are only used the first time; to change
+//   them, Obj::destroy the old one first.
+//
+//   Without a key (Obj::new("HudPanel", ...)) a panel gets a new name every run,
+//   which is fine for something you create once.
 //
 // Notes
 //   * HUD objects are never deleted while the game runs (the HUD manager keeps
@@ -98,10 +104,8 @@ Class::create("HudPanel");
 // shaded = 1 gives a dark background; leave it off for text only.
 function HudPanel::init(%this, %x, %y, %w, %h, %shaded)
 {
-    if (String::len($HudKit::WantName) > 0) {
-        %name = $HudKit::WantName;          // set by HudPanel::named
-    }
-    else {
+    %name = Obj::newKey();                  // set when made with Obj::named
+    if (String::len(%name) == 0) {
         %name = "HudKitPanel" @ %this;
     }
     Obj::set(%this, "name", %name);
@@ -119,23 +123,6 @@ function HudPanel::init(%this, %x, %y, %w, %h, %shaded)
         Hud::New(%name, %x, %y, %w, %h, "HudKit::noop", "HudKit::noop", "");
     }
     Control::SetVisible(%name, true);
-}
-
-// A panel with a fixed name, safe to run again. If a panel of this name already
-// exists it is returned instead of making another one.
-function HudPanel::named(%name, %x, %y, %w, %h, %shaded)
-{
-    %old = $HudKit::PanelObj[%name];
-    if (String::len(%old) > 0) {
-        if (String::len(Obj::className(%old)) > 0) {
-            return %old;
-        }
-    }
-    $HudKit::WantName = %name;
-    %panel = Obj::new("HudPanel", %x, %y, %w, %h, %shaded);
-    $HudKit::WantName = "";
-    $HudKit::PanelObj[%name] = %panel;
-    return %panel;
 }
 
 function HudPanel::name(%this)
@@ -180,11 +167,13 @@ Class::create("HudLabel");
 // Obj::new("HudLabel", panel, x, y, width, height)
 function HudLabel::init(%this, %panel, %x, %y, %w, %h)
 {
-    // Named after its panel (MyHudL0, MyHudL1, ...) so a re-run finds the same one.
     %panelName = Obj::get(%panel, "name");
-    %n = $HudKit::LabelCount[%panelName];
-    $HudKit::LabelCount[%panelName] = %n + 1;
-    %name = %panelName @ "L" @ %n;
+    %name = Obj::newKey();                  // set when made with Obj::named
+    if (String::len(%name) == 0) {
+        %n = $HudKit::LabelCount[%panelName];
+        $HudKit::LabelCount[%panelName] = %n + 1;
+        %name = %panelName @ "L" @ %n;
+    }
     Obj::set(%this, "name", %name);
     Obj::set(%this, "panel", %panel);
 
@@ -230,11 +219,15 @@ Class::create("HudLines");
 // Newest line at the bottom. Line height comes from $HudKit::lineHeight.
 function HudLines::init(%this, %panel, %x, %y, %w, %count)
 {
+    %key = Obj::newKey();                   // read first: the labels below use keys too
+    if (String::len(%key) == 0) {
+        %key = "HudKitLines" @ %this;
+    }
     Obj::set(%this, "count", %count);
     %lh = $HudKit::lineHeight;
     for (%i = 0; %i < %count; %i++) {
         %ly = %y + (%i * %lh);
-        %label = Obj::new("HudLabel", %panel, %x, %ly, %w, %lh);
+        %label = Obj::named(%key @ "L" @ %i, "HudLabel", %panel, %x, %ly, %w, %lh);
         Obj::set(%this, "label" @ %i, %label);
         Obj::set(%this, "text" @ %i, "");
     }

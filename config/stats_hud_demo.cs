@@ -13,9 +13,10 @@
 // team kills and suicides). The list resets when a match starts or you connect.
 //
 // Safe to run again while you fix it: the functions are redefined every time (so
-// your changes apply to the running panel), but the panel is created and added to
-// playGui only once. Run StatsHudDemo::stop() then StatsHudDemo::run() if you
-// change how the panel is built (its size or position).
+// your changes apply to the running panel), and Obj::named makes sure the panel
+// and its label are created and added to playGui only once. Run
+// StatsHudDemo::stop() then StatsHudDemo::run() if you change how the panel is
+// built (its size or position).
 //
 // If you load this from autoexec (before the game screen exists) do not call
 // StatsHud::attach; the HUD manager adds the panel when the play screen opens.
@@ -40,8 +41,8 @@ function StatsHud::init(%this, %x, %y)
     Obj::set(%this, "kills", Map::create());
     Obj::set(%this, "deaths", Map::create());
 
-    %panel = HudPanel::named("StatsHud", %x, %y, 200, 130, 1);
-    %label = Obj::new("HudLabel", %panel, 6, 4, 188, 124);
+    %panel = Obj::named("StatsHudPanel", "HudPanel", %x, %y, 200, 130, 1);
+    %label = Obj::named("StatsHudText", "HudLabel", %panel, 6, 4, 188, 124);
     Obj::set(%this, "panel", %panel);
     Obj::set(%this, "label", %label);
 
@@ -154,12 +155,12 @@ function StatsHud::onClientDied(%this, %victim)
 
 function StatsHudDemo::run()
 {
-    if ($StatsHud::Loaded != true) {
-        $StatsHud::Loaded = true;
-        $StatsHud::Instance = Obj::new("StatsHud", 440, 8);
-        StatsHud::attach($StatsHud::Instance);
+    if (Obj::isLoaded("StatsHudApp")) {
+        return Obj::find("StatsHudApp");
     }
-    return $StatsHud::Instance;
+    %s = Obj::named("StatsHudApp", "StatsHud", 440, 8);
+    StatsHud::attach(%s);
+    return %s;
 }
 
 // Fill the panel with made-up players (no server needed).
@@ -179,9 +180,7 @@ function StatsHudDemo::fake()
 
 function StatsHudDemo::stop()
 {
-    if ($StatsHud::Loaded == true) {
-        Obj::destroy($StatsHud::Instance);
-        $StatsHud::Instance = "";
-        $StatsHud::Loaded = false;
+    if (Obj::isLoaded("StatsHudApp")) {
+        Obj::destroy(Obj::find("StatsHudApp"));
     }
 }

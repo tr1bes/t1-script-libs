@@ -335,3 +335,59 @@ function Mixin::broadcast(%mixin, %method, %a0, %a1, %a2, %a3, %a4)
         }
     }
 }
+
+// ------------------------------------------------------------
+// Named objects: one instance per key, safe to run again
+// ------------------------------------------------------------
+//
+//   %hud = Obj::named("MyHud", "HudPanel", 440, 8, 200, 130, 1);
+//
+// The first time, this makes the object (like Obj::new) and remembers it under
+// the key "MyHud". Run the script again and you get the SAME object back, with
+// no second copy and no constructor call. This is the library's "Loaded" flag.
+//
+//   Obj::isLoaded("MyHud")    1 if that object exists, otherwise 0
+//   Obj::find("MyHud")        its id, or "" if it is not loaded
+//
+// Destroy the object (Obj::destroy) and the key is free again.
+// Keys should be letters and digits only (they can end up in variable and GUI
+// object names).
+
+function Obj::named(%key, %class, %a0, %a1, %a2, %a3, %a4)
+{
+    if (Obj::isLoaded(%key)) {
+        return $Obj::Named[%key];
+    }
+    $Obj::NewKey = %key;
+    %obj = Obj::new(%class, %a0, %a1, %a2, %a3, %a4);
+    $Obj::NewKey = "";
+    $Obj::Named[%key] = %obj;
+    return %obj;
+}
+
+function Obj::isLoaded(%key)
+{
+    %obj = $Obj::Named[%key];
+    if (String::len(%obj) == 0) {
+        return 0;
+    }
+    if (String::len(Obj::className(%obj)) == 0) {
+        return 0;
+    }
+    return 1;
+}
+
+function Obj::find(%key)
+{
+    if (Obj::isLoaded(%key)) {
+        return $Obj::Named[%key];
+    }
+    return "";
+}
+
+// For a constructor (Class::init) that was started by Obj::named: the key it
+// was given, or "". Read it FIRST in init, before creating other objects.
+function Obj::newKey()
+{
+    return $Obj::NewKey;
+}
