@@ -1,5 +1,9 @@
 # T1 Script Libraries: start here
 
+Everything you need to get going, one library at a time. Each library has a short explanation, and every function has what it does and a small example. You can read straight down or jump with the contents list.
+
+## Quick start
+
 Four steps. Each one is a few lines, and you can stop after any of them.
 
 **1. Install once.** Copy the `config\` folder into your Tribes `config` folder and add `exec("libs\\lib.cs");` near the top of `autoexec.cs`. That is the only time you write it. After that, any script can just ask for what it needs:
@@ -8,7 +12,7 @@ Four steps. Each one is a few lines, and you can stop after any of them.
 import("std.events");
 ```
 
-**2. React to the game.** Write a function named after the event. It runs whenever that event happens:
+**2. React to the game.** `Obj::Event` says "when this happens, call my function":
 
 ```
 Class::create("Greeter");
@@ -44,5 +48,1076 @@ $Box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
 HudBox::setText($Box, "hello");
 ```
 
-That is the whole beginner path. Real examples are in `examples\`: `hello_hud.cs` (about 10 lines) shows who killed whom, and `stats_hud.cs` (about 45 lines) is a ranked kills/deaths panel. Everything else in this document (inheritance, mixins, timers, the matcher, the importer's internals) is optional and can wait until you need it.
+Real examples are in `examples\`: `hello_hud.cs` (about 10 lines) shows who killed whom, and `stats_hud.cs` (about 45 lines) is a ranked kills/deaths panel.
 
+A note on the examples: `%name` variables only last for one function or one typed line. At the console use `$Name` globals, or put the lines in a function like `Demo::run()`.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [std.class: classes and objects](#stdclass-classes-and-objects)
+  - [Class::create](#classcreate)
+  - [Class::extend](#classextend)
+  - [Obj::new](#objnew)
+  - [Obj::set](#objset)
+  - [Obj::get](#objget)
+  - [Obj::send](#objsend)
+  - [Obj::super](#objsuper)
+  - [Obj::destroy](#objdestroy)
+  - [Obj::className](#objclassname)
+  - [Obj::named](#objnamed)
+  - [Obj::isLoaded](#objisloaded)
+  - [Obj::find](#objfind)
+  - [Obj::Event](#objevent)
+  - [Obj::EventOff](#objeventoff)
+  - [Class::use](#classuse)
+  - [Class::isA](#classisa)
+  - [Fn::call](#fncall)
+  - [Fn::exists](#fnexists)
+  - [Str::eq](#streq)
+  - [Str::isEmpty](#strisempty)
+- [std.events: the game's events](#stdevents-the-games-events)
+  - [Connecting and the match](#connecting-and-the-match)
+  - [Players and teams](#players-and-teams)
+  - [Kills and deaths](#kills-and-deaths)
+  - [Flags](#flags)
+- [std.list: using lists](#stdlist-using-lists)
+  - [List::create](#listcreate)
+  - [List::add](#listadd)
+  - [List::get](#listget)
+  - [List::set](#listset)
+  - [List::size](#listsize)
+  - [List::indexOf](#listindexof)
+  - [List::removeAt](#listremoveat)
+  - [List::each](#listeach)
+  - [List::clear](#listclear)
+  - [List::destroy](#listdestroy)
+- [std.map: names and numbers](#stdmap-names-and-numbers)
+  - [Map::create](#mapcreate)
+  - [Map::set](#mapset)
+  - [Map::get](#mapget)
+  - [Map::getOr](#mapgetor)
+  - [Map::incr](#mapincr)
+  - [Map::has](#maphas)
+  - [Map::remove](#mapremove)
+  - [Map::size](#mapsize)
+  - [Map::keyAt](#mapkeyat)
+  - [Map::valueAt](#mapvalueat)
+  - [Map::sortByValue](#mapsortbyvalue)
+  - [Map::each](#mapeach)
+  - [Map::dump](#mapdump)
+  - [Map::clear](#mapclear)
+  - [Map::destroy](#mapdestroy)
+- [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
+  - [Timer::after](#timerafter)
+  - [Timer::every](#timerevery)
+  - [Timer::cancel](#timercancel)
+  - [Timer::cancelAll](#timercancelall)
+  - [Timer::isActive](#timerisactive)
+  - [Cooldown::try](#cooldowntry)
+  - [Cooldown::start](#cooldownstart)
+  - [Cooldown::ready](#cooldownready)
+- [std.hud: boxes on screen](#stdhud-boxes-on-screen)
+  - [Obj::named HudBox](#objnamed-hudbox)
+  - [HudBox::setText](#hudboxsettext)
+  - [HudBox::getText](#hudboxgettext)
+  - [HudBox::clear](#hudboxclear)
+  - [HudBox::show](#hudboxshow)
+  - [HudBox::hide](#hudboxhide)
+  - [HudBox::attach](#hudboxattach)
+  - [HudText::color](#hudtextcolor)
+  - [HudText::escape](#hudtextescape)
+  - [HudText::image](#hudtextimage)
+- [std.matcher: matching server text](#stdmatcher-matching-server-text)
+  - [Matcher::add](#matcheradd)
+  - [Matcher::feed](#matcherfeed)
+- [The import system](#the-import-system)
+  - [import](#import)
+  - [Library::isLoaded](#libraryisloaded)
+  - [Library::version](#libraryversion)
+  - [Library::list](#librarylist)
+  - [Library::reload](#libraryreload)
+  - [Library::path](#librarypath)
+  - [Library::declare](#librarydeclare)
+  - [Library::requires](#libraryrequires)
+  - [Library::provides](#libraryprovides)
+  - [Library::files](#libraryfiles)
+
+---
+
+## std.class: classes and objects
+
+This is the base of everything. A **class** is a blueprint. An **object** (also called an instance) is one copy of it, which is just a number. You keep data in an object's fields and run functions on it.
+
+Methods are ordinary functions named `Class::method`, and they get the object as their first argument, `%this`. Needs nothing else.
+
+```
+import("std.class");
+```
+
+### Class::create
+
+`Class::create("Name")`
+
+Define a class. Safe to run again after you edit your script.
+
+```
+Class::create("Vehicle");
+```
+
+### Class::extend
+
+`Class::extend("Child", "Parent")`
+
+Define a class that inherits from another. A method the child does not have is found on the parent.
+
+```
+Class::extend("Hoverbike", "Vehicle");
+```
+
+### Obj::new
+
+`Obj::new("Class", arg1, arg2, ...)`
+
+Make an object. If the class has a function `Class::init(%this, ...)`, it runs with your arguments (up to five). Returns the object's number.
+
+```
+function Vehicle::init(%this, %name)
+{
+    Obj::set(%this, "name", %name);
+}
+
+%v = Obj::new("Vehicle", "Zed");
+```
+
+### Obj::set
+
+`Obj::set(%obj, "field", value)`
+
+Store a value on an object. For array-like data build the name: `"carrier" @ %team`.
+
+```
+Obj::set(%v, "speed", 10);
+```
+
+### Obj::get
+
+`Obj::get(%obj, "field")`
+
+Read a value back (empty if it was never set).
+
+```
+echo(Obj::get(%v, "speed"));    // 10
+```
+
+### Obj::send
+
+`Obj::send(%obj, "method", arg1, ...)`
+
+Call a method by name. It finds `Class::method`, then the mixins, then the parent classes. A method that does not exist is skipped without an error. Up to five arguments.
+
+```
+Obj::send(%v, "boost", 5);       // runs Vehicle::boost(%v, 5)
+```
+
+### Obj::super
+
+`Obj::super("Class", %this, "method", arg1, ...)`
+
+Inside a child's method, run the parent's version of the same method.
+
+```
+function Hoverbike::boost(%this, %amt)
+{
+    Obj::super("Hoverbike", %this, "boost", %amt * 2);
+}
+```
+
+### Obj::destroy
+
+`Obj::destroy(%obj)`
+
+Remove an object and its fields. Runs `Class::onDestroy(%this)` first if you wrote one. Also removes its event handlers.
+
+```
+Obj::destroy(%v);
+```
+
+### Obj::className
+
+`Obj::className(%obj)`
+
+The object's class name, or empty once it is destroyed.
+
+```
+echo(Obj::className(%v));       // Vehicle
+```
+
+### Obj::named
+
+`Obj::named("key", "Class", arg1, ...)`
+
+Make one object per key. The first call creates it like `Obj::new`. Later calls, even after you run your script again, give back the same object without running `init` again. This is how you avoid creating a HUD twice.
+
+```
+$Box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
+```
+
+### Obj::isLoaded
+
+`Obj::isLoaded("key")`
+
+1 if an object was already made under that key and still exists.
+
+```
+if (!Obj::isLoaded("MyHud")) { echo("first run"); }
+```
+
+### Obj::find
+
+`Obj::find("key")`
+
+The object's number for a key, or empty if there is none.
+
+```
+%box = Obj::find("MyHud");
+```
+
+### Obj::Event
+
+`Obj::Event(%obj, "event")  or  Obj::Event(%obj, "event", "Function")`
+
+Say "when this game event happens, call this". With just the event name it calls the method of that name on your object. With a function name it calls that function with the object first. Usually written inside `init`. Safe to ask twice. The event names are listed under std.events.
+
+```
+function Greeter::init(%this)
+{
+    Obj::Event(%this, "onConnect");                  // calls Greeter::onConnect
+    Obj::Event(%this, "onMatchStart", "Greeter::reset");
+}
+```
+
+### Obj::EventOff
+
+`Obj::EventOff(%obj, "event", "Function")`
+
+Stop calling a function for an event. Use `""` for the default method, or `"*"` for every handler on that event.
+
+```
+Obj::EventOff(%this, "onMatchStart", "*");
+```
+
+### Class::use
+
+`Class::use("Class", "Mixin")`
+
+Advanced. Add a mixin, a set of ready-made methods, to a class. `Class::use("X", "GameEvents")` makes every game event a method of X, so you only define the ones you want, with no `Obj::Event` lines.
+
+```
+Class::use("Greeter", "GameEvents");
+
+function Greeter::onConnect(%this)
+{
+    echo("Welcome!");
+}
+```
+
+### Class::isA
+
+`Class::isA("Class", "Target")`
+
+1 if the class is the target or inherits from it.
+
+```
+if (Class::isA("Hoverbike", "Vehicle")) { echo("yes"); }
+```
+
+### Fn::call
+
+`Fn::call("Function", arg1, ...)`
+
+Call a function by name. It is how the libraries run the callbacks you give them. Up to six arguments.
+
+```
+Fn::call("MyMod::show", "hello");
+```
+
+### Fn::exists
+
+`Fn::exists("Function")`
+
+1 if a function of that full name exists.
+
+```
+if (Fn::exists("Hud::New")) { echo("HUD manager loaded"); }
+```
+
+### Str::eq
+
+`Str::eq(a, b)`
+
+Compare two pieces of text ignoring upper and lower case.
+
+```
+if (Str::eq(%name, "ZED")) { echo("hi Zed"); }
+```
+
+### Str::isEmpty
+
+`Str::isEmpty(text)`
+
+1 if the text is empty. A `0` counts as not empty.
+
+```
+if (Str::isEmpty(%msg)) { return; }
+```
+
+A full example:
+
+```
+import("std.class");
+
+Class::create("Vehicle");
+
+function Vehicle::init(%this, %name)
+{
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "speed", 0);
+}
+
+function Vehicle::boost(%this, %amt)
+{
+    Obj::set(%this, "speed", Obj::get(%this, "speed") + %amt);
+}
+
+Class::extend("Hoverbike", "Vehicle");
+
+function Hoverbike::boost(%this, %amt)
+{
+    Obj::super("Hoverbike", %this, "boost", %amt * 2);
+}
+
+function Demo::run()
+{
+    %b = Obj::new("Hoverbike", "Zed");
+    Obj::send(%b, "boost", 5);
+    echo(Obj::get(%b, "speed"));      // 10
+}
+```
+
+---
+
+## std.events: the game's events
+
+Run your function when something happens in the game. Import it, then hook an event with `Obj::Event` (see std.class).
+
+```
+import("std.events");
+```
+
+Every event is a name such as `onConnect`. Your function gets the object first, then the event's arguments below. `%cl`, `%killer` and `%victim` are client ids: use `Client::getName(%cl)` and `Client::getTeam(%cl)`.
+
+#### Connecting and the match
+
+| Event | Arguments | When |
+|---|---|---|
+| `onConnectionAccepted` | none | the server accepted you; data still loading |
+| `onConnect` | none | data finished loading |
+| `onMatchStart` | none | the match starts |
+| `onMissionChange` | `%nextMission` | the mission changes or ends |
+| `onServerInfo` | `%version, %hostname, %mod, %info, %favKey` | server info arrives |
+| `onMapLoaded` | `%missionName, %missionType` | mission info arrives |
+| `onPlayGui` | none | the play screen loads |
+| `onConnectionRejected` | `%message` | the server rejects you |
+| `onConnectionLost` | `%message` | the connection drops |
+| `onConnectionTimeout` | none | the connection times out |
+| `onDisconnect` | none | you left the server for any reason. Does **not** run when the mission changes |
+| `onExit` | none | the game exits |
+
+#### Players and teams
+
+| Event | Arguments | When |
+|---|---|---|
+| `onClientJoin` | `%cl` | a player joins |
+| `onClientDrop` | `%cl` | a player leaves |
+| `onClientChangeTeam` | `%cl, %newTeam` | a player changes team |
+| `onClientScoreAdd` | `%cl, %scoreAdd` | a player's score goes up |
+| `onTeamAdd` | `%team, %name` | a team appears |
+
+#### Kills and deaths
+
+| Event | Arguments | When |
+|---|---|---|
+| `onClientKilled` | `%killer, %victim, %damageType` | a kill (grenades and mines both say `Explosive`) |
+| `onClientTeamKilled` | `%killer, %victim` | a team kill |
+| `onClientSuicided` | `%victim` | a suicide |
+| `onClientDied` | `%victim` | **every** death, after the events above. Count deaths here and kills in `onClientKilled` |
+
+#### Flags
+
+| Event | Arguments | When |
+|---|---|---|
+| `onFlagGrab`, `onFlagPickup`, `onFlagDrop`, `onFlagReturn`, `onFlagStandoffReturn`, `onFlagCap`, `onFlagAssist` | `%flagTeam, %cl` | the flag changes hands. `%cl` is 0 on an automatic return |
+| `onFlagUpdate` | `%cl` | a flag changed state (after a pickup, grab, drop, return or cap) |
+| `onFlagTimerUpdate` | none | ticks while a flag lies dropped |
+| `onFlagBonus` | `%cl` | a flag bonus is awarded |
+| `onFlagCarrierKill` | `%killer` | someone killed a flag carrier |
+
+`%flagTeam` is the team whose **flag** it is, not the team of the player. To find a carrier's team, use `Client::getTeam(%cl)`.
+
+Example:
+
+```
+import("std.events");
+
+Class::create("KillLog");
+
+function KillLog::init(%this)
+{
+    Obj::Event(%this, "onClientKilled");
+}
+
+function KillLog::onClientKilled(%this, %killer, %victim, %how)
+{
+    echo(Client::getName(%killer) @ " killed " @ Client::getName(%victim) @ " with " @ %how);
+}
+
+Obj::named("KillLogApp", "KillLog");
+```
+
+Test without a server: `GameEvents::fireClientKilled(7, 9, "Disc");` or `GameEvents::fireConnect();`.
+
+---
+
+## std.list: using lists
+
+An ordered list of values, counted from 0.
+
+```
+import("std.list");
+```
+
+### List::create
+
+`List::create()`
+
+Make an empty list. Returns its number.
+
+```
+%l = List::create();
+```
+
+### List::add
+
+`List::add(%list, value)`
+
+Add to the end. Returns the new item's position.
+
+```
+List::add(%l, "apple");
+```
+
+### List::get
+
+`List::get(%list, position)`
+
+Read an item. Empty if the position does not exist.
+
+```
+echo(List::get(%l, 0));    // apple
+```
+
+### List::set
+
+`List::set(%list, position, value)`
+
+Replace an item. Returns 1, or 0 if the position does not exist.
+
+```
+List::set(%l, 0, "pear");
+```
+
+### List::size
+
+`List::size(%list)`
+
+How many items.
+
+```
+echo(List::size(%l));
+```
+
+### List::indexOf
+
+`List::indexOf(%list, value)`
+
+Position of the first matching item, or -1.
+
+```
+if (List::indexOf(%l, "pear") >= 0) { echo("found"); }
+```
+
+### List::removeAt
+
+`List::removeAt(%list, position)`
+
+Remove an item. The items after it move up. Returns 1, or 0 if the position does not exist.
+
+```
+List::removeAt(%l, 0);
+```
+
+### List::each
+
+`List::each(%list, "Function", extra)`
+
+Call `Function(item, position, extra)` for every item.
+
+```
+function Demo::show(%item, %i, %extra)
+{
+    echo(%i @ ": " @ %item);
+}
+
+List::each(%l, "Demo::show");
+```
+
+### List::clear
+
+`List::clear(%list)`
+
+Remove every item.
+
+```
+List::clear(%l);
+```
+
+### List::destroy
+
+`List::destroy(%list)`
+
+Throw the list away completely.
+
+```
+List::destroy(%l);
+```
+
+---
+
+## std.map: names and numbers
+
+A map keeps a value for each key, such as a kill count for each player name. Keys ignore upper and lower case and can be any text. Entries stay in the order you added them until you sort.
+
+```
+import("std.map");
+```
+
+### Map::create
+
+`Map::create()`
+
+Make an empty map. Returns its number.
+
+```
+%kills = Map::create();
+```
+
+### Map::set
+
+`Map::set(%map, key, value)`
+
+Store a value. Replaces the old value for that key.
+
+```
+Map::set(%kills, "Ana", 3);
+```
+
+### Map::get
+
+`Map::get(%map, key)`
+
+Read a value, or empty if the key is missing.
+
+```
+echo(Map::get(%kills, "Ana"));    // 3
+```
+
+### Map::getOr
+
+`Map::getOr(%map, key, default)`
+
+Read a value, or your default if the key is missing.
+
+```
+echo(Map::getOr(%kills, "Bob", 0));    // 0
+```
+
+### Map::incr
+
+`Map::incr(%map, key, by)`
+
+Add to a value, starting from 0 when the key is new. `by` is optional and defaults to 1. Returns the new value. `Map::incr(%m, key, 0)` adds the key without changing anything.
+
+```
+Map::incr(%kills, "Ana");        // 4
+Map::incr(%kills, "Zed", 5);      // Zed has 5
+```
+
+### Map::has
+
+`Map::has(%map, key)`
+
+1 if the key exists, otherwise 0.
+
+```
+if (Map::has(%kills, "Zed")) { echo("yes"); }
+```
+
+### Map::remove
+
+`Map::remove(%map, key)`
+
+Delete a key. Returns 1, or 0 if it was not there. The last entry moves into the gap, so do not rely on order afterwards.
+
+```
+Map::remove(%kills, "Zed");
+```
+
+### Map::size
+
+`Map::size(%map)`
+
+How many keys.
+
+```
+echo(Map::size(%kills));
+```
+
+### Map::keyAt
+
+`Map::keyAt(%map, position)`
+
+The key at a position, counted from 0. Together with `valueAt` this lets you loop over a map.
+
+```
+echo(Map::keyAt(%kills, 0));
+```
+
+### Map::valueAt
+
+`Map::valueAt(%map, position)`
+
+The value at a position.
+
+```
+echo(Map::valueAt(%kills, 0));
+```
+
+### Map::sortByValue
+
+`Map::sortByValue(%map, ascending)`
+
+Reorder by value, highest first. Pass 1 to put the lowest first.
+
+```
+Map::sortByValue(%kills);
+for (%i = 0; %i < Map::size(%kills); %i++) {
+    echo(Map::keyAt(%kills, %i) @ ": " @ Map::valueAt(%kills, %i));
+}
+```
+
+### Map::each
+
+`Map::each(%map, "Function", extra)`
+
+Call `Function(key, value, extra)` for every entry. Do not add or remove keys inside it.
+
+```
+function Demo::line(%key, %value, %extra)
+{
+    echo(%key @ " = " @ %value);
+}
+
+Map::each(%kills, "Demo::line");
+```
+
+### Map::dump
+
+`Map::dump(%map)`
+
+Print every entry to the console. Handy for checking.
+
+```
+Map::dump(%kills);
+```
+
+### Map::clear
+
+`Map::clear(%map)`
+
+Remove every entry.
+
+```
+Map::clear(%kills);
+```
+
+### Map::destroy
+
+`Map::destroy(%map)`
+
+Throw the map away completely.
+
+```
+Map::destroy(%kills);
+```
+
+For maps with hundreds of entries there is a faster kind, `Map::createFast()`. See *Fast maps* under Advanced in the full spec.
+
+---
+
+## std.timer: delays and cooldowns
+
+Call a method later, repeatedly, or at most once every so often. Timers call a **method on an object**, so you give an object and a method name.
+
+```
+import("std.timer");
+```
+
+### Timer::after
+
+`Timer::after(%obj, "method", seconds, arg)`
+
+Call the method once after a delay. `arg` is optional and is passed to the method. Returns a timer number. The shortest delay is 0.1 seconds.
+
+```
+function Warner::onWarn(%this, %msg)
+{
+    echo("Warning: " @ %msg);
+}
+
+Timer::after(%w, "onWarn", 5, "five seconds passed");
+```
+
+### Timer::every
+
+`Timer::every(%obj, "method", seconds, arg)`
+
+Call the method again and again. Returns a timer number. The method may cancel its own timer.
+
+```
+%t = Timer::every(%w, "onWarn", 10, "still here");
+```
+
+### Timer::cancel
+
+`Timer::cancel(%timer)`
+
+Stop one timer.
+
+```
+Timer::cancel(%t);
+```
+
+### Timer::cancelAll
+
+`Timer::cancelAll(%obj)`
+
+Stop every timer belonging to an object.
+
+```
+Timer::cancelAll(%w);
+```
+
+### Timer::isActive
+
+`Timer::isActive(%timer)`
+
+1 if the timer will still fire.
+
+```
+if (Timer::isActive(%t)) { echo("running"); }
+```
+
+### Cooldown::try
+
+`Cooldown::try(%obj, "name", seconds)`
+
+The easy one. If the cooldown is over, it starts it and gives 1. Otherwise it gives 0.
+
+```
+if (Cooldown::try(%w, "greet", 30)) {
+    echo("hello");        // at most once every 30 seconds
+}
+```
+
+### Cooldown::start
+
+`Cooldown::start(%obj, "name", seconds)`
+
+Begin a cooldown. Starting again restarts it.
+
+```
+Cooldown::start(%w, "greet", 30);
+```
+
+### Cooldown::ready
+
+`Cooldown::ready(%obj, "name")`
+
+1 when the cooldown is over.
+
+```
+if (Cooldown::ready(%w, "greet")) { echo("ready"); }
+```
+
+A timer stops by itself when its object is destroyed. T1 cannot take back a scheduled call, so a cancelled timer simply does nothing when its time comes.
+
+---
+
+## std.hud: boxes on screen
+
+A `HudBox` is a box on the play screen with text in it. It sits on top of the HUD manager script you already load (the one with `Hud::New`), and it adds itself to the play screen when you create it.
+
+```
+import("std.hud");
+```
+
+### Obj::named HudBox
+
+`Obj::named("MyHud", "HudBox", x, y, width, height, shaded)`
+
+Make the box. The key (`MyHud`) must be unique and use letters and digits only. `shaded` is 1 for a dark background (the default) or 0 for none. Running your script again gives back the same box instead of making a second one.
+
+```
+$Box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
+```
+
+### HudBox::setText
+
+`HudBox::setText(%box, text)`
+
+Change the text. Colour tags such as `HudText::color(2)` work.
+
+```
+HudBox::setText($Box, "hello");
+```
+
+### HudBox::getText
+
+`HudBox::getText(%box)`
+
+Read the text back.
+
+```
+echo(HudBox::getText($Box));
+```
+
+### HudBox::clear
+
+`HudBox::clear(%box)`
+
+Blank the text.
+
+```
+HudBox::clear($Box);
+```
+
+### HudBox::show
+
+`HudBox::show(%box)`
+
+Show the box.
+
+```
+HudBox::show($Box);
+```
+
+### HudBox::hide
+
+`HudBox::hide(%box)`
+
+Hide the box.
+
+```
+HudBox::hide($Box);
+```
+
+### HudBox::attach
+
+`HudBox::attach(%box)`
+
+Add the box to the play screen right now. You rarely need this, because a new box does it itself when the play screen is open. Safe to call any time.
+
+```
+HudBox::attach($Box);
+```
+
+### HudText::color
+
+`HudText::color(number)`
+
+A colour tag to put in your text.
+
+```
+HudBox::setText($Box, HudText::color(2) @ "green text");
+```
+
+### HudText::escape
+
+`HudText::escape(text)`
+
+Make player-supplied text safe to show, so a name cannot break the formatting. Use it on player names.
+
+```
+HudBox::setText($Box, HudText::escape(Client::getName(%cl)));
+```
+
+### HudText::image
+
+`HudText::image("path", x, y)`
+
+A picture inside the text.
+
+```
+HudBox::setText($Box, HudText::image("flag.bmp", 3, 3) @ " Red");
+```
+
+Keep the box in a field when you build a bigger HUD with a class (see `examples\stats_hud.cs`):
+
+```
+Obj::set(%this, "box", Obj::named("MyHud", "HudBox", 440, 8, 200, 130));
+```
+
+Smaller pieces for more control are under Advanced in the full spec.
+
+---
+
+## std.matcher: matching server text
+
+Advanced. Turns lines of server text into method calls using patterns such as `{player} captured the {team} flag`.
+
+```
+import("std.matcher");
+```
+
+### Matcher::add
+
+`Matcher::add("Class", "pattern", "method")`
+
+Add a rule. `{name}` captures one or more words up to the next fixed word; a `{name}` at the very end captures the rest of the line. Up to four captures are passed to the method. Two `{names}` in a row are not supported. Needs `Class::use("Class", "Matcher")`.
+
+```
+Class::use("FlagWatch", "Matcher");
+Matcher::add("FlagWatch", "{player} captured the {team} flag", "onCapture");
+```
+
+### Matcher::feed
+
+`Matcher::feed("message")`
+
+Hand it one line of server text. Wire this to whatever hook already sees chat or server messages. Test from the console with no server.
+
+```
+Matcher::feed("Zed captured the Red flag");
+```
+
+---
+
+## The import system
+
+`lib.cs` is what makes `import` work. You load it once from `autoexec.cs` (`exec("libs\\lib.cs");`) and never again. Every library loads once, however many scripts ask for it, and a library that needs another loads it first. Circular imports are caught and reported instead of looping.
+
+### import
+
+`import("library")`
+
+Load a library. Returns 1 if it is loaded, 0 if it could not be.
+
+```
+import("std.map");
+```
+
+### Library::isLoaded
+
+`Library::isLoaded("library")`
+
+1 if the library is loaded.
+
+```
+if (Library::isLoaded("std.map")) { echo("have maps"); }
+```
+
+### Library::version
+
+`Library::version("library")`
+
+The version text of a loaded library.
+
+```
+echo(Library::version("std.class"));
+```
+
+### Library::list
+
+`Library::list()`
+
+Print every loaded library and its version.
+
+```
+Library::list();
+```
+
+### Library::reload
+
+`Library::reload("library")`
+
+Run a library's files again after you edit them.
+
+```
+Library::reload("std.map");
+```
+
+### Library::path
+
+`Library::path("folder")`
+
+Add a folder to search for libraries. `libs\\` is already there.
+
+```
+Library::path("mylibs\\");
+```
+
+### Library::declare
+
+`Library::declare("name", "1.0.0")`
+
+In your own library's `library.cs`: give it a name and version.
+
+### Library::requires
+
+`Library::requires("other", "1.0")`
+
+In `library.cs`: load another library first. The version is optional.
+
+### Library::provides
+
+`Library::provides("Namespace")`
+
+In `library.cs`: say which `Name::` prefixes your code defines, so clashes are reported.
+
+### Library::files
+
+`Library::files("a.cs b.cs")`
+
+In `library.cs`: the script files to load, in order. No spaces in file names.
+
+A library of your own is a folder `libs\mylib\` with a `library.cs`:
+
+```
+Library::declare("mylib", "1.0.0");
+Library::requires("std.list", "1.0");
+Library::provides("MyLib");
+Library::files("mylib.cs");
+```
+
+Then `import("mylib");` loads `std.list` first, then your file.

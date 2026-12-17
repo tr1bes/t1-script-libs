@@ -1,6 +1,6 @@
 # t1-script-libs
 
-**New here? Read [docs/START-HERE.md](docs/START-HERE.md).**
+**New here? Read [docs/START-HERE.md](docs/START-HERE.md): every library and function with examples.**
 
 Classes, mixins and importable libraries for **Starsiege: Tribes** (Tribes 1, version 1.40), written entirely in plain T1 script. No plugin and no executable changes. Client-side.
 
