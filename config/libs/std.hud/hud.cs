@@ -4,11 +4,23 @@
 // (the one with Hud::New, Hud::New::Shaded and Hud::Add). It does not replace
 // it. If that script is missing you get a message when a panel is created.
 //
-// Three classes:
+// Start with HudBox: a box on screen with text in it. Most HUDs need nothing else.
 //
-//   HudPanel   a box on screen            Obj::new("HudPanel", x, y, w, h, shaded)
-//   HudLabel   one line of text in a box  Obj::new("HudLabel", panel, x, y, w, h)
-//   HudLines   a stack of lines that      Obj::new("HudLines", panel, x, y, w, count)
+//   %box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
+//   HudBox::setText(%box, "hello");
+//
+//   HudBox::setText(%box, text)    change the text (HudText:: tags work)
+//   HudBox::getText(%box)  HudBox::clear(%box)
+//   HudBox::show(%box)     HudBox::hide(%box)
+//   HudBox::attach(%box)   add it to the play screen right now (see Notes)
+//
+// A fifth number makes the background clear instead of dark: ..., 200, 40, 0).
+//
+// For more control there are three smaller pieces HudBox is built from:
+//
+//   HudPanel   a box on screen            Obj::named("Key", "HudPanel", x, y, w, h, shaded)
+//   HudLabel   one block of text in it    Obj::named("Key", "HudLabel", panel, x, y, w, h)
+//   HudLines   a stack of lines that      Obj::named("Key", "HudLines", panel, x, y, w, count)
 //              scroll like a feed
 //
 // and a few text helpers:
@@ -22,11 +34,11 @@
 //   copy of a HUD to playGui. Give each piece a key with Obj::named (from
 //   std.class) and the library keeps track of what is already loaded:
 //
-//       %panel = Obj::named("MyHud", "HudPanel", 440, 8, 200, 130, 1);
-//       %label = Obj::named("MyHudText", "HudLabel", %panel, 6, 4, 188, 124);
-//       %feed  = Obj::named("MyHudFeed", "HudLines", %panel, 6, 4, 188, 6);
+//       %box   = Obj::named("MyHud", "HudBox", 440, 8, 200, 130);
+//       %panel = Obj::named("MyPanel", "HudPanel", 440, 150, 200, 130, 1);
+//       %label = Obj::named("MyPanelText", "HudLabel", %panel, 6, 4, 188, 124);
 //
-//   Run it again and you get the same panel, label and feed back. Nothing is
+//   Run it again and you get the same box, panel and label back. Nothing is
 //   created twice and nothing is added to playGui twice.
 //       Obj::isLoaded("MyHud")    is it already there?
 //       Obj::find("MyHud")        its id
@@ -290,4 +302,65 @@ function HudLines::redraw(%this)
 function HudLines::onDestroy(%this)
 {
     HudLines::clear(%this);
+}
+
+// ------------------------------------------------------------
+// HudBox: a panel with one block of text in it
+// ------------------------------------------------------------
+Class::create("HudBox");
+
+// Obj::named("MyHud", "HudBox", x, y, width, height, shaded)
+// shaded is 1 (dark background) unless you pass 0.
+// The GUI objects are named after the key: MyHudPanel and MyHudText.
+function HudBox::init(%this, %x, %y, %w, %h, %shaded)
+{
+    %key = Obj::newKey();                   // read first: the objects below use keys too
+    if (String::len(%key) == 0) {
+        %key = "HudKitBox" @ %this;
+    }
+    if (String::len(%shaded) == 0) {
+        %shaded = 1;
+    }
+    %panel = Obj::named(%key @ "Panel", "HudPanel", %x, %y, %w, %h, %shaded);
+    %label = Obj::named(%key @ "Text", "HudLabel", %panel, 4, 3, %w - 8, %h - 6);
+    Obj::set(%this, "panel", %panel);
+    Obj::set(%this, "label", %label);
+}
+
+function HudBox::setText(%this, %text)
+{
+    HudLabel::setText(Obj::get(%this, "label"), %text);
+}
+
+function HudBox::getText(%this)
+{
+    return HudLabel::getText(Obj::get(%this, "label"));
+}
+
+function HudBox::clear(%this)
+{
+    HudLabel::clear(Obj::get(%this, "label"));
+}
+
+function HudBox::show(%this)
+{
+    HudPanel::show(Obj::get(%this, "panel"));
+}
+
+function HudBox::hide(%this)
+{
+    HudPanel::hide(Obj::get(%this, "panel"));
+}
+
+// Add the box to the play screen right now. Only needed if you create it while a
+// game is already running (or reopen the play screen). Adds it once.
+function HudBox::attach(%this)
+{
+    HudPanel::attach(Obj::get(%this, "panel"));
+}
+
+function HudBox::onDestroy(%this)
+{
+    Obj::destroy(Obj::get(%this, "label"));
+    Obj::destroy(Obj::get(%this, "panel"));
 }

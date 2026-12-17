@@ -1,12 +1,13 @@
-// stats_hud_demo.cs  -  a small ranked kills/deaths panel.
+// stats_hud_full.cs  -  the full version of the ranked kills/deaths panel.
+// (stats_hud.cs is the short one; start there.)
 //
 // Uses std.class, std.lifecycle, std.events, std.map and std.hud. Events are
 // hooked with Obj::Event inside init, so no Class::use is needed. It needs your
 // HUD manager script (the one with Hud::New) to be loaded first.
 //
-//   exec("stats_hud_demo.cs");
-//   StatsHudDemo::fake();     // see the panel with made-up players, no server needed
-//   StatsHudDemo::run();      // run it for real; it follows the game's events
+//   exec("examples\\stats_hud_full.cs");
+//   StatsHudFullDemo::fake();     // see the panel with made-up players, no server needed
+//   StatsHudFullDemo::run();      // run it for real; it follows the game's events
 //
 // The panel lists players by kills, highest first, as  name  kills/deaths.
 // Your own name is highlighted. Kills come from onClientKilled and deaths from
@@ -16,11 +17,11 @@
 // Safe to run again while you fix it: the functions are redefined every time (so
 // your changes apply to the running panel), and Obj::named makes sure the panel
 // and its label are created and added to playGui only once. Run
-// StatsHudDemo::stop() then StatsHudDemo::run() if you change how the panel is
+// StatsHudFullDemo::stop() then StatsHudFullDemo::run() if you change how the panel is
 // built (its size or position).
 //
 // If you load this from autoexec (before the game screen exists) do not call
-// StatsHud::attach; the HUD manager adds the panel when the play screen opens.
+// StatsHudFull::attach; the HUD manager adds the panel when the play screen opens.
 
 exec("libs\\lib.cs");
 import("std.class");
@@ -29,50 +30,46 @@ import("std.events");
 import("std.map");
 import("std.hud");
 
-$StatsHud::Rows = 8;
+$StatsHudFull::Rows = 8;
 
-Class::create("StatsHud");
+Class::create("StatsHudFull");
 
-// Obj::new("StatsHud", x, y)
-function StatsHud::init(%this, %x, %y)
+// Obj::new("StatsHudFull", x, y)
+function StatsHudFull::init(%this, %x, %y)
 {
     // Safe-mode maps: player names can contain spaces and brackets.
     Obj::set(%this, "kills", Map::create());
     Obj::set(%this, "deaths", Map::create());
 
-    %panel = Obj::named("StatsHudPanel", "HudPanel", %x, %y, 200, 130, 1);
-    %label = Obj::named("StatsHudText", "HudLabel", %panel, 6, 4, 188, 124);
-    Obj::set(%this, "panel", %panel);
-    Obj::set(%this, "label", %label);
+    Obj::set(%this, "box", Obj::named("StatsHudFullBox", "HudBox", %x, %y, 200, 130));
 
     // Hook the game events. With no function named, the method that is named after
     // the event is called; reset is named explicitly and used for three events.
-    Obj::Event(%this, "onConnect", "StatsHud::reset");
-    Obj::Event(%this, "onMatchStart", "StatsHud::reset");
-    Obj::Event(%this, "onMissionChange", "StatsHud::reset");
+    Obj::Event(%this, "onConnect", "StatsHudFull::reset");
+    Obj::Event(%this, "onMatchStart", "StatsHudFull::reset");
+    Obj::Event(%this, "onMissionChange", "StatsHudFull::reset");
     Obj::Event(%this, "onClientJoin");
     Obj::Event(%this, "onClientKilled");
     Obj::Event(%this, "onClientDied");
 
-    StatsHud::refresh(%this);
+    StatsHudFull::refresh(%this);
 }
 
-function StatsHud::onDestroy(%this)
+function StatsHudFull::onDestroy(%this)
 {
     Map::destroy(Obj::get(%this, "kills"));
     Map::destroy(Obj::get(%this, "deaths"));
-    Obj::destroy(Obj::get(%this, "label"));
-    Obj::destroy(Obj::get(%this, "panel"));
+    Obj::destroy(Obj::get(%this, "box"));
 }
 
 // Add the panel to the play screen now (only when created during a game).
-function StatsHud::attach(%this)
+function StatsHudFull::attach(%this)
 {
-    HudPanel::attach(Obj::get(%this, "panel"));
+    HudBox::attach(Obj::get(%this, "box"));
 }
 
 // Make sure a player is on the list, even with no kills yet.
-function StatsHud::ensure(%this, %cl)
+function StatsHudFull::ensure(%this, %cl)
 {
     %name = Client::getName(%cl);
     %kills = Obj::get(%this, "kills");
@@ -82,18 +79,18 @@ function StatsHud::ensure(%this, %cl)
 }
 
 // Start over with everyone who is in the game right now.
-function StatsHud::reset(%this)
+function StatsHudFull::reset(%this)
 {
     Map::clear(Obj::get(%this, "kills"));
     Map::clear(Obj::get(%this, "deaths"));
     for (%cl = Client::getFirst(); %cl != -1; %cl = Client::getNext(%cl)) {
-        StatsHud::ensure(%this, %cl);
+        StatsHudFull::ensure(%this, %cl);
     }
-    StatsHud::refresh(%this);
+    StatsHudFull::refresh(%this);
 }
 
 // Redraw the panel text.
-function StatsHud::refresh(%this)
+function StatsHudFull::refresh(%this)
 {
     %kills = Obj::get(%this, "kills");
     %deaths = Obj::get(%this, "deaths");
@@ -103,8 +100,8 @@ function StatsHud::refresh(%this)
 
     %text = HudText::color(2) @ "Player    K/D\n";
     %n = Map::size(%kills);
-    if (%n > $StatsHud::Rows) {
-        %n = $StatsHud::Rows;
+    if (%n > $StatsHudFull::Rows) {
+        %n = $StatsHudFull::Rows;
     }
     for (%i = 0; %i < %n; %i++) {
         %name = Map::keyAt(%kills, %i);
@@ -119,47 +116,47 @@ function StatsHud::refresh(%this)
         }
         %text = %text @ HudText::color(%color) @ HudText::escape(%name) @ "  " @ %k @ "/" @ %d @ "\n";
     }
-    HudLabel::setText(Obj::get(%this, "label"), %text);
+    HudBox::setText(Obj::get(%this, "box"), %text);
 }
 
 // ---- events -------------------------------------------------------------
 
-function StatsHud::onClientJoin(%this, %cl)
+function StatsHudFull::onClientJoin(%this, %cl)
 {
-    StatsHud::ensure(%this, %cl);
-    StatsHud::refresh(%this);
+    StatsHudFull::ensure(%this, %cl);
+    StatsHudFull::refresh(%this);
 }
 
-function StatsHud::onClientKilled(%this, %killer, %victim, %damageType)
+function StatsHudFull::onClientKilled(%this, %killer, %victim, %damageType)
 {
-    StatsHud::ensure(%this, %killer);
+    StatsHudFull::ensure(%this, %killer);
     Map::incr(Obj::get(%this, "kills"), Client::getName(%killer));
     // no redraw here: onClientDied always follows
 }
 
-function StatsHud::onClientDied(%this, %victim)
+function StatsHudFull::onClientDied(%this, %victim)
 {
-    StatsHud::ensure(%this, %victim);
+    StatsHudFull::ensure(%this, %victim);
     Map::incr(Obj::get(%this, "deaths"), Client::getName(%victim));
-    StatsHud::refresh(%this);
+    StatsHudFull::refresh(%this);
 }
 
 // ---- demo helpers -------------------------------------------------------
 
-function StatsHudDemo::run()
+function StatsHudFullDemo::run()
 {
-    if (Obj::isLoaded("StatsHudApp")) {
-        return Obj::find("StatsHudApp");
+    if (Obj::isLoaded("StatsHudFullApp")) {
+        return Obj::find("StatsHudFullApp");
     }
-    %s = Obj::named("StatsHudApp", "StatsHud", 440, 8);
-    StatsHud::attach(%s);
+    %s = Obj::named("StatsHudFullApp", "StatsHudFull", 440, 8);
+    StatsHudFull::attach(%s);
     return %s;
 }
 
 // Fill the panel with made-up players (no server needed).
-function StatsHudDemo::fake()
+function StatsHudFullDemo::fake()
 {
-    %s = StatsHudDemo::run();
+    %s = StatsHudFullDemo::run();
     %k = Obj::get(%s, "kills");
     %d = Obj::get(%s, "deaths");
 
@@ -167,13 +164,13 @@ function StatsHudDemo::fake()
     Map::set(%k, "Ana", 7);        Map::set(%d, "Ana", 1);
     Map::set(%k, "Bob", 3);        Map::set(%d, "Bob", 4);
     Map::set(%k, "[TR] Cat", 1);   Map::set(%d, "[TR] Cat", 0);
-    StatsHud::refresh(%s);
+    StatsHudFull::refresh(%s);
     // expected, top to bottom: Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0
 }
 
-function StatsHudDemo::stop()
+function StatsHudFullDemo::stop()
 {
-    if (Obj::isLoaded("StatsHudApp")) {
-        Obj::destroy(Obj::find("StatsHudApp"));
+    if (Obj::isLoaded("StatsHudFullApp")) {
+        Obj::destroy(Obj::find("StatsHudFullApp"));
     }
 }

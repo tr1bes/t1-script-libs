@@ -1,0 +1,54 @@
+// stats_hud.cs  -  a ranked kills/deaths panel (the short version).
+//
+//   exec("examples\\stats_hud.cs");
+//
+// Needs your HUD manager script (the one with Hud::New) to be loaded.
+// Players appear after their first kill or death. Running it in a game already?
+// Also run  HudBox::attach(Obj::find("StatsHudBox"));  or reopen the play screen.
+// Safe to run again. examples\\stats_hud_full.cs adds resets, a test mode and more.
+
+exec("libs\\lib.cs");
+import("std.class");
+import("std.events");
+import("std.map");
+import("std.hud");
+
+Class::create("StatsHud");
+
+function StatsHud::init(%this)
+{
+    Obj::set(%this, "kills", Map::create());
+    Obj::set(%this, "deaths", Map::create());
+    Obj::set(%this, "box", Obj::named("StatsHudBox", "HudBox", 440, 8, 200, 130));
+    Obj::Event(%this, "onClientKilled");
+    Obj::Event(%this, "onClientDied");
+}
+
+function StatsHud::onClientKilled(%this, %killer)
+{
+    Map::incr(Obj::get(%this, "kills"), Client::getName(%killer));
+}
+
+function StatsHud::onClientDied(%this, %victim)
+{
+    %name = Client::getName(%victim);
+    Map::incr(Obj::get(%this, "kills"), %name, 0);     // list them even with no kills
+    Map::incr(Obj::get(%this, "deaths"), %name);
+    StatsHud::draw(%this);
+}
+
+function StatsHud::draw(%this)
+{
+    %kills = Obj::get(%this, "kills");
+    %deaths = Obj::get(%this, "deaths");
+    Map::sortByValue(%kills);
+
+    %text = "";
+    for (%i = 0; %i < Map::size(%kills) && %i < 8; %i++) {
+        %name = Map::keyAt(%kills, %i);
+        %text = %text @ HudText::escape(%name) @ "  " @ Map::valueAt(%kills, %i) @ "/" @ Map::getOr(%deaths, %name, 0) @ "\n";
+    }
+    HudBox::setText(Obj::get(%this, "box"), %text);
+}
+
+Obj::named("StatsHudApp", "StatsHud");

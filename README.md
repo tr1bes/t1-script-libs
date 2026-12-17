@@ -37,7 +37,7 @@ Obj::new("Greeter");
 | `std.list` | lists |
 | `std.timer` | delayed and repeating calls, cooldowns |
 | `std.map` | key/value maps: safe mode (any key) and fast mode, `incr`, `each`, `sortByValue` |
-| `std.hud` | HUD panels, labels and line feeds (needs a `Hud::New` manager script) |
+| `std.hud` | `HudBox` (a box with text) plus smaller panel, label and line-feed pieces (needs a `Hud::New` manager script) |
 
 ## Try it
 
@@ -48,7 +48,10 @@ exec("import_demo.cs");  ImportDemo::run();
 exec("timer_demo.cs");   TimerDemo::run();
 exec("map_demo.cs");     MapDemo::run();
 exec("event_demo.cs");   EventDemo::run();
-exec("stats_hud_demo.cs"); StatsHudDemo::fake();   // needs your HUD manager (Hud.cs) loaded
+
+// HUD examples (need your HUD manager, Hud.cs, loaded):
+exec("examples\\hello_hud.cs");       // the smallest HUD, about 10 lines
+exec("examples\\stats_hud.cs");       // ranked kills/deaths panel, about 45 lines
 ```
 
 See [docs/SPEC.md](docs/SPEC.md) for the full specification, reference and known limitations. Some engine assumptions are still unconfirmed on a real build; the spec lists them.

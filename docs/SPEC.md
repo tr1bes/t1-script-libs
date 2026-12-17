@@ -112,7 +112,10 @@ config\
   timer_demo.cs               timers and cooldowns demo
   map_demo.cs                 maps demo
   event_demo.cs               Obj::Event demo (no server needed)
-  stats_hud_demo.cs           ranked kills/deaths HUD panel (uses map, hud, events)
+  examples\
+    hello_hud.cs              the smallest HUD (about 10 lines)
+    stats_hud.cs              ranked kills/deaths panel, short version (about 45 lines)
+    stats_hud_full.cs         the same with resets, a test mode and stop/run
   demo_classes.cs             classes, mixins and matcher demo
   libs\
     lib.cs                    the import system
@@ -511,6 +514,25 @@ Notes:
 
 Sits on top of the HUD manager script most T1 setups already load (the one providing `Hud::New`, `Hud::New::Shaded` and `Hud::Add`). It does not replace it.
 
+**Start with `HudBox`:** a box on screen with text in it. Most HUDs need nothing else.
+
+```
+import("std.hud");
+%box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
+HudBox::setText(%box, "hello");
+```
+
+| Function | Purpose |
+|---|---|
+| `Obj::named("MyHud", "HudBox", x, y, w, h, shaded)` | make the box. `shaded` is 1 (dark background) unless you pass 0. The GUI objects are named `MyHudPanel` and `MyHudText` |
+| `HudBox::setText(%box, text)` | change the text (`HudText::` tags work). Also `getText`, `clear` |
+| `HudBox::show(%box)`, `HudBox::hide(%box)` | show and hide |
+| `HudBox::attach(%box)` | add it to the play screen right now (only needed when created during a game; adds it once) |
+
+A mod class usually keeps its box in a field (`Obj::set(%this, "box", Obj::named("MyHud", "HudBox", ...))`) and hooks events with `Obj::Event`. You can also hang `Obj::Event` handlers straight on the box, as `examples\hello_hud.cs` does.
+
+For more control there are three smaller pieces that `HudBox` is built from:
+
 | Class | Create with | Notes |
 |---|---|---|
 | `HudPanel` | `Obj::named("MyHud", "HudPanel", x, y, w, h, shaded)` | `shaded = 1` for a dark background. Methods: `show`, `hide`, `attach` (adds to playGui once), `name` |
@@ -559,13 +581,19 @@ function MyHud::draw(%text)
 
 Functions sit outside the flag so they are redefined on every run. `std.hud` wraps the same calls in classes and keeps the "already loaded" state for you (`Obj::named`, `Obj::isLoaded`), so you do not need your own flag. Use whichever you prefer.
 
-Example:
+Examples (in the `examples\` folder): `hello_hud.cs` is the smallest HUD, `stats_hud.cs` is a ranked kills/deaths panel in about 45 lines, and `stats_hud_full.cs` adds resets, a test mode and stop/run. The smallest one:
 
 ```
 import("std.hud");
-%panel = Obj::new("HudPanel", 500, 8, 170, 40, 1);
-%label = Obj::new("HudLabel", %panel, 4, 2, 160, 20);
-HudLabel::setText(%label, HudText::color(2) @ "Hello");
+import("std.events");
+
+$HelloHud = Obj::named("HelloHud", "HudBox", 440, 8, 200, 40);
+Obj::Event($HelloHud, "onClientKilled", "HelloHud::kill");
+
+function HelloHud::kill(%this, %killer, %victim)
+{
+    HudBox::setText(%this, Client::getName(%killer) @ " killed " @ Client::getName(%victim));
+}
 ```
 
 ---
@@ -617,7 +645,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
 5. Run the map demo: `exec("map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
 6. Run the event demo: `exec("event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
-7. Run the stats HUD demo: `exec("stats_hud_demo.cs"); StatsHudDemo::fake();`. With your HUD manager loaded it draws a panel listing Ana 7/1, Zed 5/2, Bob 3/4 and [TR] Cat 1/0 (highest kills first). `StatsHudDemo::run()` follows the live game instead, and `StatsHudDemo::stop()` removes it.
+7. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it. In a game already, add `HudBox::attach(...)` or reopen the play screen (see each file's header).
 
 ---
 
