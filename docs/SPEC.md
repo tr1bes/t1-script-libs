@@ -497,8 +497,30 @@ Notes:
 - `Hud::New` returns nothing useful on success and returns false if a panel of that name already exists.
 - Panels are added to the play screen when it opens. If you create one while already in a game, run `HudPanel::attach(%panel);`. It adds the panel only once, however often you call it.
 - **Running a script again** must not add a second copy of a HUD to playGui. Redefine the functions every time (so fixes apply to the running instance) but create and attach the HUD once: use `HudPanel::named` (the same name returns the same panel and reuses the same GUI object), labels are named after their panel (`NameL0`, `NameL1`) and each GUI label is created once, and keep your own flag in your script (`if ($MyHud::Loaded != true) { $MyHud::Loaded = true; ... }`). Fixed names also let the HUD manager remember where a panel was dragged. Panels made with plain `Obj::new("HudPanel", ...)` get a new name every run.
-- Re-running the HUD manager script itself (`Hud.cs`) resets its list (`Hud::Init`), which these guards cannot protect against.
 - Line height for `HudLines` comes from `$HudKit::lineHeight` (default 14).
+
+Building a HUD with only the HUD manager's own functions (no `std.hud`) works the same way. The HUD manager (`Hud.cs`) is a game-level script that runs once, so create the panel and its labels behind a flag:
+
+```
+if ($MyHud::Loaded != true) {
+    $MyHud::Loaded = true;
+
+    Hud::New::Shaded("MyHud", 440, 8, 200, 130, "MyHud::wake", "MyHud::sleep");
+    newObject("MyHudText", FearGuiFormattedText, 6, 4, 188, 124);
+    Hud::Add("MyHud", "MyHudText");
+    // created while already in a game? also: addToSet(playGui, $Hud::Huds["MyHud"]);
+}
+
+function MyHud::wake()  { }
+function MyHud::sleep() { }
+
+function MyHud::draw(%text)
+{
+    Control::SetValue("MyHudText", %text);
+}
+```
+
+Functions sit outside the flag so they are redefined on every run. `std.hud` wraps the same calls in classes, so use whichever you prefer.
 
 Example:
 
