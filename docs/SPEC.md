@@ -604,8 +604,8 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 7. **Namespaces are shared**: pick a unique top-level namespace for each library and list it with `Library::provides`.
 8. **Hot reload**: `Class::create` resets a class's mixin list but keeps instances. `Matcher::add` replaces an identical rule. `Lifecycle` and `GameEvents` attach their events only once.
 9. **Do not destroy instances inside `Mixin::broadcast` handlers.**
-11. **Re-running a script**: functions are redefined every time, but UI objects must be created and attached once. Create them with `Obj::named("key", ...)` and check with `Obj::isLoaded("key")`; no flag of your own is needed. See `std.hud`.
 10. **Events**: use `Class::use(class, "Lifecycle")` or `"GameEvents"` to get every event as methods, or `Obj::Event(%this, "event")` inside `init` to hook just the ones you need. Both can be used together.
+11. **Re-running a script**: functions are redefined every time, but UI objects must be created and attached once. Create them with `Obj::named("key", ...)` and check with `Obj::isLoaded("key")`; no flag of your own is needed. See `std.hud`.
 
 ---
 
