@@ -8,7 +8,6 @@
 
 exec("libs\\lib.cs");
 import("std.class");
-import("std.lifecycle");
 import("std.events");
 
 Class::create("EventDemo");
@@ -43,7 +42,7 @@ function EventDemo::killed(%this, %killer, %victim, %type)
 
 // A class that uses the mixin AND asks for the same event: called once, not twice.
 Class::create("EventDemoBoth");
-Class::use("EventDemoBoth", "Lifecycle");
+Class::use("EventDemoBoth", "GameEvents");
 
 function EventDemoBoth::init(%this)
 {
@@ -60,29 +59,29 @@ function EventDemo::run()
     %e = Obj::new("EventDemo");
 
     echo("--- 1: handlers ---");
-    Lifecycle::fireConnect();                    // connected
-    Lifecycle::fireMatchStart();                 // match started
+    GameEvents::fireConnect();                    // connected
+    GameEvents::fireMatchStart();                 // match started
                                                  // logger saw the match start
     GameEvents::fireClientKilled(7, 9, "Disc");  // kill 7 9 Disc
 
     echo("--- 2: same handler twice is added once ---");
     Obj::Event(%e, "onMatchStart", "EventDemo::started");
-    Lifecycle::fireMatchStart();                 // match started
+    GameEvents::fireMatchStart();                 // match started
                                                  // logger saw the match start
 
     echo("--- 3: remove one handler ---");
     Obj::EventOff(%e, "onMatchStart", "EventDemo::logger");
-    Lifecycle::fireMatchStart();                 // match started
+    GameEvents::fireMatchStart();                 // match started
 
     echo("--- 4: mixin and Obj::Event together ---");
     %b = Obj::new("EventDemoBoth");
-    Lifecycle::fireConnect();                    // connected
+    GameEvents::fireConnect();                    // connected
                                                  // both connected   (once)
 
     echo("--- 5: destroy removes the handlers ---");
     Obj::destroy(%e);
-    Lifecycle::fireConnect();                    // both connected
+    GameEvents::fireConnect();                    // both connected
     Obj::destroy(%b);
-    Lifecycle::fireConnect();                    // (nothing)
+    GameEvents::fireConnect();                    // (nothing)
     echo("done");
 }

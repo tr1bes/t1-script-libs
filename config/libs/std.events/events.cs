@@ -1,4 +1,5 @@
-// events.cs  -  mixin that hands the game's own events to your classes.
+// events.cs  -  hands the game's own events to your classes: connecting, the
+// match, players, flags and kills.
 // Load after std.class (import("std.events") does that for you).
 //
 //   Class::use("MyClass", "GameEvents");
@@ -8,6 +9,21 @@
 //
 //   method                                 arguments after %this
 //   -------------------------------------  ------------------------------
+// Connecting and the match:
+//   onConnectionAccepted                   (none)   the server accepted you (data still loading)
+//   onConnect                              (none)   data finished loading
+//   onMatchStart                           (none)   the match started
+//   onMissionChange                        %nextMission   the mission is changing or ending
+//   onServerInfo                           %version, %hostname, %mod, %info, %favKey
+//   onMapLoaded                            %missionName, %missionType
+//   onPlayGui                              (none)   the play screen was loaded
+//   onConnectionRejected                   %message
+//   onConnectionLost                       %message
+//   onConnectionTimeout                    (none)
+//   onDisconnect                           (none)   you left the server for ANY reason
+//   onExit                                 (none)   the game is exiting
+//
+// Players, flags and kills:
 //   onClientJoin                           %cl
 //   onClientDrop                           %cl
 //   onClientChangeTeam                     %cl, %newTeam
@@ -30,6 +46,12 @@
 //   onTeamAdd                              %team, %name
 //
 // Notes from the game's own event scripts:
+//   - onDisconnect fires for a connection error, a lost or timed out connection,
+//     a normal disconnect and the end of a demo playback. It does NOT fire when
+//     the mission changes: use onMissionChange for that.
+//   - The game passes an empty first argument to its server info and mission
+//     info events, so onServerInfo starts at the version and onMapLoaded at the
+//     mission name.
 //   - onClientDied runs for EVERY death (a kill, a team kill or a suicide), after
 //     the kill or suicide event. Count deaths here and kills in onClientKilled.
 //   - In onClientKilled, Grenade and Mine are reported as "Explosive".
@@ -45,13 +67,14 @@
 // ask the player: Client::getTeam(%cl).
 //
 // The event names and argument lists come from working stats scripts
-// (Collector and StatHUD). Connect, disconnect and match events are in std.lifecycle.
+// (Collector and StatHUD). The connect, match and mission events come from the
+// game's own event scripts.
 
 Mixin::create("GameEvents");
 
 // Event names this mixin provides, so Obj::Event(%this, "onClientKilled") works too.
 EventHub::provide("GameEvents", "GameEvents::wire",
-    "onClientJoin onClientDrop onClientChangeTeam onClientScoreAdd onFlagUpdate onFlagTimerUpdate onFlagGrab onFlagPickup onFlagDrop onFlagReturn onFlagStandoffReturn onFlagCap onFlagAssist onFlagCarrierKill onClientDied onClientKilled onClientTeamKilled onClientSuicided onTeamAdd onFlagBonus");
+    "onConnectionAccepted onConnect onMatchStart onMissionChange onServerInfo onMapLoaded onPlayGui onConnectionRejected onConnectionLost onConnectionTimeout onDisconnect onExit onClientJoin onClientDrop onClientChangeTeam onClientScoreAdd onFlagUpdate onFlagTimerUpdate onFlagGrab onFlagPickup onFlagDrop onFlagReturn onFlagStandoffReturn onFlagCap onFlagAssist onFlagCarrierKill onClientDied onClientKilled onClientTeamKilled onClientSuicided onTeamAdd onFlagBonus");
 
 // Tell every instance that uses the mixin, and every Obj::Event handler.
 function GameEvents::fire(%event, %a0, %a1, %a2, %a3, %a4)
@@ -96,6 +119,19 @@ function GameEvents::wire()
     Event::Attach(eventClientKilled,         "GameEvents::fireClientKilled");
     Event::Attach(eventClientTeamKilled,     "GameEvents::fireClientTeamKilled");
     Event::Attach(eventClientSuicided,       "GameEvents::fireClientSuicided");
+
+    Event::Attach(eventConnectionAccepted,   "GameEvents::fireConnectionAccepted");
+    Event::Attach(eventConnected,            "GameEvents::fireConnect");
+    Event::Attach(eventMatchStarted,         "GameEvents::fireMatchStart");
+    Event::Attach(eventChangeMission,        "GameEvents::fireMissionChange");
+    Event::Attach(eventServerInfo,           "GameEvents::fireServerInfo");
+    Event::Attach(eventMissionInfo,          "GameEvents::fireMapLoaded");
+    Event::Attach(eventLoadPlayGui,          "GameEvents::firePlayGui");
+    Event::Attach(eventConnectionRejected,   "GameEvents::fireConnectionRejected");
+    Event::Attach(eventConnectionLost,       "GameEvents::fireConnectionLost");
+    Event::Attach(eventConnectionTimeout,    "GameEvents::fireConnectionTimeout");
+    Event::Attach(eventLeaveServer,          "GameEvents::fireDisconnect");
+    Event::Attach(eventExit,                 "GameEvents::fireExit");
 }
 
 // One small function per event: pass the arguments on to every instance.
@@ -121,3 +157,26 @@ function GameEvents::fireClientDied(%a, %b, %c)         { GameEvents::fire("onCl
 function GameEvents::fireClientKilled(%a, %b, %c)       { GameEvents::fire("onClientKilled", %a, %b, %c); }
 function GameEvents::fireClientTeamKilled(%a, %b, %c)   { GameEvents::fire("onClientTeamKilled", %a, %b, %c); }
 function GameEvents::fireClientSuicided(%a, %b, %c)     { GameEvents::fire("onClientSuicided", %a, %b, %c); }
+
+function GameEvents::fireConnectionAccepted()           { GameEvents::fire("onConnectionAccepted"); }
+function GameEvents::fireConnect()                      { GameEvents::fire("onConnect"); }
+function GameEvents::fireMatchStart()                   { GameEvents::fire("onMatchStart"); }
+function GameEvents::fireMissionChange(%next)           { GameEvents::fire("onMissionChange", %next); }
+function GameEvents::firePlayGui()                      { GameEvents::fire("onPlayGui"); }
+function GameEvents::fireConnectionRejected(%msg)       { GameEvents::fire("onConnectionRejected", %msg); }
+function GameEvents::fireConnectionLost(%msg)           { GameEvents::fire("onConnectionLost", %msg); }
+function GameEvents::fireConnectionTimeout()            { GameEvents::fire("onConnectionTimeout"); }
+function GameEvents::fireDisconnect()                   { GameEvents::fire("onDisconnect"); }
+function GameEvents::fireExit()                         { GameEvents::fire("onExit"); }
+
+// eventMissionInfo(%server, %missionName, %missionType): skip the empty server
+function GameEvents::fireMapLoaded(%server, %name, %type) { GameEvents::fire("onMapLoaded", %name, %type); }
+
+// eventServerInfo(%server, %version, %hostname, %mod, %info, %favKey): skip the empty server
+function GameEvents::fireServerInfo(%server, %version, %hostname, %mod, %info, %favKey)
+{
+    GameEvents::fire("onServerInfo", %version, %hostname, %mod, %info, %favKey);
+}
+
+// You can also call any of these by hand from the console to test without the
+// game: GameEvents::fireConnect(); GameEvents::fireClientKilled(7, 9, "Disc");

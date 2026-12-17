@@ -1,13 +1,15 @@
 # t1-script-libs
 
+**New here? Read [docs/START-HERE.md](docs/START-HERE.md).**
+
 Classes, mixins and importable libraries for **Starsiege: Tribes** (Tribes 1, version 1.40), written entirely in plain T1 script. No plugin and no executable changes. Client-side.
 
 ```
 import("std.class");
-import("std.lifecycle");
+import("std.events");
 
 Class::create("Greeter");
-Class::use("Greeter", "Lifecycle");
+Class::use("Greeter", "GameEvents");
 
 function Greeter::onConnect(%this)
 {
@@ -31,7 +33,6 @@ Obj::new("Greeter");
 | Library | What it does |
 |---|---|
 | `std.class` | classes, instances, inheritance, mixins |
-| `std.lifecycle` | connect, disconnect and match events as class methods |
 | `std.events` | the game's own events (flags, kills, joins) as class methods |
 | `std.matcher` | turn server text into method calls |
 | `std.list` | lists |

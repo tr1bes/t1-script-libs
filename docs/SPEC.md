@@ -2,7 +2,52 @@
 
 Classes, mixins and importable libraries for Starsiege: Tribes (Tribes 1, version 1.40) script, written entirely in plain T1 script. No plugin, no executable changes.
 
-This document is the full specification. The source is in the `config/` folder.
+This document is the full specification. If you are new, read **Start here** first and skip the rest until you need it.
+
+## Start here
+
+Four steps. Each one is a few lines, and you can stop after any of them.
+
+**1. Load the libraries.** Copy the `config\` folder into your Tribes `config` folder, then in your script:
+
+```
+exec("libs\\lib.cs");
+import("std.events");
+```
+
+**2. React to the game.** Write a function named after the event. It runs whenever that event happens:
+
+```
+Class::create("Greeter");
+Class::use("Greeter", "GameEvents");
+
+function Greeter::onConnect(%this)
+{
+    echo("Welcome to the server!");
+}
+
+Obj::new("Greeter");
+```
+
+**3. Count things.** A map is a list of name and number pairs:
+
+```
+import("std.map");
+%kills = Map::create();
+Map::incr(%kills, "Ana");          // Ana has 1
+Map::incr(%kills, "Ana");          // Ana has 2
+echo(Map::get(%kills, "Ana"));     // 2
+```
+
+**4. Show it on screen.** A `HudBox` is a box with text in it:
+
+```
+import("std.hud");
+$Box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
+HudBox::setText($Box, "hello");
+```
+
+That is the whole beginner path. Real examples are in `examples\`: `hello_hud.cs` (about 10 lines) shows who killed whom, and `stats_hud.cs` (about 45 lines) is a ranked kills/deaths panel. Everything else in this document (inheritance, mixins, timers, the matcher, the importer's internals) is optional and can wait until you need it.
 
 ---
 
@@ -10,7 +55,7 @@ This document is the full specification. The source is in the `config/` folder.
 
 - Let T1 script authors write **class-style code** (classes, inheritance, instances, reusable behaviour) so they stop copying the same code between mods.
 - Provide an **import system** so shared code lives in **libraries** that load once, in dependency order, with version checks and name-clash warnings.
-- Ship a small **standard library** (events, lifecycle hooks, text matching, lists, maps, timers, HUD pieces) written in that style.
+- Ship a small **standard library** (game events, text matching, lists, maps, timers, HUD pieces) written in that style.
 - Look and feel like normal T1 script. New ideas are function calls (`import("std.list")`, `Class::create("Vehicle")`), not new syntax, so beginners can read it.
 - Client-side focus. Nothing here needs server changes.
 
@@ -87,7 +132,7 @@ These were gathered from the TRIBES Script Programming manual (Jacob "Vage" Gohl
 - **Class**: a blueprint, created with `Class::create("Vehicle")`. Methods are ordinary functions named `Vehicle::method(%this, ...)`.
 - **Instance**: one live copy of a class, created with `Obj::new("Vehicle", args)`. It is just a number such as `1001`. Data is stored per instance with `Obj::set` and `Obj::get`.
 - **Inheritance**: `Class::extend("Hoverbike", "Vehicle")`. A method not defined on the child is found on the parent. `Obj::super` calls the next version up the chain.
-- **Mixin**: a feature bolted onto a class with `Class::use("MyClass", "Lifecycle")`. A mixin is a namespace of functions (`Lifecycle::onConnect` style) that classes borrow.
+- **Mixin**: a feature bolted onto a class with `Class::use("MyClass", "GameEvents")`. A mixin is a namespace of functions (`GameEvents::fire...` style) that classes borrow.
 - **Library**: a folder of script files plus a manifest, loaded with `import("name")`.
 - **Method call**: `Obj::send(%obj, "boost", 5)` runs the right `Class::boost(%obj, 5)`.
 
@@ -122,10 +167,7 @@ config\
     std.class\                classes, instances, mixins
       library.cs
       class.cs
-    std.lifecycle\            connect / disconnect / match events for classes
-      library.cs
-      lifecycle.cs
-    std.events\               the game's own events for classes
+    std.events\               the game's events (connect, match, players, flags, kills)
       library.cs
       events.cs
     std.matcher\              server text to method calls
@@ -246,7 +288,7 @@ function StatsHud::init(%this)
 }
 ```
 
-- Event names are the ones in `std.lifecycle` and `std.events`. Import at least one of them.
+- Event names are the ones listed under `std.events`. Import it first.
 - An event can have several handlers; they run in the order you added them.
 - Asking for the same event and function twice adds it only once, so it is safe in code that may run again.
 - `Obj::destroy` removes all of an instance's handlers.
@@ -322,33 +364,7 @@ Loaded once from `autoexec.cs`. It does not depend on any other library.
 
 ## 8. Reference: the standard libraries
 
-### `std.lifecycle`: connection and match events
-
-```
-Class::use("MyClass", "Lifecycle");                  // every event, as methods
-Obj::Event(%this, "onConnect");                       // or one event, on an instance
-```
-
-| Method to define | Arguments after `%this` | Runs when |
-|---|---|---|
-| `onConnectionAccepted` | none | the server accepted you (data still loading) |
-| `onConnect` | none | data finished loading (`eventConnected`) |
-| `onMatchStart` | none | the match starts |
-| `onMissionChange` | `%nextMission` | the mission changes or ends |
-| `onServerInfo` | `%version, %hostname, %mod, %info, %favKey` | server info arrives |
-| `onMapLoaded` | `%missionName, %missionType` | mission info arrives |
-| `onPlayGui` | none | the play screen loads |
-| `onConnectionRejected` | `%message` | the server rejects you |
-| `onConnectionLost` | `%message` | the connection drops |
-| `onConnectionTimeout` | none | the connection times out |
-| `onDisconnect` | none | you leave the server for **any** reason (error, lost, timeout, disconnect, end of a demo playback). It does **not** run when the mission changes |
-| `onExit` | none | the game exits |
-
-The game's own event scripts always pass an empty first argument (the server) to `eventServerInfo` and `eventMissionInfo`, so `onServerInfo` and `onMapLoaded` start at the version and the mission name.
-
-All are optional. Test by hand with `Lifecycle::fireConnect();` and similar.
-
-### `std.events`: the game's own events
+### `std.events`: the game's own events (connecting, match, players, flags, kills)
 
 ```
 Class::use("MyClass", "GameEvents");                 // every event, as methods
@@ -357,6 +373,18 @@ Obj::Event(%this, "onClientKilled");                  // or one event, on an ins
 
 | Method to define | Arguments after `%this` |
 |---|---|
+| `onConnectionAccepted` | none (the server accepted you; data still loading) |
+| `onConnect` | none (data finished loading) |
+| `onMatchStart` | none (the match starts) |
+| `onMissionChange` | `%nextMission` (the mission changes or ends) |
+| `onServerInfo` | `%version, %hostname, %mod, %info, %favKey` |
+| `onMapLoaded` | `%missionName, %missionType` |
+| `onPlayGui` | none (the play screen loads) |
+| `onConnectionRejected` | `%message` (the server rejects you) |
+| `onConnectionLost` | `%message` (the connection drops) |
+| `onConnectionTimeout` | none (the connection times out) |
+| `onDisconnect` | none (you left the server, any reason) |
+| `onExit` | none (the game exits) |
 | `onClientJoin` | `%cl` |
 | `onClientDrop` | `%cl` |
 | `onClientChangeTeam` | `%cl, %newTeam` |
@@ -371,6 +399,10 @@ Obj::Event(%this, "onClientKilled");                  // or one event, on an ins
 | `onClientTeamKilled` | `%killer, %victim` (no damage type) |
 | `onClientSuicided` | `%victim` (no damage type) |
 | `onTeamAdd` | `%team, %name` |
+
+`onDisconnect` runs when you leave the server for **any** reason (error, lost, timeout, disconnect, end of a demo playback). It does **not** run when the mission changes; use `onMissionChange` for that. The game passes an empty first argument (the server) to its server info and mission info events, so `onServerInfo` starts at the version and `onMapLoaded` at the mission name.
+
+Test by hand with `GameEvents::fireConnect();` or `GameEvents::fireClientKilled(7, 9, "Disc");`.
 
 `%cl`, `%killer` and `%victim` are client ids. Use `Client::getName(%cl)` and `Client::getTeam(%cl)`.
 
@@ -604,10 +636,10 @@ A library is a toolbox someone already built. `import` fetches it. A class is a 
 
 ```
 import("std.class");
-import("std.lifecycle");
+import("std.events");
 
 Class::create("Greeter");
-Class::use("Greeter", "Lifecycle");
+Class::use("Greeter", "GameEvents");
 
 function Greeter::onConnect(%this)
 {
@@ -630,9 +662,9 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 5. **Method arguments**: at most five after the instance.
 6. **Dynamic calls** go through `Fn::call` (globals plus `eval`), so quotes inside arguments are safe.
 7. **Namespaces are shared**: pick a unique top-level namespace for each library and list it with `Library::provides`.
-8. **Hot reload**: `Class::create` resets a class's mixin list but keeps instances. `Matcher::add` replaces an identical rule. `Lifecycle` and `GameEvents` attach their events only once.
+8. **Hot reload**: `Class::create` resets a class's mixin list but keeps instances. `Matcher::add` replaces an identical rule. `GameEvents` attaches its events only once.
 9. **Do not destroy instances inside `Mixin::broadcast` handlers.**
-10. **Events**: use `Class::use(class, "Lifecycle")` or `"GameEvents"` to get every event as methods, or `Obj::Event(%this, "event")` inside `init` to hook just the ones you need. Both can be used together.
+10. **Events**: use `Class::use(class, "GameEvents")` to get every event as methods, or `Obj::Event(%this, "event")` inside `init` to hook just the ones you need. Both can be used together.
 11. **Re-running a script**: functions are redefined every time, but UI objects must be created and attached once. Create them with `Obj::named("key", ...)` and check with `Obj::isLoaded("key")`; no flag of your own is needed. See `std.hud`.
 
 ---
@@ -641,7 +673,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 1. Run the probe: `exec("probe.cs"); Probe::run();`. It prints PASS, FAIL or INFO for each engine assumption. Send back anything that fails.
 2. Run the class demo: `exec("demo_classes.cs"); Demo::run();`. Expected output is in the comments at the bottom of that file.
-3. Run the import demo: `exec("import_demo.cs"); ImportDemo::run();`. It should list `std.class`, `std.lifecycle` and `std.list` (each at version 1.0.0), then print the last three chat lines (`two`, `three`, `four`) and finish with `lines after connect: 0`.
+3. Run the import demo: `exec("import_demo.cs"); ImportDemo::run();`. It should list `std.class`, `std.events` and `std.list` (each at version 1.0.0), then print the last three chat lines (`two`, `three`, `four`) and finish with `lines after connect: 0`.
 4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
 5. Run the map demo: `exec("map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
 6. Run the event demo: `exec("event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.

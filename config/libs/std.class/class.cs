@@ -405,7 +405,7 @@ function Obj::newKey()
 //       Obj::Event(%this, "onMatchStart", "StatsHud::reset");      // calls a function you name
 //   }
 //
-// The event names are the ones in std.lifecycle and std.events (onConnect,
+// The event names are the ones in std.events (onConnect,
 // onMatchStart, onClientKilled, onFlagGrab, ...). Import at least one of them.
 // The first time any instance asks for an event, the library hooks the real game
 // event for you. No Class::use and no Event::Attach is needed.
@@ -426,8 +426,8 @@ function Obj::newKey()
 //   instances inside one (same rule as Mixin::broadcast).
 // - Handlers receive %this first, then up to five event arguments.
 
-// Used by std.lifecycle and std.events to say which event names they provide:
-//   EventHub::provide("Lifecycle", "Lifecycle::wire", "onConnect onDisconnect ...");
+// Used by std.events to say which event names they provide:
+//   EventHub::provide("GameEvents", "GameEvents::wire", "onConnect onDisconnect ...");
 function EventHub::provide(%mixin, %wireFn, %events)
 {
     %n = Str::wordCount(%events);
@@ -446,7 +446,7 @@ function Obj::Event(%this, %event, %fn)
     }
     %wire = $EventHub::Wire[%event];
     if (Str::isEmpty(%wire)) {
-        echo("Obj::Event: unknown event '" @ %event @ "' (import std.lifecycle or std.events)");
+        echo("Obj::Event: unknown event '" @ %event @ "' (import std.events)");
         return 0;
     }
     Fn::call(%wire);              // hooks the real game event, once

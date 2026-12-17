@@ -1,7 +1,7 @@
 // stats_hud_full.cs  -  the full version of the ranked kills/deaths panel.
 // (stats_hud.cs is the short one; start there.)
 //
-// Uses std.class, std.lifecycle, std.events, std.map and std.hud. Events are
+// Uses std.class, std.events, std.map and std.hud. Events are
 // hooked with Obj::Event inside init, so no Class::use is needed. It needs your
 // HUD manager script (the one with Hud::New) to be loaded first.
 //
@@ -25,7 +25,6 @@
 
 exec("libs\\lib.cs");
 import("std.class");
-import("std.lifecycle");
 import("std.events");
 import("std.map");
 import("std.hud");

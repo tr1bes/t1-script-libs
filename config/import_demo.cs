@@ -5,12 +5,12 @@
 exec("libs\\lib.cs");
 
 import("std.class");
-import("std.lifecycle");
+import("std.events");
 import("std.list");
 
 // a class that keeps a list of recent chat lines
 Class::create("ChatLog");
-Class::use("ChatLog", "Lifecycle");
+Class::use("ChatLog", "GameEvents");
 
 function ChatLog::init(%this, %max)
 {
@@ -45,7 +45,7 @@ function ChatLog::printLine(%line, %index)
 
 function ImportDemo::run()
 {
-    Library::list();                       // expect: std.class, std.lifecycle, std.list
+    Library::list();                       // expect: std.class, std.events, std.list
 
     %log = Obj::new("ChatLog", 3);
     Obj::send(%log, "add", "one");
@@ -55,7 +55,7 @@ function ImportDemo::run()
     echo("--- last 3 lines ---");
     Obj::send(%log, "print");              // expect: 1. two  2. three  3. four
 
-    Lifecycle::fireConnect();              // expect: ChatLog: cleared ...
+    GameEvents::fireConnect();              // expect: ChatLog: cleared ...
     echo("lines after connect: " @ List::size(Obj::get(%log, "lines")));   // expect: 0
 
     Obj::destroy(%log);

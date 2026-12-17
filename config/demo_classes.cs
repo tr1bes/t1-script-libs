@@ -5,7 +5,7 @@
 
 exec("libs\\lib.cs");
 import("std.class");
-import("std.lifecycle");
+import("std.events");
 import("std.matcher");
 
 // ------------------------------------------------------------
@@ -50,10 +50,10 @@ function Logger::log(%this, %msg)
 Class::use("Hoverbike", "Logger");
 
 // ------------------------------------------------------------
-// A class driven by the Lifecycle and Matcher mixins
+// A class driven by the GameEvents and Matcher mixins
 // ------------------------------------------------------------
 Class::create("FlagWatch");
-Class::use("FlagWatch", "Lifecycle");
+Class::use("FlagWatch", "GameEvents");
 Class::use("FlagWatch", "Matcher");
 
 function FlagWatch::onConnect(%this)
@@ -117,9 +117,9 @@ function Demo::run()
     echo("--- mixin on a class ---");
     Obj::send(%b, "log", "hello from a mixin");   // expect: [Hoverbike] hello ...
 
-    echo("--- lifecycle + matcher ---");
+    echo("--- events + matcher ---");
     %w = Obj::new("FlagWatch");
-    Lifecycle::fireConnect();                     // expect: FlagWatch: connected ...
+    GameEvents::fireConnect();                     // expect: FlagWatch: connected ...
     Matcher::feed("Zed took the Red flag");       // expect: Red: Zed   Blue: at base
     Matcher::feed("Zed captured the Red flag");   // expect: both at base
 
