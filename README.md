@@ -47,6 +47,7 @@ exec("demo_classes.cs"); Demo::run();
 exec("import_demo.cs");  ImportDemo::run();
 exec("timer_demo.cs");   TimerDemo::run();
 exec("map_demo.cs");     MapDemo::run();
+exec("stats_hud_demo.cs"); StatsHudDemo::fake();   // needs your HUD manager (Hud.cs) loaded
 ```
 
 See [docs/SPEC.md](docs/SPEC.md) for the full specification, reference and known limitations. Some engine assumptions are still unconfirmed on a real build; the spec lists them.

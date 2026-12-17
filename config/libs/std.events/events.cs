@@ -20,12 +20,21 @@
 //   onFlagReturn                           %flagTeam, %cl   (%cl is 0 on an automatic return)
 //   onFlagStandoffReturn                   %flagTeam, %cl
 //   onFlagCap                              %flagTeam, %cl
-//   onFlagAssist                           %cl
+//   onFlagAssist                           %flagTeam, %cl
+//   onFlagBonus                            %cl
 //   onFlagCarrierKill                      %killer
 //   onClientDied                           %victim
 //   onClientKilled                         %killer, %victim, %damageType
-//   onClientTeamKilled                     %killer, %victim, %damageType
-//   onClientSuicided                       %victim, %damageType
+//   onClientTeamKilled                     %killer, %victim   (no damage type)
+//   onClientSuicided                       %victim            (no damage type)
+//   onTeamAdd                              %team, %name
+//
+// Notes from the game's own event scripts:
+//   - onClientDied runs for EVERY death (a kill, a team kill or a suicide), after
+//     the kill or suicide event. Count deaths here and kills in onClientKilled.
+//   - In onClientKilled, Grenade and Mine are reported as "Explosive".
+//   - onFlagUpdate runs after a pickup, grab, drop, return or cap, not after a
+//     standoff return or an assist.
 //
 // %cl, %killer and %victim are client ids. Use Client::getName(%cl) and
 // Client::getTeam(%cl) for names and teams.
@@ -71,6 +80,8 @@ function GameEvents::wire()
     Event::Attach(eventFlagCarrierKill,      "GameEvents::fireFlagCarrierKill");
 
     Event::Attach(eventClientDied,           "GameEvents::fireClientDied");
+    Event::Attach(eventTeamAdd,              "GameEvents::fireTeamAdd");
+    Event::Attach(eventFlagBonus,            "GameEvents::fireFlagBonus");
     Event::Attach(eventClientKilled,         "GameEvents::fireClientKilled");
     Event::Attach(eventClientTeamKilled,     "GameEvents::fireClientTeamKilled");
     Event::Attach(eventClientSuicided,       "GameEvents::fireClientSuicided");
@@ -93,6 +104,8 @@ function GameEvents::fireFlagCap(%a, %b, %c)            { Mixin::broadcast("Game
 function GameEvents::fireFlagAssist(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onFlagAssist", %a, %b, %c); }
 function GameEvents::fireFlagCarrierKill(%a, %b, %c)    { Mixin::broadcast("GameEvents", "onFlagCarrierKill", %a, %b, %c); }
 
+function GameEvents::fireTeamAdd(%a, %b, %c)            { Mixin::broadcast("GameEvents", "onTeamAdd", %a, %b, %c); }
+function GameEvents::fireFlagBonus(%a, %b, %c)          { Mixin::broadcast("GameEvents", "onFlagBonus", %a, %b, %c); }
 function GameEvents::fireClientDied(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onClientDied", %a, %b, %c); }
 function GameEvents::fireClientKilled(%a, %b, %c)       { Mixin::broadcast("GameEvents", "onClientKilled", %a, %b, %c); }
 function GameEvents::fireClientTeamKilled(%a, %b, %c)   { Mixin::broadcast("GameEvents", "onClientTeamKilled", %a, %b, %c); }

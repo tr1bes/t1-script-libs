@@ -30,7 +30,7 @@ The code has been written from the T1 manual, real 1.40 scripts and testing feed
 
 **Found and fixed during testing:** `getWord` returns `-1` (not an empty string) when the index is past the end of the text. Word counting no longer relies on it (see section 12).
 
-**Confirmed from real scripts:** the first argument of the flag events is the flag's team; `eventFlagUpdate` passes a client; `eventClientDied` exists; `schedule` runs namespaced functions with quoted arguments.
+**Confirmed from real scripts:** the first argument of the flag events is the flag's team (and `eventFlagAssist` passes `%flagTeam, %cl`); `eventFlagUpdate` passes a client; `eventClientDied` runs for every death; `eventClientTeamKilled` and `eventClientSuicided` carry no damage type; `schedule` runs namespaced functions with quoted arguments; the HUD manager calls panel wake and sleep functions by name with no arguments.
 
 **Still to confirm on a real build** (run `probe.cs`; see section 11):
 
@@ -39,7 +39,7 @@ The code has been written from the T1 manual, real 1.40 scripts and testing feed
 - `String::findSubStr` returns `-1` when the text is not found.
 - `std.map` fast mode: keys with only letters, digits and underscores behave as expected, and global names ignore case.
 - `exec` paths are relative to `config\`, and `isFile` needs `config\\` in front.
-- `Hud::New` accepts quoted function names for its wake and sleep arguments.
+- Object names such as `HudKitPanel1001` work with `newObject` and `Control::SetValue` (the library avoids `::` in object names to be safe).
 
 ---
 
@@ -65,20 +65,20 @@ These were gathered from the TRIBES Script Programming manual (Jacob "Vage" Gohl
 | `String::Escape` | seen in a real script; not used here | not used |
 | `String::escapeFormatting` | makes player names safe in HUD text | used (HUD) |
 | `eval("code;")` | runs a string as script | used (`Fn::call`) |
-| `*$var()` | calls a function whose name is in a variable | seen, not used (possible replacement for `eval`) |
+| `*$var()` | calls a function whose name is in a variable, with arguments if you give them. The HUD manager uses it to call each panel's wake and sleep function with none | seen, not used (possible replacement for `eval`) |
 | `schedule("code;", seconds)` | runs later. A real script schedules `Schedule::Exec(\"tag\", 1);`, so namespaced functions with quoted arguments work | used (`std.timer`) |
 | `isFunction(name)` | exists on 1.40 | used |
 | `isFile(path)`, `exec(path)` | file check and script load | used |
 | `deleteVariables("$Prefix*")`, `export("$Pat*", "file")` | bulk variable helpers | not used |
 | Properties | `%obj.field` works on engine objects only, not on plain numbers | not used |
-| Events | `Event::Attach(eventName, "Function")` (bare function names also work) | used |
-| Client | `Client::getFirst`, `getNext` (end on `-1`), `getName`, `getTeam`, `getManagerId()`, `getSimTime()` | used in examples |
+| Events | `Event::Attach(eventName, "Function")` (bare function names also work). The game raises events with `Event::Trigger(eventX, args...)`, and a few callers read the handler's return value (`eventPopup` returns `mute`, `eventConnectionError` returns `ignore`), so the library handlers return nothing | used |
+| Client | `Client::getFirst`, `getNext` (end on `-1`), `getName`, `getTeam`. Your own client id is the plain function `getManagerId()` (not `Client::getManagerId`), so your name is `Client::GetName(getManagerId())`. `getSimTime()` | used in examples |
 | GUI | `newObject(name, FearGuiFormattedText, x, y, w, h)`, `addToSet`, `removeFromSet`, `Control::SetValue`, `Control::SetVisible` | used (HUD) |
 | HUD text tags | `<f1>`..`<f3>` font/colour, `<b3,3:path>` bitmap | used (HUD) |
 
 ### Event names confirmed in real scripts
 
-`eventConnected`, `eventConnectionAccepted`, `eventLeaveServer`, `eventMatchStarted`, `eventChangeMission`, `eventMissionInfo`, `eventLoadPlayGui`, `eventExit`, `eventGuiOpen`, `eventGuiClose`, `eventClientJoin`, `eventClientDrop`, `eventClientChangeTeam`, `eventClientScoreAdd`, `eventFlagGrab`, `eventFlagPickup`, `eventFlagDrop`, `eventFlagReturn`, `eventFlagStandoffReturn`, `eventFlagCap`, `eventFlagAssist`, `eventFlagCarrierKill`, `eventFlagUpdate`, `eventFlagTimerUpdate`, `eventClientDied`, `eventClientKilled`, `eventClientTeamKilled`, `eventClientSuicided`.
+`eventConnected`, `eventConnectionAccepted`, `eventLeaveServer`, `eventMatchStarted`, `eventChangeMission`, `eventMissionInfo`, `eventLoadPlayGui`, `eventExit`, `eventGuiOpen`, `eventGuiClose`, `eventClientJoin`, `eventClientDrop`, `eventClientChangeTeam`, `eventClientScoreAdd`, `eventFlagGrab`, `eventFlagPickup`, `eventFlagDrop`, `eventFlagReturn`, `eventFlagStandoffReturn`, `eventFlagCap`, `eventFlagAssist`, `eventFlagCarrierKill`, `eventFlagUpdate`, `eventFlagTimerUpdate`, `eventClientDied`, `eventClientKilled`, `eventClientTeamKilled`, `eventClientSuicided`, `eventFlagBonus`, `eventTeamAdd`, `eventServerInfo`, `eventConnectionRejected`, `eventConnectionLost`, `eventConnectionTimeout`, `eventConnectionError`, `eventDisconnected`, `eventPlaybackOver`, `eventUpdateTime`, `eventPopup`.
 
 ---
 
@@ -111,6 +111,7 @@ config\
   import_demo.cs              example mod using libraries
   timer_demo.cs               timers and cooldowns demo
   map_demo.cs                 maps demo
+  stats_hud_demo.cs           ranked kills/deaths HUD panel (uses map, hud, events)
   demo_classes.cs             classes, mixins and matcher demo
   libs\
     lib.cs                    the import system
@@ -291,15 +292,22 @@ Loaded once from `autoexec.cs`. It does not depend on any other library.
 Class::use("MyClass", "Lifecycle");
 ```
 
-| Method to define | Runs when | Event |
+| Method to define | Arguments after `%this` | Runs when |
 |---|---|---|
-| `onConnect` | you connect to a server | `eventConnected` |
-| `onDisconnect` | you leave the server | `eventLeaveServer` |
-| `onMatchStart` | the match starts | `eventMatchStarted` |
-| `onMissionChange` | the mission changes or ends | `eventChangeMission` |
-| `onMapLoaded` | mission info arrives | `eventMissionInfo` |
-| `onPlayGui` | the play screen loads | `eventLoadPlayGui` |
-| `onExit` | the game exits | `eventExit` |
+| `onConnectionAccepted` | none | the server accepted you (data still loading) |
+| `onConnect` | none | data finished loading (`eventConnected`) |
+| `onMatchStart` | none | the match starts |
+| `onMissionChange` | `%nextMission` | the mission changes or ends |
+| `onServerInfo` | `%version, %hostname, %mod, %info, %favKey` | server info arrives |
+| `onMapLoaded` | `%missionName, %missionType` | mission info arrives |
+| `onPlayGui` | none | the play screen loads |
+| `onConnectionRejected` | `%message` | the server rejects you |
+| `onConnectionLost` | `%message` | the connection drops |
+| `onConnectionTimeout` | none | the connection times out |
+| `onDisconnect` | none | you leave the server for **any** reason (error, lost, timeout, disconnect, end of a demo playback). It does **not** run when the mission changes |
+| `onExit` | none | the game exits |
+
+The game's own event scripts always pass an empty first argument (the server) to `eventServerInfo` and `eventMissionInfo`, so `onServerInfo` and `onMapLoaded` start at the version and the mission name.
 
 All are optional. Test by hand with `Lifecycle::fireConnect();` and similar.
 
@@ -317,12 +325,14 @@ Class::use("MyClass", "GameEvents");
 | `onClientScoreAdd` | `%cl, %scoreAdd` |
 | `onFlagUpdate` | `%cl` (the client involved) |
 | `onFlagTimerUpdate` | none (ticks while a flag lies dropped) |
-| `onFlagGrab`, `onFlagPickup`, `onFlagDrop`, `onFlagReturn`, `onFlagStandoffReturn`, `onFlagCap` | `%team, %cl` |
-| `onFlagAssist` | `%cl` |
+| `onFlagGrab`, `onFlagPickup`, `onFlagDrop`, `onFlagReturn`, `onFlagStandoffReturn`, `onFlagCap`, `onFlagAssist` | `%flagTeam, %cl` |
+| `onFlagBonus` | `%cl` |
 | `onFlagCarrierKill` | `%killer` |
-| `onClientDied` | `%victim` |
-| `onClientKilled`, `onClientTeamKilled` | `%killer, %victim, %damageType` |
-| `onClientSuicided` | `%victim, %damageType` |
+| `onClientDied` | `%victim`. Runs for **every** death (kill, team kill or suicide), after the kill or suicide event. Count deaths here and kills in `onClientKilled` |
+| `onClientKilled` | `%killer, %victim, %damageType` (Grenade and Mine arrive as `Explosive`) |
+| `onClientTeamKilled` | `%killer, %victim` (no damage type) |
+| `onClientSuicided` | `%victim` (no damage type) |
+| `onTeamAdd` | `%team, %name` |
 
 `%cl`, `%killer` and `%victim` are client ids. Use `Client::getName(%cl)` and `Client::getTeam(%cl)`.
 
@@ -482,7 +492,9 @@ Text helpers:
 
 Notes:
 
-- HUD objects are not deleted while the game runs, because the HUD manager keeps a list of them. Destroying a panel or label hides it and blanks its text.
+- HUD objects are not deleted while the game runs, because the HUD manager keeps a list of them (it deletes them when the game exits). Destroying a panel or label hides it and blanks its text.
+- The manager saves and restores each panel's position by name in `$pref::hudPositions`, and calls each panel's wake and sleep function by name with no arguments (the library passes `HudKit::noop`).
+- `Hud::New` returns nothing useful on success and returns false if a panel of that name already exists.
 - Panels are added to the play screen when it opens. If you create one while already in a game, run `HudPanel::attach(%panel);`.
 - Line height for `HudLines` comes from `$HudKit::lineHeight` (default 14).
 
@@ -541,6 +553,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 3. Run the import demo: `exec("import_demo.cs"); ImportDemo::run();`. It should list `std.class`, `std.lifecycle` and `std.list` (each at version 1.0.0), then print the last three chat lines (`two`, `three`, `four`) and finish with `lines after connect: 0`.
 4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
 5. Run the map demo: `exec("map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
+6. Run the stats HUD demo: `exec("stats_hud_demo.cs"); StatsHudDemo::fake();`. With your HUD manager loaded it draws a panel listing Ana 7/1, Zed 5/2, Bob 3/4 and [TR] Cat 1/0 (highest kills first). `StatsHudDemo::run()` follows the live game instead, and `StatsHudDemo::stop()` removes it.
 
 ---
 

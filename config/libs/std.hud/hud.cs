@@ -23,7 +23,11 @@
 //   * Panels are added to the play screen by the HUD manager when it opens.
 //     If you create one while already in a game, also run
 //         HudPanel::attach(%panel);
-//   * Positions are saved and restored by the HUD manager.
+//   * Positions are saved and restored by the HUD manager (in
+//     $pref::hudPositions, by panel name), and every panel is removed when the
+//     game exits.
+//   * The manager calls each panel's wake and sleep function by name with no
+//     arguments, which is why panels pass HudKit::noop.
 
 $HudKit::lineHeight = 14;
 
@@ -77,7 +81,7 @@ Class::create("HudPanel");
 // shaded = 1 gives a dark background; leave it off for text only.
 function HudPanel::init(%this, %x, %y, %w, %h, %shaded)
 {
-    %name = "HudKit::Panel" @ %this;
+    %name = "HudKitPanel" @ %this;
     Obj::set(%this, "name", %name);
 
     if (!HudKit::check()) {
@@ -128,7 +132,7 @@ Class::create("HudLabel");
 // Obj::new("HudLabel", panel, x, y, width, height)
 function HudLabel::init(%this, %panel, %x, %y, %w, %h)
 {
-    %name = "HudKit::Label" @ %this;
+    %name = "HudKitLabel" @ %this;
     Obj::set(%this, "name", %name);
     Obj::set(%this, "panel", %panel);
 

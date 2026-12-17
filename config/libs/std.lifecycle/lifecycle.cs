@@ -3,19 +3,31 @@
 //
 //   Class::use("MyClass", "Lifecycle");
 //
-//   method            when it runs                          event
-//   ----------------  ------------------------------------  ----------------------
-//   onConnect         you connected to a server             eventConnected
-//   onDisconnect      you left the server                   eventLeaveServer
-//   onMatchStart      the match started                     eventMatchStarted
-//   onMissionChange   the mission is changing or ending     eventChangeMission
-//   onMapLoaded       mission info arrived                  eventMissionInfo
-//   onPlayGui         the play screen was loaded            eventLoadPlayGui
-//   onExit            the game is exiting                   eventExit
+//   method               arguments after %this        when it runs
+//   -------------------  ---------------------------  ---------------------------------
+//   onConnectionAccepted (none)                       the server accepted you (data still loading)
+//   onConnect            (none)                       data finished loading (eventConnected)
+//   onMatchStart         (none)                       the match started
+//   onMissionChange      %nextMission                 the mission is changing or ending
+//   onServerInfo         %version %hostname %mod      server info arrived
+//                        %info %favKey
+//   onMapLoaded          %missionName %missionType    mission info arrived
+//   onPlayGui            (none)                       the play screen was loaded
+//   onConnectionRejected %message                     the server rejected you
+//   onConnectionLost     %message                     the connection dropped
+//   onConnectionTimeout  (none)                       the connection timed out
+//   onDisconnect         (none)                       you left the server for ANY reason
+//   onExit               (none)                       the game is exiting
 //
-// All of these event names appear in working T1 scripts. Another connect
-// event, eventConnectionAccepted, also exists; if onConnect fires too early
-// for what you need, swap it into the wire function below.
+// onDisconnect (eventLeaveServer) fires for a connection error, a lost or timed
+// out connection, a normal disconnect and the end of a demo playback. It does
+// NOT fire when the mission changes: use onMissionChange for that.
+//
+// The game's own event scripts always pass an empty first argument to
+// eventServerInfo and eventMissionInfo (the server), so those two methods start
+// at the version and the mission name.
+//
+// All of these event names appear in the game's own event scripts.
 
 Mixin::create("Lifecycle");
 
@@ -37,6 +49,11 @@ function Lifecycle::wire()
     Event::Attach(eventMatchStarted,  "Lifecycle::fireMatchStart");
     Event::Attach(eventChangeMission, "Lifecycle::fireMissionChange");
     Event::Attach(eventMissionInfo,   "Lifecycle::fireMapLoaded");
+    Event::Attach(eventConnectionAccepted, "Lifecycle::fireConnectionAccepted");
+    Event::Attach(eventConnectionRejected, "Lifecycle::fireConnectionRejected");
+    Event::Attach(eventConnectionLost,     "Lifecycle::fireConnectionLost");
+    Event::Attach(eventConnectionTimeout,  "Lifecycle::fireConnectionTimeout");
+    Event::Attach(eventServerInfo,         "Lifecycle::fireServerInfo");
     Event::Attach(eventLoadPlayGui,   "Lifecycle::firePlayGui");
     Event::Attach(eventExit,          "Lifecycle::fireExit");
 }
@@ -44,8 +61,21 @@ function Lifecycle::wire()
 function Lifecycle::fireConnect()       { Mixin::broadcast("Lifecycle", "onConnect"); }
 function Lifecycle::fireDisconnect()    { Mixin::broadcast("Lifecycle", "onDisconnect"); }
 function Lifecycle::fireMatchStart()    { Mixin::broadcast("Lifecycle", "onMatchStart"); }
-function Lifecycle::fireMissionChange() { Mixin::broadcast("Lifecycle", "onMissionChange"); }
-function Lifecycle::fireMapLoaded()     { Mixin::broadcast("Lifecycle", "onMapLoaded"); }
+function Lifecycle::fireMissionChange(%next) { Mixin::broadcast("Lifecycle", "onMissionChange", %next); }
+
+// eventMissionInfo(%server, %missionName, %missionType): skip the empty server
+function Lifecycle::fireMapLoaded(%server, %name, %type) { Mixin::broadcast("Lifecycle", "onMapLoaded", %name, %type); }
+
+function Lifecycle::fireConnectionAccepted()      { Mixin::broadcast("Lifecycle", "onConnectionAccepted"); }
+function Lifecycle::fireConnectionRejected(%msg)  { Mixin::broadcast("Lifecycle", "onConnectionRejected", %msg); }
+function Lifecycle::fireConnectionLost(%msg)      { Mixin::broadcast("Lifecycle", "onConnectionLost", %msg); }
+function Lifecycle::fireConnectionTimeout()       { Mixin::broadcast("Lifecycle", "onConnectionTimeout"); }
+
+// eventServerInfo(%server, %version, %hostname, %mod, %info, %favKey): skip the empty server
+function Lifecycle::fireServerInfo(%server, %version, %hostname, %mod, %info, %favKey)
+{
+    Mixin::broadcast("Lifecycle", "onServerInfo", %version, %hostname, %mod, %info, %favKey);
+}
 function Lifecycle::firePlayGui()       { Mixin::broadcast("Lifecycle", "onPlayGui"); }
 function Lifecycle::fireExit()          { Mixin::broadcast("Lifecycle", "onExit"); }
 
