@@ -243,6 +243,7 @@ function Obj::destroy(%this)
     }
 
     Obj::send(%this, "onDestroy");
+    Obj::EventClear(%this);       // drop its Obj::Event handlers
 
     // take it out of the instance list (swap with the last one)
     %slot  = $Obj::Slot[%this];
@@ -390,4 +391,227 @@ function Obj::find(%key)
 function Obj::newKey()
 {
     return $Obj::NewKey;
+}
+
+// ------------------------------------------------------------
+// Event handlers on an instance:  Obj::Event
+// ------------------------------------------------------------
+//
+// Hook a game event on an instance you already have, usually inside init:
+//
+//   function StatsHud::init(%this)
+//   {
+//       Obj::Event(%this, "onClientKilled");                       // calls StatsHud::onClientKilled
+//       Obj::Event(%this, "onMatchStart", "StatsHud::reset");      // calls a function you name
+//   }
+//
+// The event names are the ones in std.lifecycle and std.events (onConnect,
+// onMatchStart, onClientKilled, onFlagGrab, ...). Import at least one of them.
+// The first time any instance asks for an event, the library hooks the real game
+// event for you. No Class::use and no Event::Attach is needed.
+//
+//   Obj::Event(%this, "event")            call the method named after the event
+//                                         (found with Obj::send, so a parent class
+//                                         or a mixin can supply it)
+//   Obj::Event(%this, "event", "Fn")      call  Fn(%this, args...)
+//   Obj::EventOff(%this, "event", "Fn")   remove that handler ("" for the default
+//                                         one, "*" for every handler on the event)
+//
+// - An event can have several handlers. They run in the order you added them.
+// - Asking for the same event and function twice adds it only once.
+// - Obj::destroy removes all of an instance's handlers.
+// - Mixins (Class::use) still work. If a class uses the mixin AND the instance asks
+//   for the same event with no function named, the method is called once, not twice.
+// - Do not add or remove handlers from inside a handler, and do not destroy
+//   instances inside one (same rule as Mixin::broadcast).
+// - Handlers receive %this first, then up to five event arguments.
+
+// Used by std.lifecycle and std.events to say which event names they provide:
+//   EventHub::provide("Lifecycle", "Lifecycle::wire", "onConnect onDisconnect ...");
+function EventHub::provide(%mixin, %wireFn, %events)
+{
+    %n = Str::wordCount(%events);
+    for (%i = 0; %i < %n; %i++) {
+        %e = getWord(%events, %i);
+        $EventHub::Wire[%e] = %wireFn;
+        $EventHub::Mixin[%e] = %mixin;
+    }
+}
+
+function Obj::Event(%this, %event, %fn)
+{
+    if (Str::isEmpty(Obj::className(%this))) {
+        echo("Obj::Event: " @ %this @ " is not a live object");
+        return 0;
+    }
+    %wire = $EventHub::Wire[%event];
+    if (Str::isEmpty(%wire)) {
+        echo("Obj::Event: unknown event '" @ %event @ "' (import std.lifecycle or std.events)");
+        return 0;
+    }
+    Fn::call(%wire);              // hooks the real game event, once
+
+    %key = %this @ "_" @ %event;
+    %n = $EventHub::N[%key];
+    if (Str::isEmpty(%n)) {
+        %n = 0;
+    }
+
+    // already added? then there is nothing to do
+    for (%i = 0; %i < %n; %i++) {
+        if (Str::eq($EventHub::Fn[%key @ "_" @ %i], %fn)) {
+            return 1;
+        }
+    }
+
+    $EventHub::Fn[%key @ "_" @ %n] = %fn;
+    $EventHub::N[%key] = %n + 1;
+
+    if (%n == 0) {
+        EventHub::subscribe(%event, %this);
+    }
+    return 1;
+}
+
+function Obj::EventOff(%this, %event, %fn)
+{
+    %key = %this @ "_" @ %event;
+    %n = $EventHub::N[%key];
+    if (Str::isEmpty(%n)) {
+        return 0;
+    }
+    if (%n == 0) {
+        return 0;
+    }
+
+    if (%fn == "*") {
+        for (%i = 0; %i < %n; %i++) {
+            $EventHub::Fn[%key @ "_" @ %i] = "";
+        }
+        $EventHub::N[%key] = 0;
+        EventHub::unsubscribe(%event, %this);
+        return 1;
+    }
+
+    for (%i = 0; %i < %n; %i++) {
+        if (Str::eq($EventHub::Fn[%key @ "_" @ %i], %fn)) {
+            for (%j = %i; %j < %n - 1; %j++) {
+                %next = %j + 1;
+                $EventHub::Fn[%key @ "_" @ %j] = $EventHub::Fn[%key @ "_" @ %next];
+            }
+            %last = %n - 1;
+            $EventHub::Fn[%key @ "_" @ %last] = "";
+            $EventHub::N[%key] = %last;
+            if (%last == 0) {
+                EventHub::unsubscribe(%event, %this);
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// Remove every handler an instance has (Obj::destroy does this for you).
+function Obj::EventClear(%this)
+{
+    %list = $EventHub::Events[%this];
+    %n = Str::wordCount(%list);
+    for (%i = 0; %i < %n; %i++) {
+        Obj::EventOff(%this, getWord(%list, %i), "*");
+    }
+}
+
+// Called by the event libraries when a game event happens: runs every
+// instance's handlers for it.
+function Obj::dispatch(%event, %a0, %a1, %a2, %a3, %a4)
+{
+    %c = $EventHub::SubCount[%event];
+    if (Str::isEmpty(%c)) {
+        return;
+    }
+
+    // work from a copy of the subscriber list
+    %snap = "";
+    for (%i = 0; %i < %c; %i++) {
+        %id = $EventHub::Sub[%event @ "_" @ %i];
+        if (Str::isEmpty(%snap)) {
+            %snap = %id;
+        }
+        else {
+            %snap = %snap @ " " @ %id;
+        }
+    }
+
+    %count = Str::wordCount(%snap);
+    for (%s = 0; %s < %count; %s++) {
+        %inst = getWord(%snap, %s);
+        %key = %inst @ "_" @ %event;
+        %hn = $EventHub::N[%key];
+        for (%h = 0; %h < %hn; %h++) {
+            %class = Obj::className(%inst);
+            if (!Str::isEmpty(%class)) {
+                %fn = $EventHub::Fn[%key @ "_" @ %h];
+                if (Str::isEmpty(%fn)) {
+                    // a class that uses the mixin already gets this method call
+                    if (!Class::uses(%class, $EventHub::Mixin[%event])) {
+                        Obj::send(%inst, %event, %a0, %a1, %a2, %a3, %a4);
+                    }
+                }
+                else {
+                    Fn::call(%fn, %inst, %a0, %a1, %a2, %a3, %a4);
+                }
+            }
+        }
+    }
+}
+
+function EventHub::subscribe(%event, %this)
+{
+    %c = $EventHub::SubCount[%event];
+    if (Str::isEmpty(%c)) {
+        %c = 0;
+    }
+    $EventHub::Sub[%event @ "_" @ %c] = %this;
+    $EventHub::SubCount[%event] = %c + 1;
+
+    if (Str::isEmpty($EventHub::Events[%this])) {
+        $EventHub::Events[%this] = %event;
+    }
+    else {
+        $EventHub::Events[%this] = $EventHub::Events[%this] @ " " @ %event;
+    }
+}
+
+function EventHub::unsubscribe(%event, %this)
+{
+    %c = $EventHub::SubCount[%event];
+    for (%i = 0; %i < %c; %i++) {
+        if ($EventHub::Sub[%event @ "_" @ %i] == %this) {
+            for (%j = %i; %j < %c - 1; %j++) {
+                %next = %j + 1;
+                $EventHub::Sub[%event @ "_" @ %j] = $EventHub::Sub[%event @ "_" @ %next];
+            }
+            %last = %c - 1;
+            $EventHub::Sub[%event @ "_" @ %last] = "";
+            $EventHub::SubCount[%event] = %last;
+            %i = %c;
+        }
+    }
+
+    // take the event off the instance's own list
+    %list = $EventHub::Events[%this];
+    %n = Str::wordCount(%list);
+    %new = "";
+    for (%i = 0; %i < %n; %i++) {
+        %w = getWord(%list, %i);
+        if (!Str::eq(%w, %event)) {
+            if (Str::isEmpty(%new)) {
+                %new = %w;
+            }
+            else {
+                %new = %new @ " " @ %w;
+            }
+        }
+    }
+    $EventHub::Events[%this] = %new;
 }

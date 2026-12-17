@@ -49,6 +49,17 @@
 
 Mixin::create("GameEvents");
 
+// Event names this mixin provides, so Obj::Event(%this, "onClientKilled") works too.
+EventHub::provide("GameEvents", "GameEvents::wire",
+    "onClientJoin onClientDrop onClientChangeTeam onClientScoreAdd onFlagUpdate onFlagTimerUpdate onFlagGrab onFlagPickup onFlagDrop onFlagReturn onFlagStandoffReturn onFlagCap onFlagAssist onFlagCarrierKill onClientDied onClientKilled onClientTeamKilled onClientSuicided onTeamAdd onFlagBonus");
+
+// Tell every instance that uses the mixin, and every Obj::Event handler.
+function GameEvents::fire(%event, %a0, %a1, %a2, %a3, %a4)
+{
+    Mixin::broadcast("GameEvents", %event, %a0, %a1, %a2, %a3, %a4);
+    Obj::dispatch(%event, %a0, %a1, %a2, %a3, %a4);
+}
+
 // runs once when any class does Class::use(..., "GameEvents")
 function GameEvents::onUse(%class)
 {
@@ -88,25 +99,25 @@ function GameEvents::wire()
 }
 
 // One small function per event: pass the arguments on to every instance.
-function GameEvents::fireClientJoin(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onClientJoin", %a, %b, %c); }
-function GameEvents::fireClientDrop(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onClientDrop", %a, %b, %c); }
-function GameEvents::fireClientChangeTeam(%a, %b, %c)   { Mixin::broadcast("GameEvents", "onClientChangeTeam", %a, %b, %c); }
-function GameEvents::fireClientScoreAdd(%a, %b, %c)     { Mixin::broadcast("GameEvents", "onClientScoreAdd", %a, %b, %c); }
-function GameEvents::fireFlagUpdate(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onFlagUpdate", %a, %b, %c); }
-function GameEvents::fireFlagTimerUpdate(%a, %b, %c)    { Mixin::broadcast("GameEvents", "onFlagTimerUpdate", %a, %b, %c); }
+function GameEvents::fireClientJoin(%a, %b, %c)         { GameEvents::fire("onClientJoin", %a, %b, %c); }
+function GameEvents::fireClientDrop(%a, %b, %c)         { GameEvents::fire("onClientDrop", %a, %b, %c); }
+function GameEvents::fireClientChangeTeam(%a, %b, %c)   { GameEvents::fire("onClientChangeTeam", %a, %b, %c); }
+function GameEvents::fireClientScoreAdd(%a, %b, %c)     { GameEvents::fire("onClientScoreAdd", %a, %b, %c); }
+function GameEvents::fireFlagUpdate(%a, %b, %c)         { GameEvents::fire("onFlagUpdate", %a, %b, %c); }
+function GameEvents::fireFlagTimerUpdate(%a, %b, %c)    { GameEvents::fire("onFlagTimerUpdate", %a, %b, %c); }
 
-function GameEvents::fireFlagGrab(%a, %b, %c)           { Mixin::broadcast("GameEvents", "onFlagGrab", %a, %b, %c); }
-function GameEvents::fireFlagPickup(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onFlagPickup", %a, %b, %c); }
-function GameEvents::fireFlagDrop(%a, %b, %c)           { Mixin::broadcast("GameEvents", "onFlagDrop", %a, %b, %c); }
-function GameEvents::fireFlagReturn(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onFlagReturn", %a, %b, %c); }
-function GameEvents::fireFlagStandoffReturn(%a, %b, %c) { Mixin::broadcast("GameEvents", "onFlagStandoffReturn", %a, %b, %c); }
-function GameEvents::fireFlagCap(%a, %b, %c)            { Mixin::broadcast("GameEvents", "onFlagCap", %a, %b, %c); }
-function GameEvents::fireFlagAssist(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onFlagAssist", %a, %b, %c); }
-function GameEvents::fireFlagCarrierKill(%a, %b, %c)    { Mixin::broadcast("GameEvents", "onFlagCarrierKill", %a, %b, %c); }
+function GameEvents::fireFlagGrab(%a, %b, %c)           { GameEvents::fire("onFlagGrab", %a, %b, %c); }
+function GameEvents::fireFlagPickup(%a, %b, %c)         { GameEvents::fire("onFlagPickup", %a, %b, %c); }
+function GameEvents::fireFlagDrop(%a, %b, %c)           { GameEvents::fire("onFlagDrop", %a, %b, %c); }
+function GameEvents::fireFlagReturn(%a, %b, %c)         { GameEvents::fire("onFlagReturn", %a, %b, %c); }
+function GameEvents::fireFlagStandoffReturn(%a, %b, %c) { GameEvents::fire("onFlagStandoffReturn", %a, %b, %c); }
+function GameEvents::fireFlagCap(%a, %b, %c)            { GameEvents::fire("onFlagCap", %a, %b, %c); }
+function GameEvents::fireFlagAssist(%a, %b, %c)         { GameEvents::fire("onFlagAssist", %a, %b, %c); }
+function GameEvents::fireFlagCarrierKill(%a, %b, %c)    { GameEvents::fire("onFlagCarrierKill", %a, %b, %c); }
 
-function GameEvents::fireTeamAdd(%a, %b, %c)            { Mixin::broadcast("GameEvents", "onTeamAdd", %a, %b, %c); }
-function GameEvents::fireFlagBonus(%a, %b, %c)          { Mixin::broadcast("GameEvents", "onFlagBonus", %a, %b, %c); }
-function GameEvents::fireClientDied(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onClientDied", %a, %b, %c); }
-function GameEvents::fireClientKilled(%a, %b, %c)       { Mixin::broadcast("GameEvents", "onClientKilled", %a, %b, %c); }
-function GameEvents::fireClientTeamKilled(%a, %b, %c)   { Mixin::broadcast("GameEvents", "onClientTeamKilled", %a, %b, %c); }
-function GameEvents::fireClientSuicided(%a, %b, %c)     { Mixin::broadcast("GameEvents", "onClientSuicided", %a, %b, %c); }
+function GameEvents::fireTeamAdd(%a, %b, %c)            { GameEvents::fire("onTeamAdd", %a, %b, %c); }
+function GameEvents::fireFlagBonus(%a, %b, %c)          { GameEvents::fire("onFlagBonus", %a, %b, %c); }
+function GameEvents::fireClientDied(%a, %b, %c)         { GameEvents::fire("onClientDied", %a, %b, %c); }
+function GameEvents::fireClientKilled(%a, %b, %c)       { GameEvents::fire("onClientKilled", %a, %b, %c); }
+function GameEvents::fireClientTeamKilled(%a, %b, %c)   { GameEvents::fire("onClientTeamKilled", %a, %b, %c); }
+function GameEvents::fireClientSuicided(%a, %b, %c)     { GameEvents::fire("onClientSuicided", %a, %b, %c); }

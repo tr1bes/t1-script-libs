@@ -111,6 +111,7 @@ config\
   import_demo.cs              example mod using libraries
   timer_demo.cs               timers and cooldowns demo
   map_demo.cs                 maps demo
+  event_demo.cs               Obj::Event demo (no server needed)
   stats_hud_demo.cs           ranked kills/deaths HUD panel (uses map, hud, events)
   demo_classes.cs             classes, mixins and matcher demo
   libs\
@@ -223,6 +224,34 @@ Methods receive the instance id as the first argument and up to **five** more.
 | `Mixin::create(%name)` | register a mixin |
 | `Mixin::broadcast(%mixin, %method, %a0..%a4)` | call a method on every live instance whose class uses the mixin. Do not destroy instances from inside a broadcast |
 
+### Event handlers: `Obj::Event`
+
+Hook a game event on an instance you already have, usually inside `init`. No `Class::use` and no `Event::Attach` is needed: the first time any instance asks for an event, the library hooks the real game event.
+
+| Function | Purpose |
+|---|---|
+| `Obj::Event(%this, "event")` | call the method named after the event (found with `Obj::send`, so a parent class or a mixin can supply it) |
+| `Obj::Event(%this, "event", "Fn")` | call `Fn(%this, args...)` |
+| `Obj::EventOff(%this, "event", "Fn")` | remove that handler. Use `""` for the default one and `"*"` for every handler on the event |
+
+```
+function StatsHud::init(%this)
+{
+    Obj::Event(%this, "onClientKilled");                    // calls StatsHud::onClientKilled
+    Obj::Event(%this, "onMatchStart", "StatsHud::reset");   // calls a function you name
+    Obj::Event(%this, "onConnect", "StatsHud::reset");      // same function, second event
+}
+```
+
+- Event names are the ones in `std.lifecycle` and `std.events`. Import at least one of them.
+- An event can have several handlers; they run in the order you added them.
+- Asking for the same event and function twice adds it only once, so it is safe in code that may run again.
+- `Obj::destroy` removes all of an instance's handlers.
+- **Mixins still work** and are unchanged. If a class uses the mixin **and** the instance asks for the same event with no function named, the method is called once, not twice.
+- Do not add or remove handlers, or destroy instances, from inside a handler (the same rule as `Mixin::broadcast`).
+- Handlers receive `%this` first, then up to five event arguments.
+- The event libraries register their names with `EventHub::provide(mixin, wireFunction, events)` and call `Obj::dispatch(event, args)` when a game event happens. Your own event library can do the same.
+
 ### Example
 
 ```
@@ -293,7 +322,8 @@ Loaded once from `autoexec.cs`. It does not depend on any other library.
 ### `std.lifecycle`: connection and match events
 
 ```
-Class::use("MyClass", "Lifecycle");
+Class::use("MyClass", "Lifecycle");                  // every event, as methods
+Obj::Event(%this, "onConnect");                       // or one event, on an instance
 ```
 
 | Method to define | Arguments after `%this` | Runs when |
@@ -318,7 +348,8 @@ All are optional. Test by hand with `Lifecycle::fireConnect();` and similar.
 ### `std.events`: the game's own events
 
 ```
-Class::use("MyClass", "GameEvents");
+Class::use("MyClass", "GameEvents");                 // every event, as methods
+Obj::Event(%this, "onClientKilled");                  // or one event, on an instance
 ```
 
 | Method to define | Arguments after `%this` |
@@ -573,7 +604,8 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 7. **Namespaces are shared**: pick a unique top-level namespace for each library and list it with `Library::provides`.
 8. **Hot reload**: `Class::create` resets a class's mixin list but keeps instances. `Matcher::add` replaces an identical rule. `Lifecycle` and `GameEvents` attach their events only once.
 9. **Do not destroy instances inside `Mixin::broadcast` handlers.**
-10. **Re-running a script**: functions are redefined every time, but UI objects must be created and attached once. Create them with `Obj::named("key", ...)` and check with `Obj::isLoaded("key")`; no flag of your own is needed. See `std.hud`.
+11. **Re-running a script**: functions are redefined every time, but UI objects must be created and attached once. Create them with `Obj::named("key", ...)` and check with `Obj::isLoaded("key")`; no flag of your own is needed. See `std.hud`.
+10. **Events**: use `Class::use(class, "Lifecycle")` or `"GameEvents"` to get every event as methods, or `Obj::Event(%this, "event")` inside `init` to hook just the ones you need. Both can be used together.
 
 ---
 
@@ -584,7 +616,8 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 3. Run the import demo: `exec("import_demo.cs"); ImportDemo::run();`. It should list `std.class`, `std.lifecycle` and `std.list` (each at version 1.0.0), then print the last three chat lines (`two`, `three`, `four`) and finish with `lines after connect: 0`.
 4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
 5. Run the map demo: `exec("map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
-6. Run the stats HUD demo: `exec("stats_hud_demo.cs"); StatsHudDemo::fake();`. With your HUD manager loaded it draws a panel listing Ana 7/1, Zed 5/2, Bob 3/4 and [TR] Cat 1/0 (highest kills first). `StatsHudDemo::run()` follows the live game instead, and `StatsHudDemo::stop()` removes it.
+6. Run the event demo: `exec("event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
+7. Run the stats HUD demo: `exec("stats_hud_demo.cs"); StatsHudDemo::fake();`. With your HUD manager loaded it draws a panel listing Ana 7/1, Zed 5/2, Bob 3/4 and [TR] Cat 1/0 (highest kills first). `StatsHudDemo::run()` follows the live game instead, and `StatsHudDemo::stop()` removes it.
 
 ---
 

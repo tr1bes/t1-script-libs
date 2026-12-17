@@ -1,6 +1,7 @@
 // stats_hud_demo.cs  -  a small ranked kills/deaths panel.
 //
-// Uses std.class, std.lifecycle, std.events, std.map and std.hud. It needs your
+// Uses std.class, std.lifecycle, std.events, std.map and std.hud. Events are
+// hooked with Obj::Event inside init, so no Class::use is needed. It needs your
 // HUD manager script (the one with Hud::New) to be loaded first.
 //
 //   exec("stats_hud_demo.cs");
@@ -31,8 +32,6 @@ import("std.hud");
 $StatsHud::Rows = 8;
 
 Class::create("StatsHud");
-Class::use("StatsHud", "Lifecycle");
-Class::use("StatsHud", "GameEvents");
 
 // Obj::new("StatsHud", x, y)
 function StatsHud::init(%this, %x, %y)
@@ -45,6 +44,15 @@ function StatsHud::init(%this, %x, %y)
     %label = Obj::named("StatsHudText", "HudLabel", %panel, 6, 4, 188, 124);
     Obj::set(%this, "panel", %panel);
     Obj::set(%this, "label", %label);
+
+    // Hook the game events. With no function named, the method that is named after
+    // the event is called; reset is named explicitly and used for three events.
+    Obj::Event(%this, "onConnect", "StatsHud::reset");
+    Obj::Event(%this, "onMatchStart", "StatsHud::reset");
+    Obj::Event(%this, "onMissionChange", "StatsHud::reset");
+    Obj::Event(%this, "onClientJoin");
+    Obj::Event(%this, "onClientKilled");
+    Obj::Event(%this, "onClientDied");
 
     StatsHud::refresh(%this);
 }
@@ -115,21 +123,6 @@ function StatsHud::refresh(%this)
 }
 
 // ---- events -------------------------------------------------------------
-
-function StatsHud::onConnect(%this)
-{
-    StatsHud::reset(%this);
-}
-
-function StatsHud::onMatchStart(%this)
-{
-    StatsHud::reset(%this);
-}
-
-function StatsHud::onMissionChange(%this, %next)
-{
-    StatsHud::reset(%this);
-}
 
 function StatsHud::onClientJoin(%this, %cl)
 {

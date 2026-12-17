@@ -31,6 +31,17 @@
 
 Mixin::create("Lifecycle");
 
+// Event names this mixin provides, so Obj::Event(%this, "onConnect") works too.
+EventHub::provide("Lifecycle", "Lifecycle::wire",
+    "onConnectionAccepted onConnect onMatchStart onMissionChange onServerInfo onMapLoaded onPlayGui onConnectionRejected onConnectionLost onConnectionTimeout onDisconnect onExit");
+
+// Tell every instance that uses the mixin, and every Obj::Event handler.
+function Lifecycle::fire(%event, %a0, %a1, %a2, %a3, %a4)
+{
+    Mixin::broadcast("Lifecycle", %event, %a0, %a1, %a2, %a3, %a4);
+    Obj::dispatch(%event, %a0, %a1, %a2, %a3, %a4);
+}
+
 // runs once when any class does Class::use(..., "Lifecycle")
 function Lifecycle::onUse(%class)
 {
@@ -58,26 +69,26 @@ function Lifecycle::wire()
     Event::Attach(eventExit,          "Lifecycle::fireExit");
 }
 
-function Lifecycle::fireConnect()       { Mixin::broadcast("Lifecycle", "onConnect"); }
-function Lifecycle::fireDisconnect()    { Mixin::broadcast("Lifecycle", "onDisconnect"); }
-function Lifecycle::fireMatchStart()    { Mixin::broadcast("Lifecycle", "onMatchStart"); }
-function Lifecycle::fireMissionChange(%next) { Mixin::broadcast("Lifecycle", "onMissionChange", %next); }
+function Lifecycle::fireConnect()       { Lifecycle::fire("onConnect"); }
+function Lifecycle::fireDisconnect()    { Lifecycle::fire("onDisconnect"); }
+function Lifecycle::fireMatchStart()    { Lifecycle::fire("onMatchStart"); }
+function Lifecycle::fireMissionChange(%next) { Lifecycle::fire("onMissionChange", %next); }
 
 // eventMissionInfo(%server, %missionName, %missionType): skip the empty server
-function Lifecycle::fireMapLoaded(%server, %name, %type) { Mixin::broadcast("Lifecycle", "onMapLoaded", %name, %type); }
+function Lifecycle::fireMapLoaded(%server, %name, %type) { Lifecycle::fire("onMapLoaded", %name, %type); }
 
-function Lifecycle::fireConnectionAccepted()      { Mixin::broadcast("Lifecycle", "onConnectionAccepted"); }
-function Lifecycle::fireConnectionRejected(%msg)  { Mixin::broadcast("Lifecycle", "onConnectionRejected", %msg); }
-function Lifecycle::fireConnectionLost(%msg)      { Mixin::broadcast("Lifecycle", "onConnectionLost", %msg); }
-function Lifecycle::fireConnectionTimeout()       { Mixin::broadcast("Lifecycle", "onConnectionTimeout"); }
+function Lifecycle::fireConnectionAccepted()      { Lifecycle::fire("onConnectionAccepted"); }
+function Lifecycle::fireConnectionRejected(%msg)  { Lifecycle::fire("onConnectionRejected", %msg); }
+function Lifecycle::fireConnectionLost(%msg)      { Lifecycle::fire("onConnectionLost", %msg); }
+function Lifecycle::fireConnectionTimeout()       { Lifecycle::fire("onConnectionTimeout"); }
 
 // eventServerInfo(%server, %version, %hostname, %mod, %info, %favKey): skip the empty server
 function Lifecycle::fireServerInfo(%server, %version, %hostname, %mod, %info, %favKey)
 {
-    Mixin::broadcast("Lifecycle", "onServerInfo", %version, %hostname, %mod, %info, %favKey);
+    Lifecycle::fire("onServerInfo", %version, %hostname, %mod, %info, %favKey);
 }
-function Lifecycle::firePlayGui()       { Mixin::broadcast("Lifecycle", "onPlayGui"); }
-function Lifecycle::fireExit()          { Mixin::broadcast("Lifecycle", "onExit"); }
+function Lifecycle::firePlayGui()       { Lifecycle::fire("onPlayGui"); }
+function Lifecycle::fireExit()          { Lifecycle::fire("onExit"); }
 
 // You can also call these by hand from the console to test without events:
 //   Lifecycle::fireConnect();

@@ -47,6 +47,7 @@ exec("demo_classes.cs"); Demo::run();
 exec("import_demo.cs");  ImportDemo::run();
 exec("timer_demo.cs");   TimerDemo::run();
 exec("map_demo.cs");     MapDemo::run();
+exec("event_demo.cs");   EventDemo::run();
 exec("stats_hud_demo.cs"); StatsHudDemo::fake();   // needs your HUD manager (Hud.cs) loaded
 ```
 
