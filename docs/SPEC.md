@@ -161,6 +161,7 @@ config\
   map_demo.cs                 maps demo
   event_demo.cs               Obj::Event demo (no server needed)
   examples\
+    loop_demo.cs              circular import demo (with four tiny libraries in loop_demo\)
     hello_hud.cs              the smallest HUD (about 10 lines)
     stats_hud.cs              ranked kills/deaths panel, short version (about 45 lines)
     stats_hud_full.cs         the same with resets, a test mode and stop/run
@@ -702,7 +703,8 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
 5. Run the map demo: `exec("map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
 6. Run the event demo: `exec("event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
-7. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it.
+7. Circular import: `exec("examples\\loop_demo.cs"); LoopDemo::run();`. The importer prints that `demo.a` and `demo.b` form a loop, neither loads, and `import` returns 0. The no-loop pair (`demo.c` needing `demo.d`) loads both and returns 1. Expected lines are in the comments.
+8. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it.
 
 ---
 

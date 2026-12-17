@@ -1,0 +1,3 @@
+Library::declare("demo.a", "1.0.0");
+Library::requires("demo.b", "1.0");     // a needs b ...
+Library::provides("DemoA");
