@@ -5,7 +5,6 @@
 //
 // Expected output is in the comments next to each line.
 
-exec("libs\\lib.cs");
 import("std.class");
 import("std.map");
 

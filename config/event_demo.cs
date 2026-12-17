@@ -6,7 +6,6 @@
 // The events are fired by hand, so no server is needed. Expected output is in
 // the comments.
 
-exec("libs\\lib.cs");
 import("std.class");
 import("std.events");
 

@@ -2,10 +2,9 @@
 
 Four steps. Each one is a few lines, and you can stop after any of them.
 
-**1. Load the libraries.** Copy the `config\` folder into your Tribes `config` folder, then in your script:
+**1. Install once.** Copy the `config\` folder into your Tribes `config` folder and add `exec("libs\\lib.cs");` near the top of `autoexec.cs`. That is the only time you write it. After that, any script can just ask for what it needs:
 
 ```
-exec("libs\\lib.cs");
 import("std.events");
 ```
 

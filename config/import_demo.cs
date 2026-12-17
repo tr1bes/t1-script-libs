@@ -2,7 +2,6 @@
 // Put it in the config folder. From the console:
 //     exec("import_demo.cs");   ImportDemo::run();
 
-exec("libs\\lib.cs");
 
 import("std.class");
 import("std.events");

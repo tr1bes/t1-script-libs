@@ -2,12 +2,12 @@
 //
 //   exec("examples\\stats_hud.cs");
 //
-// Needs your HUD manager script (the one with Hud::New) to be loaded.
+// Needs the libraries installed (lib.cs loaded from autoexec.cs, see the README)
+// and your HUD manager script (the one with Hud::New).
 // Players appear after their first kill or death. The panel appears straight
 // away if the play screen is open, otherwise when it next opens.
 // Safe to run again. examples\\stats_hud_full.cs adds resets, a test mode and more.
 
-exec("libs\\lib.cs");
 import("std.class");
 import("std.events");
 import("std.map");

@@ -26,7 +26,7 @@ Obj::new("Greeter");
 ## Install
 
 1. Copy the contents of `config/` into your Tribes `config\` folder.
-2. Add this line near the top of `config\autoexec.cs`:
+2. Add this line near the top of `config\autoexec.cs`. It is the only place it is needed; scripts and demos just call `import(...)`:
 
    ```
    exec("libs\\lib.cs");

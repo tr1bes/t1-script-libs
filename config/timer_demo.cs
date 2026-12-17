@@ -12,7 +12,6 @@
 //   Cooldown: first try = 1, second try = 0
 //   Cooldown: ready again after 4.5s = 1 (after 4.5s)
 
-exec("libs\\lib.cs");
 import("std.class");
 import("std.timer");
 

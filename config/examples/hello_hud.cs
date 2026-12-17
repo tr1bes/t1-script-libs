@@ -2,11 +2,11 @@
 //
 //   exec("examples\\hello_hud.cs");
 //
-// Needs your HUD manager script (the one with Hud::New) to be loaded.
+// Needs the libraries installed (lib.cs loaded from autoexec.cs, see the README)
+// and your HUD manager script (the one with Hud::New).
 // The box appears straight away if the play screen is open, otherwise when it
 // next opens. Safe to run again.
 
-exec("libs\\lib.cs");
 import("std.hud");
 import("std.events");
 

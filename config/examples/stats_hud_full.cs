@@ -23,7 +23,6 @@
 // If you load this from autoexec (before the game screen exists) do not call
 // StatsHudFull::attach; the HUD manager adds the panel when the play screen opens.
 
-exec("libs\\lib.cs");
 import("std.class");
 import("std.events");
 import("std.map");

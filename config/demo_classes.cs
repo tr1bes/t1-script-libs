@@ -3,7 +3,6 @@
 // Everything prints with echo, so you can watch it work in the console.
 // Adjust the exec paths if you keep these files in a subfolder.
 
-exec("libs\\lib.cs");
 import("std.class");
 import("std.events");
 import("std.matcher");
