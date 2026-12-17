@@ -3,8 +3,8 @@
 //   exec("examples\\hello_hud.cs");
 //
 // Needs your HUD manager script (the one with Hud::New) to be loaded.
-// Running it in a game already? Also run  HudBox::attach($HelloHud);  or just
-// reopen the play screen. Safe to run again.
+// The box appears straight away if the play screen is open, otherwise when it
+// next opens. Safe to run again.
 
 exec("libs\\lib.cs");
 import("std.hud");

@@ -12,7 +12,7 @@
 //   HudBox::setText(%box, text)    change the text (HudText:: tags work)
 //   HudBox::getText(%box)  HudBox::clear(%box)
 //   HudBox::show(%box)     HudBox::hide(%box)
-//   HudBox::attach(%box)   add it to the play screen right now (see Notes)
+//   HudBox::attach(%box)   add it to the play screen right now (rarely needed, see Notes)
 //
 // A fifth number makes the background clear instead of dark: ..., 200, 40, 0).
 //
@@ -152,18 +152,37 @@ function HudPanel::hide(%this)
     Control::SetVisible(Obj::get(%this, "name"), false);
 }
 
-// Add the panel to the play screen right now. Only needed if you create the
-// panel while a game is already running. It adds the panel once, however many
-// times you call it.
+// Add the panel to the play screen right now. It is never added twice, however
+// many times you call it.
 function HudPanel::attach(%this)
 {
     %name = Obj::get(%this, "name");
-    if ($HudKit::Attached[%name] == 1) {
-        return;
-    }
-    $HudKit::Attached[%name] = 1;
     %handle = $Hud::Huds[%name];
+    removeFromSet(playGui, %handle);     // so it is never in the set twice
     addToSet(playGui, %handle);
+}
+
+// std.hud watches the play screen so it knows whether a game screen is open.
+// HudBox adds itself to the screen on creation only when it is open; otherwise
+// your HUD manager adds it the next time the play screen opens.
+function HudKit::guiOpen(%gui)
+{
+    if (%gui == "playGui") {
+        $HudKit::PlayOpen = 1;
+    }
+}
+
+function HudKit::guiClose(%gui)
+{
+    if (%gui == "playGui") {
+        $HudKit::PlayOpen = 0;
+    }
+}
+
+if ($HudKit::Hooked != 1) {
+    $HudKit::Hooked = 1;
+    Event::Attach(eventGuiOpen, "HudKit::guiOpen");
+    Event::Attach(eventGuiClose, "HudKit::guiClose");
 }
 
 function HudPanel::onDestroy(%this)
@@ -325,6 +344,9 @@ function HudBox::init(%this, %x, %y, %w, %h, %shaded)
     %label = Obj::named(%key @ "Text", "HudLabel", %panel, 4, 3, %w - 8, %h - 6);
     Obj::set(%this, "panel", %panel);
     Obj::set(%this, "label", %label);
+    if ($HudKit::PlayOpen == 1) {
+        HudPanel::attach(%panel);
+    }
 }
 
 function HudBox::setText(%this, %text)
@@ -352,8 +374,9 @@ function HudBox::hide(%this)
     HudPanel::hide(Obj::get(%this, "panel"));
 }
 
-// Add the box to the play screen right now. Only needed if you create it while a
-// game is already running (or reopen the play screen). Adds it once.
+// Add the box to the play screen right now. HudBox already does this when it is
+// created while the play screen is open, so you rarely need it (for example if
+// std.hud was first loaded after the play screen opened). Safe to call any time.
 function HudBox::attach(%this)
 {
     HudPanel::attach(Obj::get(%this, "panel"));

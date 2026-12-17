@@ -3,8 +3,8 @@
 //   exec("examples\\stats_hud.cs");
 //
 // Needs your HUD manager script (the one with Hud::New) to be loaded.
-// Players appear after their first kill or death. Running it in a game already?
-// Also run  HudBox::attach(Obj::find("StatsHudBox"));  or reopen the play screen.
+// Players appear after their first kill or death. The panel appears straight
+// away if the play screen is open, otherwise when it next opens.
 // Safe to run again. examples\\stats_hud_full.cs adds resets, a test mode and more.
 
 exec("libs\\lib.cs");

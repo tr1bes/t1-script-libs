@@ -527,7 +527,7 @@ HudBox::setText(%box, "hello");
 | `Obj::named("MyHud", "HudBox", x, y, w, h, shaded)` | make the box. `shaded` is 1 (dark background) unless you pass 0. The GUI objects are named `MyHudPanel` and `MyHudText` |
 | `HudBox::setText(%box, text)` | change the text (`HudText::` tags work). Also `getText`, `clear` |
 | `HudBox::show(%box)`, `HudBox::hide(%box)` | show and hide |
-| `HudBox::attach(%box)` | add it to the play screen right now (only needed when created during a game; adds it once) |
+| `HudBox::attach(%box)` | add it to the play screen right now. Rarely needed: `HudBox` already does this when created while the play screen is open (`std.hud` tracks that through `eventGuiOpen` and `eventGuiClose`), and your HUD manager adds it on the next open otherwise. Never adds it twice |
 
 A mod class usually keeps its box in a field (`Obj::set(%this, "box", Obj::named("MyHud", "HudBox", ...))`) and hooks events with `Obj::Event`. You can also hang `Obj::Event` handlers straight on the box, as `examples\hello_hud.cs` does.
 
@@ -645,7 +645,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
 5. Run the map demo: `exec("map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
 6. Run the event demo: `exec("event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
-7. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it. In a game already, add `HudBox::attach(...)` or reopen the play screen (see each file's header).
+7. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it.
 
 ---
 
