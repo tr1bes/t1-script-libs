@@ -38,11 +38,11 @@ Obj::new("Greeter");
 |---|---|
 | `std.class` | classes, instances, inheritance, mixins |
 | `std.events` | the game's own events (flags, kills, joins) as class methods |
-| `std.matcher` | turn server text into method calls |
 | `std.list` | lists |
 | `std.timer` | delayed and repeating calls, cooldowns |
-| `std.map` | key/value maps: safe mode (any key) and fast mode, `incr`, `each`, `sortByValue` |
-| `std.hud` | `HudBox` (a box with text) plus smaller panel, label and line-feed pieces (needs a `Hud::New` manager script) |
+| `std.map` | key/value maps: `incr`, `sortByValue`, `each` (a fast mode is in the Advanced section) |
+| `std.hud` | `HudBox`, a box with text on screen (needs a `Hud::New` manager script) |
+| `std.matcher` | advanced: turn server text into method calls |
 
 ## Try it
 

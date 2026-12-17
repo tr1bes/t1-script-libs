@@ -183,7 +183,7 @@ config\
     std.timer\                delayed calls, repeating calls, cooldowns
       library.cs
       timer.cs
-    std.map\                  key/value maps (safe and fast modes)
+    std.map\                  key/value maps
       library.cs
       map.cs
     std.hud\                  HUD panels, labels and feeds (sits on the Hud.cs manager)
@@ -413,33 +413,6 @@ Test by hand with `GameEvents::fireConnect();` or `GameEvents::fireClientKilled(
 
 **Flag events:** the first argument is the team whose **flag** it is, not the team of the player. A working stats script (Collector) credits a grab to the opposite team (`%flagTeam ^ 1`). To find which team a carrier is on, ask the player with `Client::getTeam(%cl)`. Keying a display by the first argument as if it were the carrier's team shows the wrong team.
 
-### `std.matcher`: server text to method calls
-
-```
-Class::use("MyClass", "Matcher");
-Matcher::add("MyClass", "{player} captured the {team} flag", "onCapture");
-```
-
-Then something must hand it each incoming line of server text:
-
-```
-Matcher::feed(%message);
-```
-
-Pattern rules:
-
-- Words are split on spaces; literal words must match, in any letter case.
-- `{name}` captures one or more words, up to the next literal word.
-- A `{name}` at the very end captures the rest of the line.
-- Two `{names}` in a row are not supported.
-- Up to four captures are passed to the method, in order.
-
-Test from the console with no server:
-
-```
-Matcher::feed("Zed captured the Red flag");
-```
-
 ### `std.list`: lists
 
 ```
@@ -461,8 +434,7 @@ Requires `std.class` (for `Fn::call`).
 
 ```
 import("std.map");
-%m = Map::create();       // safe mode: any key, scanned one by one
-%f = Map::createFast();   // fast mode: instant lookup, simple keys only
+%m = Map::create();       // any key, in any letter case
 ```
 
 | Function | Purpose |
@@ -479,9 +451,7 @@ import("std.map");
 
 Notes:
 
-- Both modes ignore letter case (`Zed` and `zed` are one key). Safe mode uses `String::ICompare`; fast mode relies on T1 global names ignoring case (seen in a real script).
-- **Safe mode** works with any key, including spaces and brackets, but slows as the map grows. Fine for a few dozen entries.
-- **Fast mode** glues the key onto a variable name, so use letters, digits and underscores only. Use it in hot code such as a HUD redraw.
+- Keys ignore letter case (`Zed` and `zed` are one key) and can be any text, including spaces. Lookups scan the map, which is fine for a few dozen entries. For bigger maps see *Fast maps* under Advanced.
 - Keys keep the order they were added. `Map::remove` moves the last key into the gap, so do not depend on order after a remove. `Map::sortByValue` sets the order.
 - Do not add or remove keys inside a `Map::each` callback.
 - Requires `std.class`.
@@ -568,14 +538,6 @@ HudBox::setText(%box, "hello");
 
 A mod class usually keeps its box in a field (`Obj::set(%this, "box", Obj::named("MyHud", "HudBox", ...))`) and hooks events with `Obj::Event`. You can also hang `Obj::Event` handlers straight on the box, as `examples\hello_hud.cs` does.
 
-For more control there are three smaller pieces that `HudBox` is built from:
-
-| Class | Create with | Notes |
-|---|---|---|
-| `HudPanel` | `Obj::named("MyHud", "HudPanel", x, y, w, h, shaded)` | `shaded = 1` for a dark background. Methods: `show`, `hide`, `attach` (adds to playGui once), `name` |
-| `HudLabel` | `Obj::named("MyHudText", "HudLabel", panel, x, y, w, h)` | `HudLabel::setText(%label, %text)`, `getText`, `clear` |
-| `HudLines` | `Obj::named("MyHudFeed", "HudLines", panel, x, y, w, count)` | `push(%text)`, `pushFading(%text, %seconds)`, `clear`. Newest line at the bottom |
-
 Text helpers:
 
 | Function | Result |
@@ -632,6 +594,61 @@ function HelloHud::kill(%this, %killer, %victim)
     HudBox::setText(%this, Client::getName(%killer) @ " killed " @ Client::getName(%victim));
 }
 ```
+
+### Advanced
+
+Everything here is optional. Skip it until the basics are not enough.
+
+#### Fast maps
+
+`Map::createFast()` works like `Map::create()` but looks keys up instantly, which matters for maps with hundreds of entries or code that runs very often. The catch: it glues the key onto a variable name, so keys may use only letters, digits and underscores. Both kinds ignore letter case (`Zed` and `zed` are one key); fast mode relies on T1 global names ignoring case (seen in a real script).
+
+```
+%f = Map::createFast();
+Map::incr(%f, "Zed");
+```
+
+#### Smaller HUD pieces
+
+`HudBox` is built from three smaller classes. Use them when you need several text areas in one panel, or a scrolling feed.
+
+| Class | Create with | Notes |
+|---|---|---|
+| `HudPanel` | `Obj::named("MyHud", "HudPanel", x, y, w, h, shaded)` | `shaded = 1` for a dark background. Methods: `show`, `hide`, `attach` (adds to playGui, never twice), `name` |
+| `HudLabel` | `Obj::named("MyHudText", "HudLabel", panel, x, y, w, h)` | `HudLabel::setText(%label, %text)`, `getText`, `clear` |
+| `HudLines` | `Obj::named("MyHudFeed", "HudLines", panel, x, y, w, count)` | `push(%text)`, `pushFading(%text, %seconds)`, `clear`. Newest line at the bottom |
+
+#### Mixins for events
+
+`Class::use("MyClass", "GameEvents")` makes every event in `std.events` a method of the class, with no `Obj::Event` lines. See `std.events` and section 4.
+
+#### `std.matcher`: server text to method calls
+
+```
+Class::use("MyClass", "Matcher");
+Matcher::add("MyClass", "{player} captured the {team} flag", "onCapture");
+```
+
+Then something must hand it each incoming line of server text:
+
+```
+Matcher::feed(%message);
+```
+
+Pattern rules:
+
+- Words are split on spaces; literal words must match, in any letter case.
+- `{name}` captures one or more words, up to the next literal word.
+- A `{name}` at the very end captures the rest of the line.
+- Two `{names}` in a row are not supported.
+- Up to four captures are passed to the method, in order.
+
+Test from the console with no server:
+
+```
+Matcher::feed("Zed captured the Red flag");
+```
+
 
 ---
 
