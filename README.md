@@ -9,7 +9,11 @@ import("std.class");
 import("std.events");
 
 Class::create("Greeter");
-Class::use("Greeter", "GameEvents");
+
+function Greeter::init(%this)
+{
+    Obj::Event(%this, "onConnect");        // run Greeter::onConnect when you connect
+}
 
 function Greeter::onConnect(%this)
 {

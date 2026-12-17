@@ -15,11 +15,15 @@ exec("libs\\lib.cs");
 import("std.events");
 ```
 
-**2. React to the game.** Write a function named after the event. It runs whenever that event happens:
+**2. React to the game.** `Obj::Event` says "when this happens, call my function":
 
 ```
 Class::create("Greeter");
-Class::use("Greeter", "GameEvents");
+
+function Greeter::init(%this)
+{
+    Obj::Event(%this, "onConnect");        // run Greeter::onConnect when you connect
+}
 
 function Greeter::onConnect(%this)
 {
@@ -367,9 +371,10 @@ Loaded once from `autoexec.cs`. It does not depend on any other library.
 ### `std.events`: the game's own events (connecting, match, players, flags, kills)
 
 ```
-Class::use("MyClass", "GameEvents");                 // every event, as methods
-Obj::Event(%this, "onClientKilled");                  // or one event, on an instance
+Obj::Event(%this, "onClientKilled");     // inside init: call MyClass::onClientKilled when it happens
 ```
+
+Advanced: `Class::use("MyClass", "GameEvents")` is another way to get the same thing. It makes **every** event below a method of the class, so you only define the ones you want, with no `Obj::Event` lines.
 
 | Method to define | Arguments after `%this` |
 |---|---|
@@ -632,14 +637,18 @@ function HelloHud::kill(%this, %killer, %victim)
 
 ## 9. Writing a mod (beginner walkthrough)
 
-A library is a toolbox someone already built. `import` fetches it. A class is a blueprint, and each instance is one copy. A mixin is a feature you bolt onto a blueprint.
+A library is a toolbox someone already built. `import` fetches it. A class is a blueprint, and each instance is one copy.
 
 ```
 import("std.class");
 import("std.events");
 
 Class::create("Greeter");
-Class::use("Greeter", "GameEvents");
+
+function Greeter::init(%this)
+{
+    Obj::Event(%this, "onConnect");        // run Greeter::onConnect when you connect
+}
 
 function Greeter::onConnect(%this)
 {
@@ -649,7 +658,7 @@ function Greeter::onConnect(%this)
 Obj::new("Greeter");
 ```
 
-Whenever you connect to a server, it prints a message. Teaching order: example first, then `import`, then a class, then a mixin. Avoid the words "namespace" and "inheritance" until they are needed.
+Whenever you connect to a server, it prints a message. Teaching order: example first, then `import`, then a class, then `Obj::Event`. Mixins can wait. Avoid the words "namespace" and "inheritance" until they are needed.
 
 ---
 
@@ -664,7 +673,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 7. **Namespaces are shared**: pick a unique top-level namespace for each library and list it with `Library::provides`.
 8. **Hot reload**: `Class::create` resets a class's mixin list but keeps instances. `Matcher::add` replaces an identical rule. `GameEvents` attaches its events only once.
 9. **Do not destroy instances inside `Mixin::broadcast` handlers.**
-10. **Events**: use `Class::use(class, "GameEvents")` to get every event as methods, or `Obj::Event(%this, "event")` inside `init` to hook just the ones you need. Both can be used together.
+10. **Events**: call `Obj::Event(%this, "event")` inside `init` to hook an event. (Advanced alternative: `Class::use(class, "GameEvents")` makes every event a method automatically, and both can be used together.)
 11. **Re-running a script**: functions are redefined every time, but UI objects must be created and attached once. Create them with `Obj::named("key", ...)` and check with `Obj::isLoaded("key")`; no flag of your own is needed. See `std.hud`.
 
 ---
