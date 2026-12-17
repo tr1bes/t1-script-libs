@@ -10,7 +10,7 @@ This document is the full specification. The source is in the `config/` folder.
 
 - Let T1 script authors write **class-style code** (classes, inheritance, instances, reusable behaviour) so they stop copying the same code between mods.
 - Provide an **import system** so shared code lives in **libraries** that load once, in dependency order, with version checks and name-clash warnings.
-- Ship a small **standard library** (events, lifecycle hooks, text matching, lists, timers, HUD pieces) written in that style.
+- Ship a small **standard library** (events, lifecycle hooks, text matching, lists, maps, timers, HUD pieces) written in that style.
 - Look and feel like normal T1 script. New ideas are function calls (`import("std.list")`, `Class::create("Vehicle")`), not new syntax, so beginners can read it.
 - Client-side focus. Nothing here needs server changes.
 
@@ -30,11 +30,14 @@ The code has been written from the T1 manual, real 1.40 scripts and testing feed
 
 **Found and fixed during testing:** `getWord` returns `-1` (not an empty string) when the index is past the end of the text. Word counting no longer relies on it (see section 12).
 
+**Confirmed from real scripts:** the first argument of the flag events is the flag's team; `eventFlagUpdate` passes a client; `eventClientDied` exists; `schedule` runs namespaced functions with quoted arguments.
+
 **Still to confirm on a real build** (run `probe.cs`; see section 11):
 
 - `eval` can assign a function result to a global (dynamic dispatch depends on this).
 - `String::ICompare` returns `0` for equal strings.
 - `String::findSubStr` returns `-1` when the text is not found.
+- `std.map` fast mode: keys with only letters, digits and underscores behave as expected, and global names ignore case.
 - `exec` paths are relative to `config\`, and `isFile` needs `config\\` in front.
 - `Hud::New` accepts quoted function names for its wake and sleep arguments.
 
@@ -75,7 +78,7 @@ These were gathered from the TRIBES Script Programming manual (Jacob "Vage" Gohl
 
 ### Event names confirmed in real scripts
 
-`eventConnected`, `eventConnectionAccepted`, `eventLeaveServer`, `eventMatchStarted`, `eventChangeMission`, `eventMissionInfo`, `eventLoadPlayGui`, `eventExit`, `eventGuiOpen`, `eventGuiClose`, `eventClientJoin`, `eventClientDrop`, `eventClientChangeTeam`, `eventClientScoreAdd`, `eventFlagGrab`, `eventFlagPickup`, `eventFlagDrop`, `eventFlagReturn`, `eventFlagStandoffReturn`, `eventFlagCap`, `eventFlagAssist`, `eventFlagCarrierKill`, `eventFlagUpdate`, `eventFlagTimerUpdate`, `eventClientKilled`, `eventClientTeamKilled`, `eventClientSuicided`.
+`eventConnected`, `eventConnectionAccepted`, `eventLeaveServer`, `eventMatchStarted`, `eventChangeMission`, `eventMissionInfo`, `eventLoadPlayGui`, `eventExit`, `eventGuiOpen`, `eventGuiClose`, `eventClientJoin`, `eventClientDrop`, `eventClientChangeTeam`, `eventClientScoreAdd`, `eventFlagGrab`, `eventFlagPickup`, `eventFlagDrop`, `eventFlagReturn`, `eventFlagStandoffReturn`, `eventFlagCap`, `eventFlagAssist`, `eventFlagCarrierKill`, `eventFlagUpdate`, `eventFlagTimerUpdate`, `eventClientDied`, `eventClientKilled`, `eventClientTeamKilled`, `eventClientSuicided`.
 
 ---
 
@@ -107,6 +110,7 @@ config\
   probe.cs                    engine checks (run first)
   import_demo.cs              example mod using libraries
   timer_demo.cs               timers and cooldowns demo
+  map_demo.cs                 maps demo
   demo_classes.cs             classes, mixins and matcher demo
   libs\
     lib.cs                    the import system
@@ -128,6 +132,9 @@ config\
     std.timer\                delayed calls, repeating calls, cooldowns
       library.cs
       timer.cs
+    std.map\                  key/value maps (safe and fast modes)
+      library.cs
+      map.cs
     std.hud\                  HUD panels, labels and feeds (sits on the Hud.cs manager)
       library.cs
       hud.cs
@@ -308,17 +315,18 @@ Class::use("MyClass", "GameEvents");
 | `onClientDrop` | `%cl` |
 | `onClientChangeTeam` | `%cl, %newTeam` |
 | `onClientScoreAdd` | `%cl, %scoreAdd` |
-| `onFlagUpdate` | none (a flag changed state; ask the game) |
+| `onFlagUpdate` | `%cl` (the client involved) |
 | `onFlagTimerUpdate` | none (ticks while a flag lies dropped) |
 | `onFlagGrab`, `onFlagPickup`, `onFlagDrop`, `onFlagReturn`, `onFlagStandoffReturn`, `onFlagCap` | `%team, %cl` |
 | `onFlagAssist` | `%cl` |
 | `onFlagCarrierKill` | `%killer` |
+| `onClientDied` | `%victim` |
 | `onClientKilled`, `onClientTeamKilled` | `%killer, %victim, %damageType` |
 | `onClientSuicided` | `%victim, %damageType` |
 
 `%cl`, `%killer` and `%victim` are client ids. Use `Client::getName(%cl)` and `Client::getTeam(%cl)`.
 
-**Caution:** the first argument of the flag events is a team number. It is unconfirmed whether it names the flag's team or the carrier's team on every build. For flag state, prefer asking the game (for example `Team::Flag::Location(%team)` in a script that provides it) from `onFlagUpdate`, or derive the carrier's team with `Client::getTeam(%cl)`.
+**Flag events:** the first argument is the team whose **flag** it is, not the team of the player. A working stats script (Collector) credits a grab to the opposite team (`%flagTeam ^ 1`). To find which team a carrier is on, ask the player with `Client::getTeam(%cl)`. Keying a display by the first argument as if it were the carrier's team shows the wrong team.
 
 ### `std.matcher`: server text to method calls
 
@@ -363,6 +371,49 @@ List::destroy(%l);
 ```
 
 Requires `std.class` (for `Fn::call`).
+
+### `std.map`: key/value maps
+
+```
+import("std.map");
+%m = Map::create();       // safe mode: any key, scanned one by one
+%f = Map::createFast();   // fast mode: instant lookup, simple keys only
+```
+
+| Function | Purpose |
+|---|---|
+| `Map::set(%m, key, value)` | store; replaces an existing key |
+| `Map::get(%m, key)` | read; `""` if missing |
+| `Map::getOr(%m, key, default)` | read with a fallback |
+| `Map::has(%m, key)`, `Map::remove(%m, key)`, `Map::size(%m)` | basics |
+| `Map::incr(%m, key, by)` | add `by` (default 1), starting from 0; returns the new value |
+| `Map::keyAt(%m, i)`, `Map::valueAt(%m, i)`, `Map::indexOf(%m, key)` | walk the entries |
+| `Map::each(%m, "Fn", extra)` | calls `Fn(key, value, extra)` for each entry |
+| `Map::sortByValue(%m, ascending)` | reorder keys by numeric value, highest first (lowest first if `ascending` is 1) |
+| `Map::clear(%m)`, `Map::destroy(%m)`, `Map::dump(%m)` | housekeeping and debugging |
+
+Notes:
+
+- Both modes ignore letter case (`Zed` and `zed` are one key). Safe mode uses `String::ICompare`; fast mode relies on T1 global names ignoring case (seen in a real script).
+- **Safe mode** works with any key, including spaces and brackets, but slows as the map grows. Fine for a few dozen entries.
+- **Fast mode** glues the key onto a variable name, so use letters, digits and underscores only. Use it in hot code such as a HUD redraw.
+- Keys keep the order they were added. `Map::remove` moves the last key into the gap, so do not depend on order after a remove. `Map::sortByValue` sets the order.
+- Do not add or remove keys inside a `Map::each` callback.
+- Requires `std.class`.
+
+Example (kill tally, ranked):
+
+```
+import("std.map");
+%kills = Map::create();
+Map::incr(%kills, "Zed");
+Map::incr(%kills, "Ana", 5);
+Map::sortByValue(%kills);
+for (%i = 0; %i < Map::size(%kills); %i++) {
+    %name = Map::keyAt(%kills, %i);
+    echo(%name @ ": " @ Map::get(%kills, %name));
+}
+```
 
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 
@@ -486,9 +537,10 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 ## 11. Testing
 
 1. Run the probe: `exec("probe.cs"); Probe::run();`. It prints PASS, FAIL or INFO for each engine assumption. Send back anything that fails.
-2. Run the class demo (see also step 4 for timers): `exec("demo_classes.cs"); Demo::run();`. Expected output is in the comments at the bottom of that file.
+2. Run the class demo: `exec("demo_classes.cs"); Demo::run();`. Expected output is in the comments at the bottom of that file.
 3. Run the import demo: `exec("import_demo.cs"); ImportDemo::run();`. It should list `std.class`, `std.lifecycle` and `std.list` (each at version 1.0.0), then print the last three chat lines (`two`, `three`, `four`) and finish with `lines after connect: 0`.
 4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
+5. Run the map demo: `exec("map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
 
 ---
 
@@ -505,6 +557,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 ## 13. Ideas for later
 
+- `std.players`, `std.log`, `std.test`, `std.math`, `std.time`, `std.queue`, `std.chat`, `std.sound`, `std.state`, `std.command`, `std.menu` (see the module ideas).
 - `std.stats`, `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
 - Saved settings helper built on `$pref::` values.
 - Key binding helper.
@@ -517,7 +570,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 - TRIBES Script Programming manual, Jacob "Vage" Gohlke (public domain): https://archive.org/details/tribes-script-programming
 - Community Tribes 1 scripts and threads (TribalWar, Planet Starsiege).
-- Real 1.40 scripts supplied during development (a stats collector, a HUD manager and a CTF HUD) for event names, argument lists and GUI calls.
+- Real 1.40 scripts supplied during development (a stats collector, a stat HUD, a HUD manager, a CTF HUD and a scheduler) for event names, argument lists and GUI calls.
 
 ---
 

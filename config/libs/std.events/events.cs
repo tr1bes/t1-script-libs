@@ -12,7 +12,7 @@
 //   onClientDrop                           %cl
 //   onClientChangeTeam                     %cl, %newTeam
 //   onClientScoreAdd                       %cl, %scoreAdd
-//   onFlagUpdate                           (none)   a flag changed state; ask the game
+//   onFlagUpdate                           %cl      a flag changed state (%cl is the client involved)
 //   onFlagTimerUpdate                      (none)   ticks while a flag lies dropped
 //   onFlagGrab                             %flagTeam, %cl
 //   onFlagPickup                           %flagTeam, %cl
@@ -22,6 +22,7 @@
 //   onFlagCap                              %flagTeam, %cl
 //   onFlagAssist                           %cl
 //   onFlagCarrierKill                      %killer
+//   onClientDied                           %victim
 //   onClientKilled                         %killer, %victim, %damageType
 //   onClientTeamKilled                     %killer, %victim, %damageType
 //   onClientSuicided                       %victim, %damageType
@@ -29,13 +30,13 @@
 // %cl, %killer and %victim are client ids. Use Client::getName(%cl) and
 // Client::getTeam(%cl) for names and teams.
 //
-// The first argument of the flag events is a team number. A working stats
-// script (Collector) treats it as the team whose flag it is, but check that on
-// your build before relying on it. If you need to know which team a flag
-// carrier is on, ask the player: Client::getTeam(%cl).
+// The first argument of the flag events is the team whose FLAG it is, not the
+// team of the player. A working stats script (Collector) credits a grab to
+// the opposite team (%flagTeam ^ 1). To find which team a flag carrier is on,
+// ask the player: Client::getTeam(%cl).
 //
-// The event names and argument lists come from a working stats script
-// (Collector). Connect, disconnect and match events are in std.lifecycle.
+// The event names and argument lists come from working stats scripts
+// (Collector and StatHUD). Connect, disconnect and match events are in std.lifecycle.
 
 Mixin::create("GameEvents");
 
@@ -69,6 +70,7 @@ function GameEvents::wire()
     Event::Attach(eventFlagAssist,           "GameEvents::fireFlagAssist");
     Event::Attach(eventFlagCarrierKill,      "GameEvents::fireFlagCarrierKill");
 
+    Event::Attach(eventClientDied,           "GameEvents::fireClientDied");
     Event::Attach(eventClientKilled,         "GameEvents::fireClientKilled");
     Event::Attach(eventClientTeamKilled,     "GameEvents::fireClientTeamKilled");
     Event::Attach(eventClientSuicided,       "GameEvents::fireClientSuicided");
@@ -91,6 +93,7 @@ function GameEvents::fireFlagCap(%a, %b, %c)            { Mixin::broadcast("Game
 function GameEvents::fireFlagAssist(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onFlagAssist", %a, %b, %c); }
 function GameEvents::fireFlagCarrierKill(%a, %b, %c)    { Mixin::broadcast("GameEvents", "onFlagCarrierKill", %a, %b, %c); }
 
+function GameEvents::fireClientDied(%a, %b, %c)         { Mixin::broadcast("GameEvents", "onClientDied", %a, %b, %c); }
 function GameEvents::fireClientKilled(%a, %b, %c)       { Mixin::broadcast("GameEvents", "onClientKilled", %a, %b, %c); }
 function GameEvents::fireClientTeamKilled(%a, %b, %c)   { Mixin::broadcast("GameEvents", "onClientTeamKilled", %a, %b, %c); }
 function GameEvents::fireClientSuicided(%a, %b, %c)     { Mixin::broadcast("GameEvents", "onClientSuicided", %a, %b, %c); }
