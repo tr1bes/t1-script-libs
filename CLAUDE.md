@@ -26,6 +26,8 @@ Goal: make scripting simpler. If something looks like combobulated junk, it is w
 - `bindCommand(keyboard0, make, "key", TO, "command")` is a plain engine function and can take variables, so no `eval`. Every key needs a make bind and a break bind. Use an action map (`EditActionMap`, `PushActionMap`, `PopActionMap`). Enter's key name is not `return` and is still unknown, so the default Select key is `space`.
 - A HUD panel attached to `playGui` must be addressed by the full path `playGui\\PanelName` in `addToSet` (`HudKit::addChild` handles this). Shaded panels call `Hud::New(..., "shaded")` directly.
 - Extending functions (`std.hook`): hook params must match the target's by name; one hook function can sit on only one target.
+- No script clock can time a loop: `getSimTime()` advances in fixed game ticks and ignores how long a script takes (checked with `dev.cs`: 200,000 calls per tick gave the same tick count as an empty loop). A `schedule(..., 0)` that waits for the clock hangs the game, so use a delay of 0.1 or more and a batch cap.
+- `Watch::read` uses `eval` on every check. At 10 checks a second this is free; at 200,000 a second it stutters. Fine for a handful of watches.
 
 ## Build and publish docs
 In `md_build` (outside the repo, if present): `python3 build.py` rewrites `T1-Script-Libraries.md`, `docs/SPEC.md`, `docs/START-HERE.md`. Update README rows, then commit and push to `main`. Nothing has been run in-game by Claude; only the user's in-game reports count as verification.
@@ -40,3 +42,6 @@ In `md_build` (outside the repo, if present): `python3 build.py` rewrites `T1-Sc
 
 ## Deferred ideas
 `std.binds`, `std.bridge` (needs a real server script), standalone `std.pile`, and a license before the repo goes public.
+
+## Test install workflow
+The game caches the config folder listing at startup: a file that is new since then cannot be exec'd until `Bootstrap::evalSearchPath()` runs (it re-fires other scripts' `after Bootstrap::evalSearchPath` hooks, and a full-path exec does not get around it). So the test install `C:\retro_141_tribes - Copy\config` has scratch files `dev.cs` and `dev2.cs`. Rewrite those for new tests (edits to files that already exist are read fresh) and copy any other new file in before the game starts.
