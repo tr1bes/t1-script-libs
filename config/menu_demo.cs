@@ -3,7 +3,7 @@
 //   exec("menu_demo.cs");
 //   MenuDemo::run();
 //
-// A box appears. Up and down move, return picks, escape goes back. You can also
+// A box appears. Up and down move, space picks, escape goes back. You can also
 // drive it by hand, with no keys:
 //
 //   Menu::keyDown();      the highlight moves to "Colours >"

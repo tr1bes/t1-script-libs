@@ -13,7 +13,7 @@
 //
 //   Menu::open($Main);
 //
-// Keys, while a menu is open: up and down move, return picks, escape goes back.
+// Keys, while a menu is open: up and down move, space picks, escape goes back.
 // To open it from a key, no config.cs needed:
 //   Menu::openKey($Main, "m");       the key opens it, and closes it again
 //
@@ -37,10 +37,10 @@
 // (released) line. While a menu is open an action map with the four keys is pushed on
 // top of your others (EditActionMap, PushActionMap, bindCommand), and popped when the
 // last menu closes. The break lines do nothing. The other keys keep working.
-// Binds use the device in $Menu::Device ("keyboard0", the one your config.cs uses). "return" for Select is a guess, so
-// use Menu::setKey("Select", "space") or another if Enter does nothing. The menu needs your HUD manager script, like std.hud.
+// Binds use the device in $Menu::Device ("keyboard0", the one your config.cs uses). Enter ("return") did not work as the Select key, so space is the default;
+// change it with Menu::setKey("Select", "key") before the menu is opened. The menu needs your HUD manager script, like std.hud.
 
-$Menu::Version = "1.0.2";
+$Menu::Version = "1.0.3";
 
 Class::create("Menu");
 
@@ -270,7 +270,7 @@ function Menu::key(%which)
     }
     if (%which == "Up")     { return "up"; }
     if (%which == "Down")   { return "down"; }
-    if (%which == "Select") { return "return"; }
+    if (%which == "Select") { return "space"; }
     return "escape";
 }
 
