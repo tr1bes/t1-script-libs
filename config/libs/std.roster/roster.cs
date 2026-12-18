@@ -6,6 +6,13 @@
 //   Roster::has("Zed")         1
 //   Roster::team("Zed")        1        ("" if that player is not here)
 //   Roster::nameAt(0)          the name at a position, counted from 0
+//
+// By client id (the number the game gives each player):
+//   Roster::name(%cl)          the player's name ("" if that id is not in the roster)
+//   Roster::teamOfClient(%cl)  their team ("" if not here)
+//   Roster::hasClient(%cl)     1 or 0
+//   Roster::clientOf("Zed")    the client id for a name (-1 if not here)
+//   Roster::ids()              a map of client id -> name, if you want to walk it
 //   Roster::teamAt(0)          the team of the player at that position
 //   %names = Roster::onTeam(1);   a new list of the names on team 1
 //   %all   = Roster::all();       a new list of every name
@@ -33,6 +40,45 @@ function Roster::map()
         $Roster::Map = Map::create();
     }
     return $Roster::Map;
+}
+
+// client id -> name, rebuilt by Roster::refresh and kept up to date by the events
+function Roster::ids()
+{
+    if (String::len($Roster::Ids) == 0) {
+        $Roster::Ids = Map::create();
+    }
+    return $Roster::Ids;
+}
+
+function Roster::name(%cl)
+{
+    return Map::get(Roster::ids(), %cl);
+}
+
+function Roster::hasClient(%cl)
+{
+    return Map::has(Roster::ids(), %cl);
+}
+
+function Roster::teamOfClient(%cl)
+{
+    %name = Roster::name(%cl);
+    if (String::len(%name) == 0) {
+        return "";
+    }
+    return Roster::team(%name);
+}
+
+function Roster::clientOf(%name)
+{
+    %n = Map::size(Roster::ids());
+    for (%i = 0; %i < %n; %i++) {
+        if (Map::valueAt(Roster::ids(), %i) == %name) {
+            return Map::keyAt(Roster::ids(), %i);
+        }
+    }
+    return -1;
 }
 
 function Roster::nameOf(%cl)
@@ -104,6 +150,7 @@ function Roster::onTeam(%team)
 function Roster::clear()
 {
     Map::clear(Roster::map());
+    Map::clear(Roster::ids());
 }
 
 // read everyone from the game again
@@ -114,7 +161,7 @@ function Roster::refresh()
         for (%cl = Client::getFirst(); %cl != -1; %cl = Client::getNext(%cl)) {
             %name = Roster::nameOf(%cl);
             if (String::len(%name) > 0) {
-                $Roster::Name[%cl] = %name;
+                Map::set(Roster::ids(), %cl, %name);
                 Map::set(Roster::map(), %name, Roster::teamOf(%cl));
             }
         }
@@ -158,7 +205,7 @@ function RosterTracker::onClientJoin(%this, %cl)
     if (String::len(%name) == 0) {
         return;
     }
-    $Roster::Name[%cl] = %name;
+    Map::set(Roster::ids(), %cl, %name);
     %team = Roster::teamOf(%cl);
     Map::set(Roster::map(), %name, %team);
     Signal::emit("onRosterChanged", %name, "join", %team);
@@ -167,11 +214,11 @@ function RosterTracker::onClientJoin(%this, %cl)
 function RosterTracker::onClientDrop(%this, %cl)
 {
     // the name remembered at join is used first: ids are reused after a player leaves
-    %name = $Roster::Name[%cl];
+    %name = Roster::name(%cl);
     if (String::len(%name) == 0) {
         %name = Roster::nameOf(%cl);
     }
-    $Roster::Name[%cl] = "";
+    Map::remove(Roster::ids(), %cl);
     if (String::len(%name) == 0) {
         return;
     }
@@ -181,14 +228,14 @@ function RosterTracker::onClientDrop(%this, %cl)
 
 function RosterTracker::onClientChangeTeam(%this, %cl, %newTeam)
 {
-    %name = $Roster::Name[%cl];
+    %name = Roster::name(%cl);
     if (String::len(%name) == 0) {
         %name = Roster::nameOf(%cl);
     }
     if (String::len(%name) == 0) {
         return;
     }
-    $Roster::Name[%cl] = %name;
+    Map::set(Roster::ids(), %cl, %name);
     Map::set(Roster::map(), %name, %newTeam);
     Signal::emit("onRosterChanged", %name, "team", %newTeam);
 }

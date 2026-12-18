@@ -46,6 +46,10 @@ function RosterDemo::run()
     echo(Roster::count());               // 3
     echo(Roster::team("zed"));           // 1   (letter case ignored)
     echo(Roster::has("Cat"));            // 0
+    echo(Roster::name(2));               // Zed
+    echo(Roster::teamOfClient(2));       // 1
+    echo(Roster::clientOf("ana"));       // 1
+    echo(Roster::hasClient(9));          // 0
 
     %t1 = Roster::onTeam(1);
     echo(List::size(%t1));               // 2
