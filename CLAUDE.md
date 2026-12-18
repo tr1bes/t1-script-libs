@@ -38,7 +38,8 @@ In `md_build` (outside the repo, if present): `python3 build.py` rewrites `T1-Sc
 - `Match::clock()` direction, units of `getSimTime()`, `<jc>` in toast.
 - Whether the `$Collector::*` stats and the event scripts disagree (flag assists, teamkill damage type).
 - Name clashes with user scripts (probe 12f); hook ordering with several hooks on one target.
-- Untested by the user: menu 1.0.7, once, confirm, trace, mock, help, `StatHUD.acs.cs`, roster id lookups.
+- Confirmed in game by the user: confirm box with frame and clickable rows (std.hud 1.2, std.menu 1.2), HudButton hover and click, std.timer (Timer::run, started at load), std.watch, std.item, std.cmd (!command on channel 0; team channel not checked), std.settings saving to ClientPrefs.cs, AutoKit on Timer::run.
+- Untested by the user: the settings panel look and its key, once, trace, mock, help, `StatHUD.acs.cs`, roster id lookups, team chat channel number for std.cmd.
 
 ## Deferred ideas
 `std.binds`, `std.bridge` (needs a real server script), standalone `std.pile`, and a license before the repo goes public.
