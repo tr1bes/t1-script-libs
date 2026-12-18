@@ -219,6 +219,22 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Hook::has](#hookhas)
   - [Hook::count](#hookcount)
   - [Hook::list](#hooklist)
+- [std.test: checks and tests for your scripts](#stdtest-checks-and-tests-for-your-scripts)
+  - [Assert::equal](#assertequal)
+  - [Assert::exact](#assertexact)
+  - [Assert::notEqual](#assertnotequal)
+  - [Assert::true](#asserttrue)
+  - [Assert::false](#assertfalse)
+  - [Assert::greater](#assertgreater)
+  - [Assert::near](#assertnear)
+  - [Assert::contains](#assertcontains)
+  - [Assert::fail](#assertfail)
+  - [Assert::report](#assertreport)
+  - [Test::add](#testadd)
+  - [Test::run](#testrun)
+  - [Test::setup](#testsetup)
+  - [Test::verbose](#testverbose)
+  - [Test::list](#testlist)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -2093,6 +2109,177 @@ To try everything without a game: `exec("hook_demo.cs"); HookDemo::run();`. The 
 
 ---
 
+### std.test: checks and tests for your scripts
+
+Write down what your code should do, and the library tells you when it stops doing it. A **check** compares a result with what you expected. A **test** is a function full of checks, with a name. Checks print a line only when they fail, so a good run is quiet apart from one summary line.
+
+```
+import("std.test");
+```
+
+Equality ignores upper and lower case, because `==` does on this build. Use `Assert::exact` when case matters. A failing check does not stop the test; T1 cannot catch a script error, so a test that causes one stops the run where it happened.
+
+#### Assert::equal
+
+`Assert::equal(actual, expected, "label")`
+
+Pass when the two values are equal (case ignored). A failure prints what was expected and what you got.
+
+```
+Assert::equal(Maths::add(2, 3), 5, "2 + 3");
+```
+
+#### Assert::exact
+
+`Assert::exact(actual, expected, "label")`
+
+Pass when the two texts are the same, letter case included.
+
+```
+Assert::exact(List::join(%l, ", "), "Apple, banana", "sorted");
+```
+
+#### Assert::notEqual
+
+`Assert::notEqual(actual, other, "label")`
+
+Pass when the values differ.
+
+```
+Assert::notEqual(%a, %b, "different");
+```
+
+#### Assert::true
+
+`Assert::true(value, "label")`
+
+Pass for anything except empty and 0.
+
+```
+Assert::true(Set::has(%s, "Ana"), "Ana is in");
+```
+
+#### Assert::false
+
+`Assert::false(value, "label")`
+
+Pass for empty or 0.
+
+```
+Assert::false(Set::has(%s, "Bob"), "Bob is not in");
+```
+
+#### Assert::greater
+
+`Assert::greater(a, b, "label")`
+
+Pass when a is bigger than b. `Assert::less` is the other way round.
+
+```
+Assert::greater(Text::width("abcdef"), Text::width("abc"), "wider");
+```
+
+#### Assert::near
+
+`Assert::near(a, b, tolerance, "label")`
+
+Pass when two numbers are within a tolerance of each other.
+
+```
+Assert::near(%seconds, 10, 0.5, "about ten seconds");
+```
+
+#### Assert::contains
+
+`Assert::contains(text, part, "label")`
+
+Pass when the text includes the part.
+
+```
+Assert::contains(%msg, "flag", "mentions the flag");
+```
+
+#### Assert::fail
+
+`Assert::fail("label")`
+
+A check that always fails, for a spot that should never be reached.
+
+```
+Assert::fail("should not get here");
+```
+
+#### Assert::report
+
+`Assert::report()`
+
+Print the totals so far. `Assert::reset()` starts the count again. Use these for checks typed at the console.
+
+```
+Assert::report();    // Checks: 5, passed 5, failed 0
+```
+
+#### Test::add
+
+`Test::add("Suite", "name", "Function")`
+
+Register a test. The function takes no arguments and makes checks. Registering the same suite and name again replaces it, so running your script again is safe.
+
+```
+function Maths::testAdd()
+{
+    Assert::equal(Maths::add(2, 3), 5, "2 + 3");
+}
+
+Test::add("Maths", "adding", "Maths::testAdd");
+```
+
+#### Test::run
+
+`Test::run("Suite")`
+
+Run every test, or just one suite, and print a summary. Gives back how many tests failed, so `if (Test::run() == 0) { ... }` works.
+
+```
+Test::run();
+// FAIL  [Maths/adding] 2 + 3: expected [5] got [6]
+// Tests: 1 run, 0 passed, 1 failed  (1 checks, 1 failed)
+```
+
+#### Test::setup
+
+`Test::setup("Suite", "Function")`
+
+Run a function before each test in the suite. `Test::teardown` runs one after each.
+
+```
+Test::setup("Maths", "Maths::reset");
+```
+
+#### Test::verbose
+
+`Test::verbose(1)`
+
+Also print every check that passes. Use 0 to go quiet again.
+
+```
+Test::verbose(1);
+```
+
+#### Test::list
+
+`Test::list()`
+
+Print every registered test. `Test::count()` gives how many, and `Test::clear()` forgets them all.
+
+```
+Test::list();
+```
+
+To see it work, including a failure on purpose: `exec("test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("selftest.cs"); SelfTest::run();`. It ends with `Tests: 7 run, 7 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
+
+---
+
 ### std.timer: delays and cooldowns
 
 Call a method later, repeatedly, or at most once every so often. Timers call a **method on an object**, so you give an object and a method name.
@@ -2698,6 +2885,8 @@ config\
   queue_demo.cs               queues and one-at-a-time hand out
   pile_demo.cs                piles demo
   hook_demo.cs                hooks demo (no server needed)
+  test_demo.cs                how to write tests (one fails on purpose)
+  selftest.cs                 tests the pure-script libraries (no server needed)
   phase_demo.cs               match phases and an event alias (no server needed)
   toast_demo.cs               stacked on-screen messages (needs the HUD manager)
   set_demo.cs                 sets demo
@@ -2760,6 +2949,9 @@ config\
     std.hook\                 run your function before or after another
       library.cs
       hook.cs
+    std.test\                 checks (Assert::) and named tests (Test::)
+      library.cs
+      test.cs
     std.set\                  sets (no duplicates)
       library.cs
       set.cs
@@ -3248,6 +3440,21 @@ Hook::has("MyMod::hook");   Hook::count();   Hook::list();
 
 A thin layer over the game's function extending (`fn.attach(target, before|after)` and `fn.detach()`, confirmed by `probe_engine.cs` with plain names, `::` names and names built from text through `eval`). Your hook function does the work and needs the **same parameters** as its target: a before hook changes the target's arguments by assigning to them, can `halt "value"` to stop the call (after hooks are then skipped), and an after hook reads `%ret` and calls `return_chained`. Functions marked `noextend` cannot be hooked. The library checks that the hook function exists (`isFunction`), warns if the target is not a known function, records each hook as target, function and `before` or `after` in `$Hook::*`, refuses to attach one function to two targets, and re-attaches an identical pair, which keeps re-running a script safe. A hook that does not fit its target makes the game print an error and not attach; the library cannot detect that, so it still appears in `Hook::list` until `Hook::remove`. Requires `std.class`.
 
+### `std.test`: reference
+
+```
+import("std.test");
+Assert::equal(%actual, %expected, "label");   Assert::exact(...);   Assert::notEqual(...);
+Assert::true(%v, "label");   Assert::false(%v, "label");
+Assert::greater(%a, %b, "label");   Assert::less(...);   Assert::near(%a, %b, %tol, "label");
+Assert::contains(%text, %part, "label");   Assert::fail("label");
+Assert::report();   Assert::reset();
+Test::add("Suite", "name", "Fn");   Test::run("Suite");   Test::setup("Suite", "Fn");   Test::teardown("Suite", "Fn");
+Test::verbose(1);   Test::list();   Test::count();   Test::clear();
+```
+
+Every check goes through `Assert::record`, which counts passes and failures in `$Test::Pass` and `$Test::Fail` and prints `FAIL  [Suite/test] label: expected [x] got [y]` only on failure (or `ok` lines with `Test::verbose(1)`). Values are compared with `==`, which ignores letter case on this build; `Assert::exact` compares characters with `ord`. `Assert::true` means "not empty and not the text 0", so a failed comparison, which gives 0, counts as false. Tests are kept in `$Test::Suite`, `$Test::Name` and `$Test::Fn` by position. `Test::run` clears the counts, runs the setup function, the test and the teardown function for each match in registration order, and gives back the number of failed tests. T1 has no way to catch a script error, so a test that causes one stops the run. It does not wrap the engine's own `assert("expr", "expected")`, whose reporting is not known; these checks take values, not strings to evaluate. `selftest.cs` registers a test for each pure-script library. Requires `std.class`.
+
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 
 ```
@@ -3498,6 +3705,8 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 18. Hooks: `exec("hook_demo.cs"); HookDemo::run();`. A target that doubles a number prints 6, then 20 with a before hook that sets the argument to 10, then 21 with an after hook that adds one, then 7 after the before hook is removed, then `blocked` with a halting hook, then 6 again once every hook is removed. The last lines show the refusal of one function on two targets.
 
+19. Tests: `exec("test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting and hooks, and ends with `Tests: 7 run, 7 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
+
 ---
 
 ## 12. Known limitations and history
@@ -3516,7 +3725,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 - `std.players`, `std.log`, `std.test`, `std.math`, `std.time`, `std.queue`, `std.chat`, `std.sound`, `std.state`, `std.command`, `std.menu` (see the module ideas).
 - `std.scoreboard` could use `Text::fit` for long player names.
 - `std.roster`, `std.carrier`, `std.leaders`, `std.assert`, `std.streaks`, `std.rivals`, `std.flagtime`, `std.history`, `std.log`, `std.time`, `std.math`, `std.state`, `std.bar`, `std.menu`, `std.prefs`, `std.binds`, `std.command`, `std.serverlist`.
-- `std.test`, `std.notify` and `std.alias` (see the module ideas), `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
+- `std.notify` and `std.alias` (see the module ideas), `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
 - Saved settings helper built on `$pref::` values.
 - Key binding helper.
 - Replace the `eval` in `Fn::call` with the `*$var()` indirect call (needs a test that it accepts arguments and returns values).

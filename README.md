@@ -39,6 +39,7 @@ Obj::new("Greeter");
 | `std.class` | classes, instances, inheritance, mixins |
 | `std.events` | the game's own events (flags, kills, joins) as class methods |
 | `std.list` | lists, with sorting, joining and splitting |
+| `std.test` | checks (`Assert::equal`, ...) and named tests you can run, with a self-test for the libraries |
 | `std.hook` | run your function before or after another one, change its arguments or result, or stop it |
 | `std.queue` | a line of items, first in first out, with a one-at-a-time hand out |
 | `std.pile` | a pile of items, last in first out (named Pile to avoid clashing with other Stack:: scripts) |

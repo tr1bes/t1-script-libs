@@ -213,6 +213,22 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Hook::has](#hookhas)
   - [Hook::count](#hookcount)
   - [Hook::list](#hooklist)
+- [std.test: checks and tests for your scripts](#stdtest-checks-and-tests-for-your-scripts)
+  - [Assert::equal](#assertequal)
+  - [Assert::exact](#assertexact)
+  - [Assert::notEqual](#assertnotequal)
+  - [Assert::true](#asserttrue)
+  - [Assert::false](#assertfalse)
+  - [Assert::greater](#assertgreater)
+  - [Assert::near](#assertnear)
+  - [Assert::contains](#assertcontains)
+  - [Assert::fail](#assertfail)
+  - [Assert::report](#assertreport)
+  - [Test::add](#testadd)
+  - [Test::run](#testrun)
+  - [Test::setup](#testsetup)
+  - [Test::verbose](#testverbose)
+  - [Test::list](#testlist)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -2084,6 +2100,177 @@ Hook::before("Demo::double", "MyMod::block");
 ```
 
 To try everything without a game: `exec("hook_demo.cs"); HookDemo::run();`. The expected lines are in its comments.
+
+---
+
+## std.test: checks and tests for your scripts
+
+Write down what your code should do, and the library tells you when it stops doing it. A **check** compares a result with what you expected. A **test** is a function full of checks, with a name. Checks print a line only when they fail, so a good run is quiet apart from one summary line.
+
+```
+import("std.test");
+```
+
+Equality ignores upper and lower case, because `==` does on this build. Use `Assert::exact` when case matters. A failing check does not stop the test; T1 cannot catch a script error, so a test that causes one stops the run where it happened.
+
+### Assert::equal
+
+`Assert::equal(actual, expected, "label")`
+
+Pass when the two values are equal (case ignored). A failure prints what was expected and what you got.
+
+```
+Assert::equal(Maths::add(2, 3), 5, "2 + 3");
+```
+
+### Assert::exact
+
+`Assert::exact(actual, expected, "label")`
+
+Pass when the two texts are the same, letter case included.
+
+```
+Assert::exact(List::join(%l, ", "), "Apple, banana", "sorted");
+```
+
+### Assert::notEqual
+
+`Assert::notEqual(actual, other, "label")`
+
+Pass when the values differ.
+
+```
+Assert::notEqual(%a, %b, "different");
+```
+
+### Assert::true
+
+`Assert::true(value, "label")`
+
+Pass for anything except empty and 0.
+
+```
+Assert::true(Set::has(%s, "Ana"), "Ana is in");
+```
+
+### Assert::false
+
+`Assert::false(value, "label")`
+
+Pass for empty or 0.
+
+```
+Assert::false(Set::has(%s, "Bob"), "Bob is not in");
+```
+
+### Assert::greater
+
+`Assert::greater(a, b, "label")`
+
+Pass when a is bigger than b. `Assert::less` is the other way round.
+
+```
+Assert::greater(Text::width("abcdef"), Text::width("abc"), "wider");
+```
+
+### Assert::near
+
+`Assert::near(a, b, tolerance, "label")`
+
+Pass when two numbers are within a tolerance of each other.
+
+```
+Assert::near(%seconds, 10, 0.5, "about ten seconds");
+```
+
+### Assert::contains
+
+`Assert::contains(text, part, "label")`
+
+Pass when the text includes the part.
+
+```
+Assert::contains(%msg, "flag", "mentions the flag");
+```
+
+### Assert::fail
+
+`Assert::fail("label")`
+
+A check that always fails, for a spot that should never be reached.
+
+```
+Assert::fail("should not get here");
+```
+
+### Assert::report
+
+`Assert::report()`
+
+Print the totals so far. `Assert::reset()` starts the count again. Use these for checks typed at the console.
+
+```
+Assert::report();    // Checks: 5, passed 5, failed 0
+```
+
+### Test::add
+
+`Test::add("Suite", "name", "Function")`
+
+Register a test. The function takes no arguments and makes checks. Registering the same suite and name again replaces it, so running your script again is safe.
+
+```
+function Maths::testAdd()
+{
+    Assert::equal(Maths::add(2, 3), 5, "2 + 3");
+}
+
+Test::add("Maths", "adding", "Maths::testAdd");
+```
+
+### Test::run
+
+`Test::run("Suite")`
+
+Run every test, or just one suite, and print a summary. Gives back how many tests failed, so `if (Test::run() == 0) { ... }` works.
+
+```
+Test::run();
+// FAIL  [Maths/adding] 2 + 3: expected [5] got [6]
+// Tests: 1 run, 0 passed, 1 failed  (1 checks, 1 failed)
+```
+
+### Test::setup
+
+`Test::setup("Suite", "Function")`
+
+Run a function before each test in the suite. `Test::teardown` runs one after each.
+
+```
+Test::setup("Maths", "Maths::reset");
+```
+
+### Test::verbose
+
+`Test::verbose(1)`
+
+Also print every check that passes. Use 0 to go quiet again.
+
+```
+Test::verbose(1);
+```
+
+### Test::list
+
+`Test::list()`
+
+Print every registered test. `Test::count()` gives how many, and `Test::clear()` forgets them all.
+
+```
+Test::list();
+```
+
+To see it work, including a failure on purpose: `exec("test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("selftest.cs"); SelfTest::run();`. It ends with `Tests: 7 run, 7 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
 
 ---
 
