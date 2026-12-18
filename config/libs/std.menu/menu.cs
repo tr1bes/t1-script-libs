@@ -40,6 +40,8 @@
 // Binds use the device in $Menu::Device ("keyboard0", the one your config.cs uses). "return" for Select is a guess, so
 // use Menu::setKey("Select", "space") or another if Enter does nothing. The menu needs your HUD manager script, like std.hud.
 
+$Menu::Version = "1.0.2";
+
 Class::create("Menu");
 
 // Obj::named("MyMenu", "Menu", x, y, width, rows)
