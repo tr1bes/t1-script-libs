@@ -14,6 +14,7 @@
 //   onConnect                              (none)   data finished loading
 //   onMatchStart                           (none)   the match started
 //   onMissionChange                        %nextMission   the mission is changing or ending
+//   onMissionEnd                           the same event under a clearer name (an alias)
 //   onServerInfo                           %version, %hostname, %mod, %info, %favKey
 //   onMapLoaded                            %missionName, %missionType
 //   onPlayGui                              (none)   the play screen was loaded
@@ -81,6 +82,9 @@ Mixin::create("GameEvents");
 // Event names this mixin provides, so Obj::Event(%this, "onClientKilled") works too.
 EventHub::provide("GameEvents", "GameEvents::wire",
     "onConnectionAccepted onConnect onMatchStart onMissionChange onServerInfo onMapLoaded onPlayGui onConnectionRejected onConnectionLost onConnectionTimeout onDisconnect onExit onClientJoin onClientDrop onClientChangeTeam onClientScoreAdd onFlagUpdate onFlagTimerUpdate onFlagGrab onFlagPickup onFlagDrop onFlagReturn onFlagStandoffReturn onFlagCap onFlagAssist onFlagCarrierKill onClientDied onClientKilled onClientTeamKilled onClientSuicided onTeamAdd onFlagBonus");
+
+// Another name for the same event (see EventHub::alias in std.class).
+EventHub::alias("onMissionEnd", "onMissionChange");
 
 // Tell every instance that uses the mixin, and every Obj::Event handler.
 function GameEvents::fire(%event, %a0, %a1, %a2, %a3, %a4)

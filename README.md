@@ -40,6 +40,8 @@ Obj::new("Greeter");
 | `std.events` | the game's own events (flags, kills, joins) as class methods |
 | `std.list` | lists, with sorting, joining and splitting |
 | `std.queue` | a line of items, first in first out, with a one-at-a-time hand out |
+| `std.stack` | a pile of items, last in first out |
+| `std.phase` | offline, loading, warmup, playing or ended, with a signal when it changes |
 | `std.toast` | short messages that stack on screen and fade (needs the HUD manager) |
 | `std.set` | sets: values with no duplicates, union and intersect |
 | `std.textfit` | measure text in pixels, cut it or wrap it to fit |

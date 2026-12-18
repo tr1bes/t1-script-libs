@@ -70,6 +70,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Obj::find](#objfind)
   - [Obj::Event](#objevent)
   - [Obj::EventOff](#objeventoff)
+  - [EventHub::alias](#eventhubalias)
   - [Class::use](#classuse)
   - [Class::isA](#classisa)
   - [Fn::call](#fncall)
@@ -188,6 +189,19 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Toast::show](#toastshow)
   - [Toast::clear](#toastclear)
   - [Toast::count](#toastcount)
+- [std.stack: a pile of items](#stdstack-a-pile-of-items)
+  - [Stack::create](#stackcreate)
+  - [Stack::push](#stackpush)
+  - [Stack::pop](#stackpop)
+  - [Stack::peek](#stackpeek)
+  - [Stack::size](#stacksize)
+  - [Stack::isEmpty](#stackisempty)
+  - [Stack::clear](#stackclear)
+  - [Stack::destroy](#stackdestroy)
+- [std.phase: what stage the match is in](#stdphase-what-stage-the-match-is-in)
+  - [Phase::now](#phasenow)
+  - [Phase::is](#phaseis)
+  - [Phase::set](#phaseset)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -399,6 +413,17 @@ Stop calling a function for an event. Use `""` for the default method, or `"*"` 
 Obj::EventOff(%this, "onMatchStart", "*");
 ```
 
+### EventHub::alias
+
+`EventHub::alias("alias", "event")`
+
+Give an event a second name. `std.events` already makes `onMissionEnd` an alias of `onMissionChange`. With no function named, the handler is `YourClass::alias` on the object's own class; name a function if the method lives on a parent class. Define aliases before anything asks for them.
+
+```
+EventHub::alias("onRoundOver", "onMissionChange");
+Obj::Event(%this, "onRoundOver");    // calls MyClass::onRoundOver
+```
+
 ### Class::use
 
 `Class::use("Class", "Mixin")`
@@ -516,7 +541,7 @@ Every event is a name such as `onConnect`. Your function gets the object first, 
 | `onConnectionAccepted` | none | the server accepted you; data still loading |
 | `onConnect` | none | data finished loading |
 | `onMatchStart` | none | the match starts |
-| `onMissionChange` | `%nextMission` | the mission changes or ends |
+| `onMissionChange` | `%nextMission` | the mission changes or ends (also called `onMissionEnd`) |
 | `onServerInfo` | `%version, %hostname, %mod, %info, %favKey` | server info arrives |
 | `onMapLoaded` | `%missionName, %missionType` | mission info arrives |
 | `onPlayGui` | none | the play screen loads |
@@ -1738,6 +1763,167 @@ echo(Toast::count());
 ```
 
 To try it: `exec("toast_demo.cs"); ToastDemo::run();` (needs the HUD manager). Six messages go in and only four lines show; the other two appear as the first ones time out.
+
+---
+
+## std.stack: a pile of items
+
+A stack is a pile: the last item in is the first item out. The usual use is "go back": push where you are before moving on, and pop to return.
+
+```
+import("std.stack");
+```
+
+An empty item looks the same as an empty stack when you pop, so use `Stack::isEmpty` or `Stack::size` to tell them apart.
+
+### Stack::create
+
+`Stack::create()`
+
+Make an empty stack. Returns its number.
+
+```
+%s = Stack::create();
+```
+
+### Stack::push
+
+`Stack::push(%stack, item)`
+
+Put an item on top. Returns how many are in the stack.
+
+```
+Stack::push(%s, "main menu");
+```
+
+### Stack::pop
+
+`Stack::pop(%stack)`
+
+Take the top item off. Gives nothing if the stack is empty.
+
+```
+echo(Stack::pop(%s));
+```
+
+### Stack::peek
+
+`Stack::peek(%stack)`
+
+Look at the top item and leave it there.
+
+```
+echo(Stack::peek(%s));
+```
+
+### Stack::size
+
+`Stack::size(%stack)`
+
+How many items.
+
+```
+echo(Stack::size(%s));
+```
+
+### Stack::isEmpty
+
+`Stack::isEmpty(%stack)`
+
+1 if there is nothing in it.
+
+```
+if (Stack::isEmpty(%s)) { echo("empty"); }
+```
+
+### Stack::clear
+
+`Stack::clear(%stack)`
+
+Remove every item.
+
+```
+Stack::clear(%s);
+```
+
+### Stack::destroy
+
+`Stack::destroy(%stack)`
+
+Throw the stack away.
+
+```
+Stack::destroy(%s);
+```
+
+To try it: `exec("stack_demo.cs"); StackDemo::run();`.
+
+---
+
+## std.phase: what stage the match is in
+
+Names the stage you are in, so a HUD can show itself while `playing` and hide otherwise, instead of every mod guessing from raw events.
+
+```
+import("std.phase");
+```
+
+| Phase | Meaning | Comes from |
+|---|---|---|
+| `unknown` | nothing seen yet (you loaded this while already in a game) | |
+| `offline` | not on a server | `onDisconnect`, `onExit` |
+| `loading` | connected, loading | `onConnect`, `onConnectionAccepted` |
+| `warmup` | mission loaded, match not started | `onMapLoaded` |
+| `playing` | the match is on | `onMatchStart` |
+| `ended` | the mission is ending | `onMissionChange` (`onMissionEnd`) |
+
+Every change is announced with the signal `onPhase`, which passes the new phase and the old one. If you join a match already running and the game never sends a match start, the phase stays `warmup` until the next mission.
+
+### Phase::now
+
+`Phase::now()`
+
+The current phase.
+
+```
+echo(Phase::now());    // playing
+```
+
+### Phase::is
+
+`Phase::is("phase")`
+
+1 if you are in that phase.
+
+```
+if (Phase::is("playing")) { HudBox::show($Box); }
+```
+
+### Phase::set
+
+`Phase::set("phase")`
+
+Change the phase yourself, for example to correct it. Listeners are told, unless it is already that phase.
+
+```
+Phase::set("playing");
+```
+
+Listen for changes with `Obj::Event`:
+
+```
+function MyHud::init(%this)
+{
+    Obj::Event(%this, "onPhase");
+}
+
+function MyHud::onPhase(%this, %phase, %old)
+{
+    echo(%old @ " -> " @ %phase);
+}
+```
+
+To try it without a server: `exec("phase_demo.cs"); PhaseDemo::run();`.
 
 ---
 

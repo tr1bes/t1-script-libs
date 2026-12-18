@@ -426,6 +426,13 @@ function Obj::newKey()
 //   instances inside one (same rule as Mixin::broadcast).
 // - Handlers receive %this first, then up to five event arguments.
 
+// Another name for an event:
+//   EventHub::alias("onMissionEnd", "onMissionChange");
+//   Obj::Event(%this, "onMissionEnd");        // same event as onMissionChange
+// With no function named, the handler is  YourClass::onMissionEnd  (the alias, on
+// the object's own class). Name a function if the method lives on a parent class.
+// Define aliases before anything asks for them.
+
 // Used by std.events to say which event names they provide:
 //   EventHub::provide("GameEvents", "GameEvents::wire", "onConnect onDisconnect ...");
 function EventHub::provide(%mixin, %wireFn, %events)
@@ -438,11 +445,23 @@ function EventHub::provide(%mixin, %wireFn, %events)
     }
 }
 
+function EventHub::alias(%alias, %event)
+{
+    $EventHub::Alias[%alias] = %event;
+}
+
 function Obj::Event(%this, %event, %fn)
 {
     if (Str::isEmpty(Obj::className(%this))) {
         echo("Obj::Event: " @ %this @ " is not a live object");
         return 0;
+    }
+    %real = $EventHub::Alias[%event];
+    if (!Str::isEmpty(%real)) {
+        if (Str::isEmpty(%fn)) {
+            %fn = Obj::className(%this) @ "::" @ %event;
+        }
+        %event = %real;
     }
     %wire = $EventHub::Wire[%event];
     if (Str::isEmpty(%wire)) {
@@ -475,6 +494,13 @@ function Obj::Event(%this, %event, %fn)
 
 function Obj::EventOff(%this, %event, %fn)
 {
+    %real = $EventHub::Alias[%event];
+    if (!Str::isEmpty(%real)) {
+        if (Str::isEmpty(%fn)) {
+            %fn = Obj::className(%this) @ "::" @ %event;
+        }
+        %event = %real;
+    }
     %key = %this @ "_" @ %event;
     %n = $EventHub::N[%key];
     if (Str::isEmpty(%n)) {
