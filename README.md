@@ -38,8 +38,13 @@ Obj::new("Greeter");
 |---|---|
 | `std.class` | classes, instances, inheritance, mixins |
 | `std.events` | the game's own events (flags, kills, joins) as class methods |
-| `std.list` | lists |
+| `std.list` | lists, with sorting, joining and splitting |
+| `std.set` | sets: values with no duplicates, union and intersect |
+| `std.textfit` | measure text in pixels, cut it or wrap it to fit |
 | `std.stats` | kills, deaths and flag counts per player, kept for you |
+| `std.match` | the server, map, mission type and game clock |
+| `std.session` | stat totals across matches, per map too |
+| `std.goals` | be told when a stat reaches a number |
 | `std.signal` | your own events, hooked with `Obj::Event` |
 | `std.watch` | call a function when a variable changes |
 | `std.scoreboard` | a ranked player panel that keeps itself up to date (needs the HUD manager) |

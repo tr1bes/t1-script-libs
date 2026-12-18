@@ -2,7 +2,7 @@
 
 Classes, mixins and importable libraries for Starsiege: Tribes (Tribes 1, version 1.40) script, written entirely in plain T1 script. No plugin, no executable changes.
 
-This document is the full specification. If you are new, read **Start here** first and skip the rest until you need it.
+This document is the full specification and the complete source. If you are new, read **Start here** first and skip the rest until you need it.
 
 ## Start here
 
@@ -101,6 +101,14 @@ A note on the examples: `%name` variables only last for one function or one type
   - [List::each](#listeach)
   - [List::clear](#listclear)
   - [List::destroy](#listdestroy)
+  - [List::sort](#listsort)
+  - [List::sortNum](#listsortnum)
+  - [List::reverse](#listreverse)
+  - [List::join](#listjoin)
+  - [List::split](#listsplit)
+  - [List::sum](#listsum)
+  - [List::max](#listmax)
+  - [List::min](#listmin)
 - [std.map: names and numbers](#stdmap-names-and-numbers)
   - [Map::create](#mapcreate)
   - [Map::set](#mapset)
@@ -125,7 +133,52 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Stats::valueAt](#statsvalueat)
   - [Stats::add](#statsadd)
   - [Stats::reset](#statsreset)
+  - [Stats::stats](#statsstats)
   - [Stats::dump](#statsdump)
+- [std.set: things with no duplicates](#stdset-things-with-no-duplicates)
+  - [Set::create](#setcreate)
+  - [Set::add](#setadd)
+  - [Set::has](#sethas)
+  - [Set::remove](#setremove)
+  - [Set::size](#setsize)
+  - [Set::nameAt](#setnameat)
+  - [Set::each](#seteach)
+  - [Set::union](#setunion)
+  - [Set::intersect](#setintersect)
+  - [Set::minus](#setminus)
+  - [Set::copy](#setcopy)
+  - [Set::clear](#setclear)
+  - [Set::destroy](#setdestroy)
+- [std.textfit: make text fit](#stdtextfit-make-text-fit)
+  - [Text::width](#textwidth)
+  - [Text::fit](#textfit)
+  - [Text::wrap](#textwrap)
+  - [Text::setFont](#textsetfont)
+- [std.match: where you are](#stdmatch-where-you-are)
+  - [Match::map](#matchmap)
+  - [Match::type](#matchtype)
+  - [Match::server](#matchserver)
+  - [Match::mod](#matchmod)
+  - [Match::version](#matchversion)
+  - [Match::info](#matchinfo)
+  - [Match::clock](#matchclock)
+- [std.session: totals across matches](#stdsession-totals-across-matches)
+  - [Session::get](#sessionget)
+  - [Session::getOn](#sessiongeton)
+  - [Session::matches](#sessionmatches)
+  - [Session::players](#sessionplayers)
+  - [Session::sort](#sessionsort)
+  - [Session::nameAt](#sessionnameat)
+  - [Session::valueAt](#sessionvalueat)
+  - [Session::reset](#sessionreset)
+  - [Session::dump](#sessiondump)
+- [std.goals: be told when a stat reaches a number](#stdgoals-be-told-when-a-stat-reaches-a-number)
+  - [Goal::add](#goaladd)
+  - [Goal::me](#goalme)
+  - [Goal::remove](#goalremove)
+  - [Goal::clear](#goalclear)
+  - [Goal::count](#goalcount)
+  - [Goal::list](#goallist)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -473,6 +526,7 @@ Every event is a name such as `onConnect`. Your function gets the object first, 
 | `onClientChangeTeam` | `%cl, %newTeam` | a player changes team |
 | `onClientScoreAdd` | `%cl, %scoreAdd` | a player's score goes up |
 | `onTeamAdd` | `%team, %name` | a team appears |
+| `onUpdateTime` | `%min, %sec` | every second. Only hooked when something asks for it, so it costs nothing otherwise |
 
 ##### Kills and deaths
 
@@ -677,6 +731,91 @@ Throw the list away completely.
 ```
 List::destroy(%l);
 ```
+
+#### List::sort
+
+`List::sort(%list)`
+
+Put the items in text order, ignoring upper and lower case. Equal items keep their order.
+
+```
+List::sort(%l);
+echo(List::join(%l, ", "));    // Apple, apple pie, banana
+```
+
+#### List::sortNum
+
+`List::sortNum(%list, ascending)`
+
+Put number items in order, highest first. Pass 1 to put the lowest first.
+
+```
+List::sortNum(%n);        // 100 10 9 2
+List::sortNum(%n, 1);     // 2 9 10 100
+```
+
+#### List::reverse
+
+`List::reverse(%list)`
+
+Turn the list around.
+
+```
+List::reverse(%l);
+```
+
+#### List::join
+
+`List::join(%list, separator)`
+
+All the items as one text. The separator is optional and defaults to a space.
+
+```
+echo(List::join(%l, ", "));    // Ana, Zed, Bob
+```
+
+#### List::split
+
+`List::split(text, separator)`
+
+Cut a text into pieces and give back a new list of them. The separator is optional and defaults to a space.
+
+```
+%parts = List::split("red,green,blue", ",");
+echo(List::size(%parts));    // 3
+```
+
+#### List::sum
+
+`List::sum(%list)`
+
+Add up the items, which must be numbers.
+
+```
+echo(List::sum(%n));    // 121
+```
+
+#### List::max
+
+`List::max(%list)`
+
+The biggest number, or empty for an empty list.
+
+```
+echo(List::max(%n));    // 100
+```
+
+#### List::min
+
+`List::min(%list)`
+
+The smallest number, or empty for an empty list.
+
+```
+echo(List::min(%n));    // 2
+```
+
+To try them: `exec("list_demo.cs"); ListDemo::run();`. Sorting uses `ord` and `String::tolower`, which `probe.cs` checks.
 
 ---
 
@@ -935,6 +1074,16 @@ Forget every number and every player.
 Stats::reset();
 ```
 
+#### Stats::stats
+
+`Stats::stats()`
+
+The names of all the stats, as one text with spaces.
+
+```
+echo(Stats::stats());    // kills deaths teamkills ...
+```
+
 #### Stats::dump
 
 `Stats::dump()`
@@ -945,7 +1094,470 @@ Print the whole table to the console.
 Stats::dump();
 ```
 
-Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
+Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat), `onStatsResetting` (just before everything is cleared, with the numbers still there) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
+
+---
+
+### std.set: things with no duplicates
+
+A set is a bag of values where each value is in there once, for example the names of everyone you have seen. Values can be any text, ignore upper and lower case, and keep the order they were added in.
+
+```
+import("std.set");
+```
+
+#### Set::create
+
+`Set::create()`
+
+Make an empty set. Returns its number.
+
+```
+%seen = Set::create();
+```
+
+#### Set::add
+
+`Set::add(%set, value)`
+
+Add a value. Gives 1 if it was new and 0 if it was already there, which makes it easy to spot first times.
+
+```
+if (Set::add(%seen, "Ana")) {
+    echo("first time seeing Ana");
+}
+```
+
+#### Set::has
+
+`Set::has(%set, value)`
+
+1 if the value is in the set.
+
+```
+if (Set::has(%seen, "ana")) { echo("yes"); }
+```
+
+#### Set::remove
+
+`Set::remove(%set, value)`
+
+Take a value out. Gives 1, or 0 if it was not there.
+
+```
+Set::remove(%seen, "Ana");
+```
+
+#### Set::size
+
+`Set::size(%set)`
+
+How many values.
+
+```
+echo(Set::size(%seen));
+```
+
+#### Set::nameAt
+
+`Set::nameAt(%set, position)`
+
+The value at a position, counted from 0, in the order added.
+
+```
+echo(Set::nameAt(%seen, 0));
+```
+
+#### Set::each
+
+`Set::each(%set, "Function", extra)`
+
+Call `Function(value, position, extra)` for every value. Do not add or remove values inside it.
+
+```
+Set::each(%seen, "Demo::show");
+```
+
+#### Set::union
+
+`Set::union(%a, %b)`
+
+A new set of everything in either one.
+
+```
+%all = Set::union(%a, %b);
+```
+
+#### Set::intersect
+
+`Set::intersect(%a, %b)`
+
+A new set of what is in both.
+
+```
+%both = Set::intersect(%a, %b);
+```
+
+#### Set::minus
+
+`Set::minus(%a, %b)`
+
+A new set of what is in the first but not the second.
+
+```
+%only = Set::minus(%a, %b);
+```
+
+#### Set::copy
+
+`Set::copy(%set)`
+
+A new set with the same values.
+
+```
+%c = Set::copy(%a);
+```
+
+#### Set::clear
+
+`Set::clear(%set)`
+
+Remove every value.
+
+```
+Set::clear(%seen);
+```
+
+#### Set::destroy
+
+`Set::destroy(%set)`
+
+Throw the set away completely.
+
+```
+Set::destroy(%seen);
+```
+
+To try it: `exec("set_demo.cs"); SetDemo::run();`.
+
+---
+
+### std.textfit: make text fit
+
+Measure text in pixels and make it fit a width. It uses the same font call as StatHUD (`sf_orange214_10.pft`) unless you change it.
+
+```
+import("std.textfit");
+```
+
+Fit or wrap the plain text **before** you add colour tags or `HudText::escape`, because tags have no width of their own and would be counted.
+
+#### Text::width
+
+`Text::width("text")`
+
+How wide the text is in pixels.
+
+```
+echo(Text::width("Ana"));
+```
+
+#### Text::fit
+
+`Text::fit("text", pixels, "ending")`
+
+Cut the text so it, plus the ending, is no wider than that. Text that already fits comes back unchanged. The ending is optional and defaults to `...`.
+
+```
+echo(Text::fit("[TR] A very long player name", 90));    // [TR] A very lo...
+```
+
+#### Text::wrap
+
+`Text::wrap("text", pixels)`
+
+Add line breaks (`\n`) between words so no line is wider than that. A word is never split, so a single long word gets a line to itself.
+
+```
+$HudText = Text::wrap(%message, 140);
+```
+
+#### Text::setFont
+
+`Text::setFont("font.pft")`
+
+Choose which font to measure with. The measurement must match the font your HUD really uses.
+
+```
+Text::setFont("sf_orange214_10.pft");
+```
+
+To try it: `exec("textfit_demo.cs"); TextFitDemo::run();`.
+
+---
+
+### std.match: where you are
+
+Remembers the server and map you are on. The values are empty until the server sends them, the map and type are cleared when the mission changes, and everything is cleared when you leave the server.
+
+```
+import("std.match");
+```
+
+#### Match::map
+
+`Match::map()`
+
+The mission name.
+
+```
+echo(Match::map());
+```
+
+#### Match::type
+
+`Match::type()`
+
+The mission type, for example CTF.
+
+```
+echo(Match::type());
+```
+
+#### Match::server
+
+`Match::server()`
+
+The server's host name.
+
+```
+echo(Match::server());
+```
+
+#### Match::mod
+
+`Match::mod()`
+
+The server's mod.
+
+```
+echo(Match::mod());
+```
+
+#### Match::version
+
+`Match::version()`
+
+The server's version.
+
+```
+echo(Match::version());
+```
+
+#### Match::info
+
+`Match::info()`
+
+The server's info text.
+
+```
+echo(Match::info());
+```
+
+#### Match::clock
+
+`Match::clock()`
+
+The game clock as `mm:ss`, or empty until the first second has ticked. The once-a-second time event is hooked the first time you call this, and not before. The game's clock may count up or down; it is shown as the game reports it.
+
+```
+echo(Match::clock());    // 4:07
+```
+
+To try it without a server: `exec("match_demo.cs"); MatchDemo::run();`.
+
+---
+
+### std.session: totals across matches
+
+`std.stats` starts again every match. This keeps running totals, so you can ask about everything since the game was opened. Each total includes the match in progress.
+
+```
+import("std.session");
+```
+
+Just before `std.stats` clears itself it announces `onStatsResetting`, and the session adds those numbers to its totals first. So a `Stats::reset()` that you call by hand counts too. A finished match is one that had at least one player, and it is filed under the last map the server reported (or `unknown`). Totals last until the game closes.
+
+#### Session::get
+
+`Session::get("name", "stat")`
+
+The total for a player and a stat over every match so far.
+
+```
+echo(Session::get("Ana", "kills"));    // 41
+```
+
+#### Session::getOn
+
+`Session::getOn("map", "name", "stat")`
+
+The same, but only on one map.
+
+```
+echo(Session::getOn("Raindance", "Ana", "kills"));
+```
+
+#### Session::matches
+
+`Session::matches()`
+
+How many finished matches are counted.
+
+```
+echo(Session::matches());
+```
+
+#### Session::players
+
+`Session::players()`
+
+How many players have been seen.
+
+```
+echo(Session::players());
+```
+
+#### Session::sort
+
+`Session::sort("stat")`
+
+Put the players in order of one stat, highest first. Then read them by position.
+
+```
+Session::sort("kills");
+```
+
+#### Session::nameAt
+
+`Session::nameAt(position)`
+
+The player at a position in the sorted order.
+
+```
+echo(Session::nameAt(0));
+```
+
+#### Session::valueAt
+
+`Session::valueAt("stat", position)`
+
+The total for the player at that position.
+
+```
+echo(Session::valueAt("kills", 0));
+```
+
+#### Session::reset
+
+`Session::reset()`
+
+Forget every total and start the session again.
+
+```
+Session::reset();
+```
+
+#### Session::dump
+
+`Session::dump()`
+
+Print the totals to the console.
+
+```
+Session::dump();
+```
+
+To try it without a server: `exec("session_demo.cs"); SessionDemo::run();`.
+
+---
+
+### std.goals: be told when a stat reaches a number
+
+Give it a stat and a target, and it calls your function when a player reaches it. Each goal fires once per player per match, and starts fresh when `std.stats` resets.
+
+```
+import("std.goals");
+```
+
+Your function gets `(goalName, playerName, value)`. Do not add or remove goals from inside it.
+
+#### Goal::add
+
+`Goal::add("name", "stat", target, "Function")`
+
+Fire the function when anyone reaches the target. The goal name is one word. Adding a goal with the same name replaces it, so it is safe to run your script again.
+
+```
+function MyMod::onGoal(%goal, %name, %value)
+{
+    echo(%name @ " reached " @ %value);
+}
+
+Goal::add("fragger", "kills", 10, "MyMod::onGoal");
+```
+
+#### Goal::me
+
+`Goal::me("name", "stat", target, "Function")`
+
+The same, but only for your own name.
+
+```
+Goal::me("capper", "caps", 2, "MyMod::onGoal");
+```
+
+#### Goal::remove
+
+`Goal::remove("name")`
+
+Remove a goal. Gives 1, or 0 if there was none.
+
+```
+Goal::remove("fragger");
+```
+
+#### Goal::clear
+
+`Goal::clear()`
+
+Remove every goal.
+
+```
+Goal::clear();
+```
+
+#### Goal::count
+
+`Goal::count()`
+
+How many goals there are.
+
+```
+echo(Goal::count());
+```
+
+#### Goal::list
+
+`Goal::list()`
+
+Print every goal.
+
+```
+Goal::list();
+```
+
+To try it without a server: `exec("goals_demo.cs"); GoalsDemo::run();`.
 
 ---
 
@@ -1550,6 +2162,12 @@ config\
   signal_demo.cs              your own events demo (no server needed)
   watch_demo.cs               variable watching demo (about five seconds)
   scoreboard_demo.cs          scoreboard with made-up players (needs the HUD manager)
+  list_demo.cs                sorting, joining and splitting lists
+  set_demo.cs                 sets demo
+  textfit_demo.cs             measuring and fitting text
+  match_demo.cs               server and map info (no server needed)
+  session_demo.cs             totals across matches (no server needed)
+  goals_demo.cs               stat goals (no server needed)
   probe_engine.cs             checks function hooking and variable reading by name
   event_demo.cs               Obj::Event demo (no server needed)
   examples\
@@ -1590,6 +2208,21 @@ config\
     std.scoreboard\           a ranked player panel
       library.cs
       scoreboard.cs
+    std.set\                  sets (no duplicates)
+      library.cs
+      set.cs
+    std.textfit\              measure text and make it fit a width
+      library.cs
+      textfit.cs
+    std.match\                server, map, mission type and clock
+      library.cs
+      match.cs
+    std.session\              totals across matches
+      library.cs
+      session.cs
+    std.goals\                be told when a stat reaches a number
+      library.cs
+      goals.cs
     std.hud\                  HUD panels, labels and feeds (sits on the Hud.cs manager)
       library.cs
       hud.cs
@@ -1808,6 +2441,7 @@ Advanced: `Class::use("MyClass", "GameEvents")` is another way to get the same t
 | `onClientTeamKilled` | `%killer, %victim` (no damage type) |
 | `onClientSuicided` | `%victim` (no damage type) |
 | `onTeamAdd` | `%team, %name` |
+| `onUpdateTime` | `%min, %sec` (every second; hooked only when something asks for it, so the `GameEvents` mixin does not get it) |
 
 `onDisconnect` runs when you leave the server for **any** reason (error, lost, timeout, disconnect, end of a demo playback). It does **not** run when the mission changes; use `onMissionChange` for that. The game passes an empty first argument (the server) to its server info and mission info events, so `onServerInfo` starts at the version and `onMapLoaded` at the mission name.
 
@@ -1830,9 +2464,16 @@ List::indexOf(%l, "x");          // -1 if absent
 List::clear(%l);
 List::each(%l, "MyMod::show");   // calls MyMod::show(%item, %index, %extra)
 List::destroy(%l);
+
+List::sort(%l);                  // text order, ignoring letter case
+List::sortNum(%l);               // numbers, highest first (pass 1 for lowest first)
+List::reverse(%l);
+List::join(%l, ", ");            // one text; the separator defaults to a space
+%parts = List::split("a,b,c", ",");   // a new list
+List::sum(%l);  List::max(%l);  List::min(%l);   // numbers; max and min are "" for an empty list
 ```
 
-Requires `std.class` (for `Fn::call`).
+Sorting is a stable insertion sort (equal items keep their order) and compares letters with `ord` and `String::toLower`; `probe.cs` checks both. It is meant for the short lists a script handles. Requires `std.class` (for `Fn::call`).
 
 ### `std.map`: key/value maps
 
@@ -1889,6 +2530,7 @@ Importing it is all it takes. It listens to the game's events and keeps a tally 
 | `Stats::sort("kills")` | put the players in order of one stat, highest first |
 | `Stats::nameAt(i)`, `Stats::valueAt("kills", i)` | read the sorted list by position, counted from 0 |
 | `Stats::add("Ana", "headshots", by)` | count something yourself. `by` defaults to 1, and new stat names are created on the fly |
+| `Stats::stats()` | the names of all the stats, as one text with spaces |
 | `Stats::reset()` | forget everything |
 | `Stats::dump()` | print the whole table to the console |
 
@@ -1901,7 +2543,7 @@ for (%i = 0; %i < Stats::players(); %i++) {
 }
 ```
 
-To test without a game, set `$Stats::NameFn` to a function that turns a client id into a name and fire events by hand, as `stats_demo.cs` does. It announces changes with the `onStatChanged` and `onStatsReset` signals (see `std.signal`). Requires `std.class`, `std.events`, `std.map` and `std.signal`.
+To test without a game, set `$Stats::NameFn` to a function that turns a client id into a name and fire events by hand, as `stats_demo.cs` does. It announces changes with the `onStatChanged`, `onStatsResetting` (just before everything is cleared, numbers still there) and `onStatsReset` signals (see `std.signal`). Requires `std.class`, `std.events`, `std.map` and `std.signal`.
 
 ### `std.signal`: reference
 
@@ -1932,6 +2574,70 @@ Scoreboard::sortBy($Board, "deaths");
 ```
 
 Shows the top eight players from `std.stats`, ranked by the first column (or the one you pick), with your own name highlighted. Each column is its own `HudLabel` in one `HudPanel`, so numbers line up in any font. It listens for the `onStatChanged` and `onStatsReset` signals and redraws once, 0.1 seconds later, however many changes arrive together. Also `Scoreboard::show`, `hide` and `redraw`. Needs the HUD manager script. Requires `std.class`, `std.timer`, `std.stats` and `std.hud`.
+
+### `std.set`: reference
+
+```
+import("std.set");
+%seen = Set::create();
+Set::add(%seen, "Ana");          // 1 (new), 0 if already there
+Set::has(%seen, "ANA");          // 1 (letter case ignored)
+Set::remove(%seen, "Ana");
+Set::size(%seen);   Set::nameAt(%seen, 0);   Set::each(%seen, "MyMod::show");
+%all = Set::union(%a, %b);  %both = Set::intersect(%a, %b);  %only = Set::minus(%a, %b);
+%c = Set::copy(%a);   Set::clear(%seen);   Set::destroy(%seen);
+```
+
+A set is a `std.map` whose values are all 1, so values can be any text and keep the order they were added. `Set::each` calls `Function(value, position, extra)`. Requires `std.class` and `std.map`.
+
+### `std.textfit`: reference
+
+```
+import("std.textfit");
+Text::width("Ana");                              // pixels
+Text::fit("[TR] A very long name", 90);          // cut to fit, ending "..."
+Text::fit("[TR] A very long name", 90, "~");     // your own ending
+Text::wrap("a long sentence", 140);              // lines joined with "\n"
+Text::setFont("sf_orange214_10.pft");
+```
+
+Measures with `Font::getStringPixelWidth($Text::Font, text)`; the default font is the one StatHUD uses. `fit` finds the longest cut by binary search. `wrap` never splits a word. Use it on plain text, before colour tags or `HudText::escape`. Requires `std.class`.
+
+### `std.match`: reference
+
+```
+import("std.match");
+Match::map();   Match::type();   Match::server();   Match::mod();   Match::version();   Match::info();
+Match::clock();                  // "mm:ss", or "" before the first tick
+```
+
+Filled from `onMapLoaded` and `onServerInfo`. The map and type clear on `onMissionChange`, everything clears on `onDisconnect`. `Match::clock()` hooks `onUpdateTime` (the per-second event) the first time it is called. Whether the clock counts up or down is not known; it is reported as the game gives it. Requires `std.class` and `std.events`.
+
+### `std.session`: reference
+
+```
+import("std.session");
+Session::get("Ana", "kills");               // over every match, including the one in progress
+Session::getOn("Raindance", "Ana", "kills");
+Session::matches();   Session::players();
+Session::sort("kills");   Session::nameAt(0);   Session::valueAt("kills", 0);
+Session::reset();   Session::dump();
+```
+
+A `SessionTracker` object listens to `onStatsResetting` and adds each player's numbers to per-stat maps (and to per-map maps keyed `map|player`) before `std.stats` clears them, so a hand-called `Stats::reset()` counts too. An empty match (no players) is not counted. The map is the last one from `onMapLoaded`, so a match is filed under the map it was played on. Requires `std.class`, `std.map`, `std.signal`, `std.stats` and `std.events`.
+
+### `std.goals`: reference
+
+```
+import("std.goals");
+Goal::add("fragger", "kills", 10, "MyMod::onGoal");    // anyone
+Goal::me("capper", "caps", 2, "MyMod::onGoal");        // only you
+Goal::remove("fragger");   Goal::clear();   Goal::count();   Goal::list();
+
+function MyMod::onGoal(%goal, %player, %value) { ... }
+```
+
+A `GoalTracker` object listens to `onStatChanged` and fires once per goal per player, remembering who has fired in a map per goal; `onStatsReset` re-arms every goal. Adding a goal with an existing name replaces it. Do not add or remove goals inside the callback. Requires `std.class`, `std.map`, `std.signal` and `std.stats`.
 
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 
@@ -2174,6 +2880,9 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 12. Circular import: `exec("examples\\loop_demo.cs"); LoopDemo::run();`. The importer prints that `demo.a` and `demo.b` form a loop, neither loads, and `import` returns 0. The no-loop pair (`demo.c` needing `demo.d`) loads both and returns 1. Expected lines are in the comments.
 13. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it.
 
+14. Lists, sets and text: `exec("list_demo.cs"); ListDemo::run();` and `exec("set_demo.cs"); SetDemo::run();` print the values written in the comments. `exec("textfit_demo.cs"); TextFitDemo::run();` prints comparisons, since pixel widths depend on the font. Run `Probe::run()` first: its section 12c checks `ord`, `chr`, `String::tolower` and `Font::getStringPixelWidth`, which sorting and text fitting rely on.
+15. Match, session and goals, all without a server: `exec("match_demo.cs"); MatchDemo::run();`, `exec("session_demo.cs"); SessionDemo::run();` and `exec("goals_demo.cs"); GoalsDemo::run();`. Expected lines are in the comments. `Match::clock()` direction (up or down) is not checked, because it is unknown.
+
 ---
 
 ## 12. Known limitations and history
@@ -2190,6 +2899,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 ## 13. Ideas for later
 
 - `std.players`, `std.log`, `std.test`, `std.math`, `std.time`, `std.queue`, `std.chat`, `std.sound`, `std.state`, `std.command`, `std.menu` (see the module ideas).
+- `std.scoreboard` could use `Text::fit` for long player names.
 - `std.test`, `std.hook`, `std.notify` and `std.alias` (see the module ideas), `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
 - Saved settings helper built on `$pref::` values.
 - Key binding helper.
@@ -2205,5 +2915,3 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 - Real 1.40 scripts supplied during development (a stats collector, a stat HUD, a HUD manager, a CTF HUD and a scheduler) for event names, argument lists and GUI calls.
 
 ---
-
-The complete source is in the `config/` folder of this repository.

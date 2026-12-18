@@ -14,9 +14,12 @@
 //   Stats::reset()                   forget everything
 //   Stats::dump()                    print the table to the console
 //
-// Two signals tell other mods when something changed (see std.signal):
-//   onStatChanged   %name, %stat     a number went up
+// Signals tell other mods when something changed (see std.signal):
+//   onStatChanged    %name, %stat    a number went up
+//   onStatsResetting                 everything is about to be cleared (the numbers are still there)
 //   onStatsReset                     everything was cleared
+//
+//   Stats::stats()                   the names of all the stats, as one text with spaces
 //
 // The stats it keeps
 //   kills       onClientKilled   credited to the killer
@@ -116,8 +119,14 @@ function Stats::add(%name, %stat, %by)
     Signal::emit("onStatChanged", %name, %stat);
 }
 
+function Stats::stats()
+{
+    return $Stats::Names;
+}
+
 function Stats::reset()
 {
+    Signal::emit("onStatsResetting");
     %n = Str::wordCount($Stats::Names);
     for (%i = 0; %i < %n; %i++) {
         Map::clear($Stats::Map[getWord($Stats::Names, %i)]);
@@ -221,6 +230,7 @@ function StatsTracker::onFlagReturn(%this, %flagTeam, %cl)
 // Start-up (safe to run again)
 // ------------------------------------------------------------
 Signal::define("onStatChanged");
+Signal::define("onStatsResetting");
 Signal::define("onStatsReset");
 
 Stats::map("kills");

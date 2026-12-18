@@ -117,6 +117,13 @@ function Probe::run()
     Probe::check("String::empty on nothing", String::empty("") == 1);
     echo("INFO  String::empty(\"0\") gives [" @ String::empty("0") @ "]  (it must NOT be 1 before it can replace String::len(x) == 0)");
 
+    // 12c. what std.list sorting and std.textfit rely on
+    Probe::check("ord(a) is 97", ord("a") == 97);
+    Probe::check("chr(97) is a", chr("97") == "a");
+    Probe::check("String::tolower", String::tolower("AbC") == "abc");
+    Probe::check("Font width is more than 0", Font::getStringPixelWidth("sf_orange214_10.pft", "abc") > 0);
+    Probe::check("Longer text is wider", Font::getStringPixelWidth("sf_orange214_10.pft", "abcdef") > Font::getStringPixelWidth("sf_orange214_10.pft", "abc"));
+
     // 13. isFile path style used by the import system
     if (isFile("config\\libs\\lib.cs")) {
         echo("PASS  isFile sees config\\libs\\lib.cs");

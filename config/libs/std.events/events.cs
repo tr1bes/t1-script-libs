@@ -44,6 +44,12 @@
 //   onClientTeamKilled                     %killer, %victim   (no damage type)
 //   onClientSuicided                       %victim            (no damage type)
 //   onTeamAdd                              %team, %name
+//   onUpdateTime                           %min, %sec   every second (see below)
+//
+// onUpdateTime fires every second, so it is NOT hooked with the rest. It is hooked
+// the first time something asks for it with Obj::Event(%this, "onUpdateTime"); a
+// class that only uses the GameEvents mixin never gets it. Name a function when you
+// hook it: Obj::Event(%this, "onUpdateTime", "MyMod::tick").
 //
 // Notes from the game's own event scripts:
 //   - onDisconnect fires for a connection error, a lost or timed out connection,
@@ -180,3 +186,23 @@ function GameEvents::fireServerInfo(%server, %version, %hostname, %mod, %info, %
 
 // You can also call any of these by hand from the console to test without the
 // game: GameEvents::fireConnect(); GameEvents::fireClientKilled(7, 9, "Disc");
+
+// ------------------------------------------------------------
+// onUpdateTime: only hooked when something asks for it
+// ------------------------------------------------------------
+EventHub::provide("GameEvents", "GameEvents::wireTime", "onUpdateTime");
+
+function GameEvents::wireTime()
+{
+    if ($GameEvents::wiredTime == 1) {
+        return;
+    }
+    $GameEvents::wiredTime = 1;
+    Event::Attach(eventUpdateTime, "GameEvents::fireUpdateTime");
+}
+
+// eventUpdateTime(%min, %sec)
+function GameEvents::fireUpdateTime(%min, %sec)
+{
+    GameEvents::fire("onUpdateTime", %min, %sec);
+}

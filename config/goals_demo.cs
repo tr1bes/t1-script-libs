@@ -1,0 +1,41 @@
+// goals_demo.cs  -  get told when a stat reaches a number.
+//
+//   exec("goals_demo.cs");
+//   GoalsDemo::run();
+
+import("std.goals");
+
+function GoalsDemo::name(%cl)
+{
+    if (%cl == 1) { return "Ana"; }
+    return "Zed";
+}
+
+function GoalsDemo::onGoal(%goal, %name, %value)
+{
+    echo("GOAL " @ %goal @ ": " @ %name @ " reached " @ %value);
+}
+
+function GoalsDemo::run()
+{
+    $Stats::NameFn = "GoalsDemo::name";
+    Stats::reset();
+    Goal::clear();
+
+    Goal::add("fragger", "kills", 3, "GoalsDemo::onGoal");
+    Goal::list();
+
+    for (%i = 0; %i < 5; %i++) {
+        GameEvents::fireClientKilled(1, 2, "Disc");
+    }
+    // GOAL fragger: Ana reached 3        (printed once, not again at 4 and 5)
+
+    Stats::reset();                        // a new match: it can fire again
+    for (%i = 0; %i < 3; %i++) {
+        GameEvents::fireClientKilled(1, 2, "Disc");
+    }
+    // GOAL fragger: Ana reached 3
+
+    echo(Goal::remove("fragger"));         // 1
+    echo(Goal::count());                   // 0
+}
