@@ -14,8 +14,8 @@
 //   Menu::open($Main);
 //
 // Keys, while a menu is open: up and down move, return picks, escape goes back.
-// To open it from a key, add a line like this to your config.cs, in the play map:
-//   bindCommand(keyboard0, make, "m", TO, "Menu::toggle($Main);");
+// To open it from a key, no config.cs needed:
+//   Menu::openKey($Main, "m");       the key opens it, and closes it again
 //
 // Menu::create(key, title, x, y, width, rows)   rows (how many items show at once)
 //                                               defaults to 8; a longer menu scrolls.
@@ -28,15 +28,18 @@
 // Menu::title(%menu, "text")   Menu::clear(%menu)
 // Menu::open(%menu)  Menu::close()  Menu::back()  Menu::toggle(%menu)
 // Menu::isOpen()     1 if any menu is open        Menu::current()   the open menu
+// Menu::openKey(%menu, "m")   a key that toggles the menu (bound once, from your script)
 // Menu::setKey("Up", "up")    change a key: Up, Down, Select or Back
 //
 // Hand-driven (handy for testing): Menu::keyUp(); Menu::keyDown(); Menu::keySelect();
 //
-// How the keys work: while a menu is open an action map with these four keys is
-// pushed on top of your others (PushActionMap), and popped when the last menu closes.
-// The other keys keep working. Key names are the ones your config.cs uses; "return"
-// for Select is a guess, so use Menu::setKey("Select", "space") or another if Enter
-// does nothing. The menu needs your HUD manager script, like std.hud.
+// How the keys work: like any T1 key bind, each key has a make (pressed) and a break
+// (released) line. While a menu is open an action map with the four keys is pushed on
+// top of your others (EditActionMap, PushActionMap, bindCommand), and popped when the
+// last menu closes. The break lines do nothing. The other keys keep working.
+// Binds use the device in $Menu::Device ("keyboard" unless you set it, so
+// $Menu::Device = "keyboard0"; if you need that). "return" for Select is a guess, so
+// use Menu::setKey("Select", "space") or another if Enter does nothing. The menu needs your HUD manager script, like std.hud.
 
 Class::create("Menu");
 
@@ -270,24 +273,50 @@ function Menu::key(%which)
     return "escape";
 }
 
-function Menu::bindOne(%which, %command)
+function Menu::device()
 {
-    eval("bindCommand(keyboard0, make, \"" @ Menu::key(%which) @ "\", TO, \"" @ %command @ "\");");
+    if (String::len($Menu::Device) > 0) {
+        return $Menu::Device;
+    }
+    return "keyboard";
+}
+
+function Menu::nothing()
+{
+    return 0;
+}
+
+// one key: a make line that runs the command and a break line that does nothing
+function Menu::bindOne(%key, %command)
+{
+    eval("bindCommand(" @ Menu::device() @ ", make, \"" @ %key @ "\", TO, \"" @ %command @ "\");");
+    eval("bindCommand(" @ Menu::device() @ ", break, \"" @ %key @ "\", TO, \"Menu::nothing();\");");
 }
 
 function Menu::keysOn()
 {
-    NewActionMap("stdMenuMap.sae");
-    Menu::bindOne("Up", "Menu::keyUp();");
-    Menu::bindOne("Down", "Menu::keyDown();");
-    Menu::bindOne("Select", "Menu::keySelect();");
-    Menu::bindOne("Back", "Menu::back();");
+    EditActionMap("stdMenuMap.sae");
     PushActionMap("stdMenuMap.sae");
+    Menu::bindOne(Menu::key("Up"), "Menu::keyUp();");
+    Menu::bindOne(Menu::key("Down"), "Menu::keyDown();");
+    Menu::bindOne(Menu::key("Select"), "Menu::keySelect();");
+    Menu::bindOne(Menu::key("Back"), "Menu::back();");
 }
 
 function Menu::keysOff()
 {
     PopActionMap("stdMenuMap.sae");
+}
+
+// a key that opens the menu and closes it again; call it once from your script
+function Menu::openKey(%m, %key)
+{
+    if (String::len($Menu::OpenPushed) == 0) {
+        $Menu::OpenPushed = 1;
+        EditActionMap("stdMenuOpen.sae");
+        PushActionMap("stdMenuOpen.sae");
+    }
+    Menu::bindOne(%key, "Menu::toggle(" @ %m @ ");");
 }
 
 function Menu::keyUp()

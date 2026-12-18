@@ -11,9 +11,8 @@
 //   Menu::keySelect();    picks "Red":  picked Red (1)   and the menu closes
 //   Menu::isOpen();       0
 //
-// To open it with a key, add this line to the play map in your config.cs:
-//   bindCommand(keyboard0, make, "m", TO, "Menu::toggle($MenuDemo::Main);");
-// ("m" is not used in your config.cs.)
+// To open it with a key, once the menu exists (the run() below does this):
+//   Menu::openKey($MenuDemo::Main, "m");     "m" opens and closes it
 
 import("std.menu");
 
@@ -34,5 +33,6 @@ function MenuDemo::run()
     Menu::addMenu($MenuDemo::Main, "Colours", $MenuDemo::Sub);
     Menu::add($MenuDemo::Main, "A rather long menu item that has to be cut to fit", "MenuDemo::pick", "long");
 
+    Menu::openKey($MenuDemo::Main, "m");
     Menu::open($MenuDemo::Main);
 }

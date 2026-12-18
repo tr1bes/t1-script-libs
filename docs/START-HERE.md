@@ -248,6 +248,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Menu::close](#menuclose)
   - [Menu::back](#menuback)
   - [Menu::toggle](#menutoggle)
+  - [Menu::openKey](#menuopenkey)
   - [Menu::isOpen](#menuisopen)
   - [Menu::title](#menutitle)
   - [Menu::setKey](#menusetkey)
@@ -2427,12 +2428,12 @@ A list menu that you move through with the keyboard. It needs your HUD manager s
 import("std.menu");
 ```
 
-While a menu is open, **up** and **down** move, **return** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. The key names are the ones your `config.cs` uses; `return` for picking is a guess, so if Enter does nothing use `Menu::setKey("Select", "space")` or another key.
+While a menu is open, **up** and **down** move, **return** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. Like any T1 key bind, each key gets a make line (pressed) and a break line (released); the break lines do nothing. `return` for picking is a guess, so if Enter does nothing use `Menu::setKey("Select", "space")` or another key. The binds use the device `keyboard`; if your game needs `keyboard0`, set `$Menu::Device = "keyboard0";` first.
 
-To open a menu with a key, add a line like this to the play map in your `config.cs`:
+To open a menu with a key, call this once from your script. Nothing goes in `config.cs`:
 
 ```
-bindCommand(keyboard0, make, "m", TO, "Menu::toggle($Main);");
+Menu::openKey($Main, "m");
 ```
 
 ### Menu::create
@@ -2514,10 +2515,20 @@ Menu::back();
 
 `Menu::toggle(%menu)`
 
-Open the menu if none is open, otherwise close it. Handy to bind to a key.
+Open the menu if none is open, otherwise close it.
 
 ```
 Menu::toggle($Main);
+```
+
+### Menu::openKey
+
+`Menu::openKey(%menu, "key")`
+
+Bind a key that opens the menu and closes it again. Call it once from your script; it has its own action map, so `config.cs` is left alone.
+
+```
+Menu::openKey($Main, "m");
 ```
 
 ### Menu::isOpen
