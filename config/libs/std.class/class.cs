@@ -446,7 +446,7 @@ function Obj::Event(%this, %event, %fn)
     }
     %wire = $EventHub::Wire[%event];
     if (Str::isEmpty(%wire)) {
-        echo("Obj::Event: unknown event '" @ %event @ "' (import std.events)");
+        echo("Obj::Event: unknown event '" @ %event @ "' (import std.events, or Signal::define it first)");
         return 0;
     }
     Fn::call(%wire);              // hooks the real game event, once

@@ -81,6 +81,9 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Players and teams](#players-and-teams)
   - [Kills and deaths](#kills-and-deaths)
   - [Flags](#flags)
+- [std.signal: your own events](#stdsignal-your-own-events)
+  - [Signal::define](#signaldefine)
+  - [Signal::emit](#signalemit)
 - [std.list: using lists](#stdlist-using-lists)
   - [List::create](#listcreate)
   - [List::add](#listadd)
@@ -126,6 +129,12 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Cooldown::try](#cooldowntry)
   - [Cooldown::start](#cooldownstart)
   - [Cooldown::ready](#cooldownready)
+- [std.watch: react when a variable changes](#stdwatch-react-when-a-variable-changes)
+  - [Watch::var](#watchvar)
+  - [Watch::stop](#watchstop)
+  - [Watch::stopAll](#watchstopall)
+  - [Watch::count](#watchcount)
+  - [Watch::list](#watchlist)
 - [std.hud: boxes on screen](#stdhud-boxes-on-screen)
   - [Obj::named HudBox](#objnamed-hudbox)
   - [HudBox::setText](#hudboxsettext)
@@ -137,6 +146,12 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudText::color](#hudtextcolor)
   - [HudText::escape](#hudtextescape)
   - [HudText::image](#hudtextimage)
+- [std.scoreboard: a ranked player panel](#stdscoreboard-a-ranked-player-panel)
+  - [Scoreboard::create](#scoreboardcreate)
+  - [Scoreboard::sortBy](#scoreboardsortby)
+  - [Scoreboard::show](#scoreboardshow)
+  - [Scoreboard::hide](#scoreboardhide)
+  - [Scoreboard::redraw](#scoreboardredraw)
 - [std.matcher: matching server text](#stdmatcher-matching-server-text)
   - [Matcher::add](#matcheradd)
   - [Matcher::feed](#matcherfeed)
@@ -495,6 +510,52 @@ Obj::named("KillLogApp", "KillLog");
 ```
 
 Test without a server: `GameEvents::fireClientKilled(7, 9, "Disc");` or `GameEvents::fireConnect();`.
+
+---
+
+## std.signal: your own events
+
+Announce something from your mod, and let other mods listen for it with the same `Obj::Event` they use for game events. Neither side needs to know about the other.
+
+```
+import("std.signal");
+```
+
+### Signal::define
+
+`Signal::define("onScoreChanged")`
+
+Say that a signal exists. Do this once, in the mod that owns it, before anything listens. Safe to call again.
+
+```
+Signal::define("onScoreChanged");
+```
+
+### Signal::emit
+
+`Signal::emit("onScoreChanged", arg1, arg2, ...)`
+
+Tell everyone who is listening, in the order they signed up. Up to five arguments. Nothing happens if nobody listens.
+
+```
+Signal::emit("onScoreChanged", "Ana", 7);
+```
+
+Listen with `Obj::Event`, exactly as for a game event:
+
+```
+function Board::init(%this)
+{
+    Obj::Event(%this, "onScoreChanged");
+}
+
+function Board::onScoreChanged(%this, %name, %score)
+{
+    echo(%name @ " now has " @ %score);
+}
+```
+
+`std.stats` uses it: it emits `onStatChanged` (with the player and the stat) and `onStatsReset`. As with game events, do not add or remove handlers, or destroy objects, from inside a handler. To try it: `exec("signal_demo.cs"); SignalDemo::run();`.
 
 ---
 
@@ -878,7 +939,7 @@ Print the whole table to the console.
 Stats::dump();
 ```
 
-Flag events credit the player who did it. An automatic flag return has no player and is skipped. To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
+Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
 
 ---
 
@@ -978,6 +1039,75 @@ if (Cooldown::ready(%w, "greet")) { echo("ready"); }
 ```
 
 A timer stops by itself when its object is destroyed. T1 cannot take back a scheduled call, so a cancelled timer simply does nothing when its time comes.
+
+---
+
+## std.watch: react when a variable changes
+
+Call a function when a global variable changes value. A timer reads the variable every so often and calls you only when it differs from last time.
+
+```
+import("std.watch");
+```
+
+A change that comes and goes between two checks is missed, and each watch costs a little time, so keep it to a handful of variables. The shortest time between checks is 0.1 seconds.
+
+### Watch::var
+
+`Watch::var("$variable", "Function", seconds)`
+
+Start watching. Your function gets `(name, oldValue, newValue)`. `seconds` is optional and defaults to 1. The name must start with `$`. Watching the same variable with the same function twice does nothing, so it is safe to run your script again.
+
+```
+function MyMod::changed(%name, %old, %new)
+{
+    echo(%name @ " went from " @ %old @ " to " @ %new);
+}
+
+Watch::var("$MyMod::mode", "MyMod::changed");
+```
+
+### Watch::stop
+
+`Watch::stop("$variable")`
+
+Stop watching one variable.
+
+```
+Watch::stop("$MyMod::mode");
+```
+
+### Watch::stopAll
+
+`Watch::stopAll()`
+
+Stop every watch.
+
+```
+Watch::stopAll();
+```
+
+### Watch::count
+
+`Watch::count()`
+
+How many watches are running.
+
+```
+echo(Watch::count());
+```
+
+### Watch::list
+
+`Watch::list()`
+
+Print every watch and the value it last saw.
+
+```
+Watch::list();
+```
+
+To try it: `exec("watch_demo.cs"); WatchDemo::run();` (about five seconds).
 
 ---
 
@@ -1096,6 +1226,79 @@ Obj::set(%this, "box", Obj::named("MyHud", "HudBox", 440, 8, 200, 130));
 ```
 
 Smaller pieces for more control are under Advanced in the full spec.
+
+---
+
+## std.scoreboard: a ranked player panel
+
+A panel that lists players best first and keeps itself up to date. It is built on `std.stats`, so every number comes from there, and it redraws shortly after any number changes. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+
+```
+import("std.scoreboard");
+```
+
+It looks like this, with your own name highlighted:
+
+```
+Name        K   D   C
+Ana         7   2   1
+Zed         5   3   0
+[TR] Cat    1   0   0
+```
+
+It shows the top eight players. Each column is its own text area, so the numbers line up whatever the font.
+
+### Scoreboard::create
+
+`Scoreboard::create("Key", x, y, "stat stat stat")`
+
+Make a scoreboard. The key must be unique (letters and digits only). The columns are any stats from `std.stats`, including your own, and it ranks by the first one. Running your script again gives back the same scoreboard.
+
+```
+$Board = Scoreboard::create("MyBoard", 440, 8, "kills deaths caps");
+```
+
+### Scoreboard::sortBy
+
+`Scoreboard::sortBy(%board, "stat")`
+
+Rank by a different stat.
+
+```
+Scoreboard::sortBy($Board, "deaths");
+```
+
+### Scoreboard::show
+
+`Scoreboard::show(%board)`
+
+Show the panel.
+
+```
+Scoreboard::show($Board);
+```
+
+### Scoreboard::hide
+
+`Scoreboard::hide(%board)`
+
+Hide the panel.
+
+```
+Scoreboard::hide($Board);
+```
+
+### Scoreboard::redraw
+
+`Scoreboard::redraw(%board)`
+
+Draw it right now. You rarely need this, because it redraws itself when a number changes.
+
+```
+Scoreboard::redraw($Board);
+```
+
+To try it with made-up players: `exec("scoreboard_demo.cs"); ScoreboardDemo::run();`, then `ScoreboardDemo::more();` and `ScoreboardDemo::stop();`.
 
 ---
 

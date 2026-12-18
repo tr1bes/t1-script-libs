@@ -40,6 +40,9 @@ Obj::new("Greeter");
 | `std.events` | the game's own events (flags, kills, joins) as class methods |
 | `std.list` | lists |
 | `std.stats` | kills, deaths and flag counts per player, kept for you |
+| `std.signal` | your own events, hooked with `Obj::Event` |
+| `std.watch` | call a function when a variable changes |
+| `std.scoreboard` | a ranked player panel that keeps itself up to date (needs the HUD manager) |
 | `std.timer` | delayed and repeating calls, cooldowns |
 | `std.map` | key/value maps: `incr`, `sortByValue`, `each` (a fast mode is in the Advanced section) |
 | `std.hud` | `HudBox`, a box with text on screen (needs a `Hud::New` manager script) |
@@ -54,6 +57,9 @@ exec("import_demo.cs");  ImportDemo::run();
 exec("timer_demo.cs");   TimerDemo::run();
 exec("map_demo.cs");     MapDemo::run();
 exec("stats_demo.cs");   StatsDemo::run();
+exec("signal_demo.cs");  SignalDemo::run();
+exec("watch_demo.cs");   WatchDemo::run();
+exec("probe_engine.cs"); ProbeEngine::run();   // checks function hooking
 exec("event_demo.cs");   EventDemo::run();
 
 // HUD examples (need your HUD manager, Hud.cs, loaded):

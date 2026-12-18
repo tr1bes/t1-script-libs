@@ -87,6 +87,9 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Players and teams](#players-and-teams)
   - [Kills and deaths](#kills-and-deaths)
   - [Flags](#flags)
+- [std.signal: your own events](#stdsignal-your-own-events)
+  - [Signal::define](#signaldefine)
+  - [Signal::emit](#signalemit)
 - [std.list: using lists](#stdlist-using-lists)
   - [List::create](#listcreate)
   - [List::add](#listadd)
@@ -132,6 +135,12 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Cooldown::try](#cooldowntry)
   - [Cooldown::start](#cooldownstart)
   - [Cooldown::ready](#cooldownready)
+- [std.watch: react when a variable changes](#stdwatch-react-when-a-variable-changes)
+  - [Watch::var](#watchvar)
+  - [Watch::stop](#watchstop)
+  - [Watch::stopAll](#watchstopall)
+  - [Watch::count](#watchcount)
+  - [Watch::list](#watchlist)
 - [std.hud: boxes on screen](#stdhud-boxes-on-screen)
   - [Obj::named HudBox](#objnamed-hudbox)
   - [HudBox::setText](#hudboxsettext)
@@ -143,6 +152,12 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudText::color](#hudtextcolor)
   - [HudText::escape](#hudtextescape)
   - [HudText::image](#hudtextimage)
+- [std.scoreboard: a ranked player panel](#stdscoreboard-a-ranked-player-panel)
+  - [Scoreboard::create](#scoreboardcreate)
+  - [Scoreboard::sortBy](#scoreboardsortby)
+  - [Scoreboard::show](#scoreboardshow)
+  - [Scoreboard::hide](#scoreboardhide)
+  - [Scoreboard::redraw](#scoreboardredraw)
 - [std.matcher: matching server text](#stdmatcher-matching-server-text)
   - [Matcher::add](#matcheradd)
   - [Matcher::feed](#matcherfeed)
@@ -501,6 +516,52 @@ Obj::named("KillLogApp", "KillLog");
 ```
 
 Test without a server: `GameEvents::fireClientKilled(7, 9, "Disc");` or `GameEvents::fireConnect();`.
+
+---
+
+### std.signal: your own events
+
+Announce something from your mod, and let other mods listen for it with the same `Obj::Event` they use for game events. Neither side needs to know about the other.
+
+```
+import("std.signal");
+```
+
+#### Signal::define
+
+`Signal::define("onScoreChanged")`
+
+Say that a signal exists. Do this once, in the mod that owns it, before anything listens. Safe to call again.
+
+```
+Signal::define("onScoreChanged");
+```
+
+#### Signal::emit
+
+`Signal::emit("onScoreChanged", arg1, arg2, ...)`
+
+Tell everyone who is listening, in the order they signed up. Up to five arguments. Nothing happens if nobody listens.
+
+```
+Signal::emit("onScoreChanged", "Ana", 7);
+```
+
+Listen with `Obj::Event`, exactly as for a game event:
+
+```
+function Board::init(%this)
+{
+    Obj::Event(%this, "onScoreChanged");
+}
+
+function Board::onScoreChanged(%this, %name, %score)
+{
+    echo(%name @ " now has " @ %score);
+}
+```
+
+`std.stats` uses it: it emits `onStatChanged` (with the player and the stat) and `onStatsReset`. As with game events, do not add or remove handlers, or destroy objects, from inside a handler. To try it: `exec("signal_demo.cs"); SignalDemo::run();`.
 
 ---
 
@@ -884,7 +945,7 @@ Print the whole table to the console.
 Stats::dump();
 ```
 
-Flag events credit the player who did it. An automatic flag return has no player and is skipped. To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
+Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
 
 ---
 
@@ -984,6 +1045,75 @@ if (Cooldown::ready(%w, "greet")) { echo("ready"); }
 ```
 
 A timer stops by itself when its object is destroyed. T1 cannot take back a scheduled call, so a cancelled timer simply does nothing when its time comes.
+
+---
+
+### std.watch: react when a variable changes
+
+Call a function when a global variable changes value. A timer reads the variable every so often and calls you only when it differs from last time.
+
+```
+import("std.watch");
+```
+
+A change that comes and goes between two checks is missed, and each watch costs a little time, so keep it to a handful of variables. The shortest time between checks is 0.1 seconds.
+
+#### Watch::var
+
+`Watch::var("$variable", "Function", seconds)`
+
+Start watching. Your function gets `(name, oldValue, newValue)`. `seconds` is optional and defaults to 1. The name must start with `$`. Watching the same variable with the same function twice does nothing, so it is safe to run your script again.
+
+```
+function MyMod::changed(%name, %old, %new)
+{
+    echo(%name @ " went from " @ %old @ " to " @ %new);
+}
+
+Watch::var("$MyMod::mode", "MyMod::changed");
+```
+
+#### Watch::stop
+
+`Watch::stop("$variable")`
+
+Stop watching one variable.
+
+```
+Watch::stop("$MyMod::mode");
+```
+
+#### Watch::stopAll
+
+`Watch::stopAll()`
+
+Stop every watch.
+
+```
+Watch::stopAll();
+```
+
+#### Watch::count
+
+`Watch::count()`
+
+How many watches are running.
+
+```
+echo(Watch::count());
+```
+
+#### Watch::list
+
+`Watch::list()`
+
+Print every watch and the value it last saw.
+
+```
+Watch::list();
+```
+
+To try it: `exec("watch_demo.cs"); WatchDemo::run();` (about five seconds).
 
 ---
 
@@ -1102,6 +1232,79 @@ Obj::set(%this, "box", Obj::named("MyHud", "HudBox", 440, 8, 200, 130));
 ```
 
 Smaller pieces for more control are under Advanced in the full spec.
+
+---
+
+### std.scoreboard: a ranked player panel
+
+A panel that lists players best first and keeps itself up to date. It is built on `std.stats`, so every number comes from there, and it redraws shortly after any number changes. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+
+```
+import("std.scoreboard");
+```
+
+It looks like this, with your own name highlighted:
+
+```
+Name        K   D   C
+Ana         7   2   1
+Zed         5   3   0
+[TR] Cat    1   0   0
+```
+
+It shows the top eight players. Each column is its own text area, so the numbers line up whatever the font.
+
+#### Scoreboard::create
+
+`Scoreboard::create("Key", x, y, "stat stat stat")`
+
+Make a scoreboard. The key must be unique (letters and digits only). The columns are any stats from `std.stats`, including your own, and it ranks by the first one. Running your script again gives back the same scoreboard.
+
+```
+$Board = Scoreboard::create("MyBoard", 440, 8, "kills deaths caps");
+```
+
+#### Scoreboard::sortBy
+
+`Scoreboard::sortBy(%board, "stat")`
+
+Rank by a different stat.
+
+```
+Scoreboard::sortBy($Board, "deaths");
+```
+
+#### Scoreboard::show
+
+`Scoreboard::show(%board)`
+
+Show the panel.
+
+```
+Scoreboard::show($Board);
+```
+
+#### Scoreboard::hide
+
+`Scoreboard::hide(%board)`
+
+Hide the panel.
+
+```
+Scoreboard::hide($Board);
+```
+
+#### Scoreboard::redraw
+
+`Scoreboard::redraw(%board)`
+
+Draw it right now. You rarely need this, because it redraws itself when a number changes.
+
+```
+Scoreboard::redraw($Board);
+```
+
+To try it with made-up players: `exec("scoreboard_demo.cs"); ScoreboardDemo::run();`, then `ScoreboardDemo::more();` and `ScoreboardDemo::stop();`.
 
 ---
 
@@ -1344,6 +1547,10 @@ config\
   timer_demo.cs               timers and cooldowns demo
   map_demo.cs                 maps demo
   stats_demo.cs               stats demo (no server needed)
+  signal_demo.cs              your own events demo (no server needed)
+  watch_demo.cs               variable watching demo (about five seconds)
+  scoreboard_demo.cs          scoreboard with made-up players (needs the HUD manager)
+  probe_engine.cs             checks function hooking and variable reading by name
   event_demo.cs               Obj::Event demo (no server needed)
   examples\
     loop_demo.cs              circular import demo (with four tiny libraries in loop_demo\)
@@ -1374,6 +1581,15 @@ config\
     std.stats\                per-player kills, deaths and flag counts
       library.cs
       stats.cs
+    std.signal\               your own events
+      library.cs
+      signal.cs
+    std.watch\                call a function when a variable changes
+      library.cs
+      watch.cs
+    std.scoreboard\           a ranked player panel
+      library.cs
+      scoreboard.cs
     std.hud\                  HUD panels, labels and feeds (sits on the Hud.cs manager)
       library.cs
       hud.cs
@@ -1685,7 +1901,37 @@ for (%i = 0; %i < Stats::players(); %i++) {
 }
 ```
 
-To test without a game, set `$Stats::NameFn` to a function that turns a client id into a name and fire events by hand, as `stats_demo.cs` does. Requires `std.class`, `std.events` and `std.map`.
+To test without a game, set `$Stats::NameFn` to a function that turns a client id into a name and fire events by hand, as `stats_demo.cs` does. It announces changes with the `onStatChanged` and `onStatsReset` signals (see `std.signal`). Requires `std.class`, `std.events`, `std.map` and `std.signal`.
+
+### `std.signal`: reference
+
+```
+import("std.signal");
+Signal::define("onScoreChanged");              // once, in the mod that owns it
+Signal::emit("onScoreChanged", "Ana", 7);      // up to five arguments
+```
+
+Listeners hook it with `Obj::Event(%this, "onScoreChanged")` or `Obj::Event(%this, "onScoreChanged", "Fn")`, exactly as for a game event. `Signal::define` calls `EventHub::provide`, and `Signal::emit` calls `Obj::dispatch`, so every rule of `Obj::Event` applies, including not adding or removing handlers from inside a handler. `std.stats` emits `onStatChanged` (`%name, %stat`) and `onStatsReset`. Requires `std.class`.
+
+### `std.watch`: reference
+
+```
+import("std.watch");
+Watch::var("$MyMod::mode", "MyMod::changed", 0.5);   // MyMod::changed(%name, %old, %new)
+Watch::stop("$MyMod::mode");
+```
+
+`Watch::var(name, fn, seconds)` (default 1 second, minimum 0.1), `Watch::stop(name)`, `Watch::stopAll()`, `Watch::count()` and `Watch::list()`. Each watch is an object with a repeating `std.timer` timer that reads the variable with `eval` and calls your function only when the value differs from the last check. Changes that come and go between two checks are missed. Watching the same variable with the same function again does nothing. Requires `std.class` and `std.timer`.
+
+### `std.scoreboard`: reference
+
+```
+import("std.scoreboard");
+$Board = Scoreboard::create("MyBoard", 440, 8, "kills deaths caps");
+Scoreboard::sortBy($Board, "deaths");
+```
+
+Shows the top eight players from `std.stats`, ranked by the first column (or the one you pick), with your own name highlighted. Each column is its own `HudLabel` in one `HudPanel`, so numbers line up in any font. It listens for the `onStatChanged` and `onStatsReset` signals and redraws once, 0.1 seconds later, however many changes arrive together. Also `Scoreboard::show`, `hide` and `redraw`. Needs the HUD manager script. Requires `std.class`, `std.timer`, `std.stats` and `std.hud`.
 
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 
@@ -1920,9 +2166,13 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
 5. Run the map demo: `exec("map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
 6. Run the stats demo: `exec("stats_demo.cs"); StatsDemo::run();`. It fires events by hand for three pretend players and prints their counts. For example `Ana` has 2 kills, `Bob` has 3 deaths and the ranked list is Ana, Zed, Bob. The expected lines are in the comments.
-7. Run the event demo: `exec("event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
-8. Circular import: `exec("examples\\loop_demo.cs"); LoopDemo::run();`. The importer prints that `demo.a` and `demo.b` form a loop, neither loads, and `import` returns 0. The no-loop pair (`demo.c` needing `demo.d`) loads both and returns 1. Expected lines are in the comments.
-9. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it.
+7. Run the signal demo: `exec("signal_demo.cs"); SignalDemo::run();`. Two listeners hear a signal, one stops listening, a destroyed object stops listening, and `std.stats` announces a change. The expected lines are in the comments.
+8. Run the watch demo: `exec("watch_demo.cs"); WatchDemo::run();`. Over about five seconds it reports `idle -> playing` and `playing -> ended`, and says nothing about the change made after `Watch::stop`.
+9. Run the scoreboard demo (your HUD manager must be loaded): `exec("scoreboard_demo.cs"); ScoreboardDemo::run();`. A panel lists Ana 7/2/1, Zed 5/3/0 and [TR] Cat 1/0/0. `ScoreboardDemo::more();` changes the numbers and re-ranks it, and `ScoreboardDemo::stop();` removes it.
+10. Engine checks for hooking: `exec("probe_engine.cs"); ProbeEngine::run();`. Send me the PASS and FAIL lines. They show whether a function can be attached `before` or `after` another one using names built from text, which a future `std.hook` would need.
+11. Run the event demo: `exec("event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
+12. Circular import: `exec("examples\\loop_demo.cs"); LoopDemo::run();`. The importer prints that `demo.a` and `demo.b` form a loop, neither loads, and `import` returns 0. The no-loop pair (`demo.c` needing `demo.d`) loads both and returns 1. Expected lines are in the comments.
+13. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it.
 
 ---
 
@@ -1940,7 +2190,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 ## 13. Ideas for later
 
 - `std.players`, `std.log`, `std.test`, `std.math`, `std.time`, `std.queue`, `std.chat`, `std.sound`, `std.state`, `std.command`, `std.menu` (see the module ideas).
-- `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
+- `std.test`, `std.hook`, `std.notify` and `std.alias` (see the module ideas), `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
 - Saved settings helper built on `$pref::` values.
 - Key binding helper.
 - Replace the `eval` in `Fn::call` with the `*$var()` indirect call (needs a test that it accepts arguments and returns values).

@@ -14,6 +14,10 @@
 //   Stats::reset()                   forget everything
 //   Stats::dump()                    print the table to the console
 //
+// Two signals tell other mods when something changed (see std.signal):
+//   onStatChanged   %name, %stat     a number went up
+//   onStatsReset                     everything was cleared
+//
 // The stats it keeps
 //   kills       onClientKilled   credited to the killer
 //   deaths      onClientDied     every death, including suicides and team kills
@@ -109,6 +113,7 @@ function Stats::add(%name, %stat, %by)
     }
     Map::incr(Stats::playerMap(), %name, 0);     // make sure the player is listed
     Map::incr(Stats::map(%stat), %name, %by);
+    Signal::emit("onStatChanged", %name, %stat);
 }
 
 function Stats::reset()
@@ -118,6 +123,7 @@ function Stats::reset()
         Map::clear($Stats::Map[getWord($Stats::Names, %i)]);
     }
     Map::clear(Stats::playerMap());
+    Signal::emit("onStatsReset");
 }
 
 function Stats::dump()
@@ -214,6 +220,9 @@ function StatsTracker::onFlagReturn(%this, %flagTeam, %cl)
 // ------------------------------------------------------------
 // Start-up (safe to run again)
 // ------------------------------------------------------------
+Signal::define("onStatChanged");
+Signal::define("onStatsReset");
+
 Stats::map("kills");
 Stats::map("deaths");
 Stats::map("teamkills");
