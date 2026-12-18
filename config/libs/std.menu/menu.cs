@@ -41,7 +41,7 @@
 // with KeyMenu::setKey("Select", "key") before the menu is opened. The menu needs your
 // HUD manager script, like std.hud.
 
-$KeyMenu::Version = "1.0.7";
+$KeyMenu::Version = "1.1.0";
 
 Class::create("KeyMenu");
 
@@ -56,7 +56,7 @@ function KeyMenu::init(%this, %x, %y, %w, %rows)
         %rows = 8;
     }
     %lh = $HudKit::lineHeight;
-    %panel = Obj::named(%key @ "Panel", "HudPanel", %x, %y, %w, (%rows + 1) * %lh + 6, 1);
+    %panel = Obj::named(%key @ "Panel", "HudPanel", %x, %y, %w, %rows * %lh + 22 + 14, 2);
     Obj::set(%this, "panel", %panel);
     Obj::set(%this, "rows", %rows);
     Obj::set(%this, "w", %w);
@@ -65,10 +65,12 @@ function KeyMenu::init(%this, %x, %y, %w, %rows)
     Obj::set(%this, "top", 0);
     Obj::set(%this, "keep", 0);
     Obj::set(%this, "title", "");
-    Obj::set(%this, "titleLabel", Obj::named(%key @ "T", "HudLabel", %panel, 4, 3, %w - 8, %lh));
     for (%r = 0; %r < %rows; %r++) {
-        %ry = 3 + (%r + 1) * %lh;
-        Obj::set(%this, "row" @ %r, Obj::named(%key @ "R" @ %r, "HudLabel", %panel, 4, %ry, %w - 8, %lh));
+        %ry = 22 + %r * %lh;
+        %btn = Obj::named(%key @ "R" @ %r, "HudButton", %panel, 14, %ry, %w - 28, %lh);
+        Obj::set(%this, "row" @ %r, %btn);
+        HudButton::onClick(%btn, "KeyMenu::clickRow", %this @ " " @ %r);
+        HudButton::align(%btn, "left");
     }
     HudPanel::hide(%panel);
 }
@@ -156,24 +158,24 @@ function KeyMenu::draw(%m)
     if (%n > %rows) {
         %title = %title @ "  " @ (%sel + 1) @ "/" @ %n;
     }
-    HudLabel::setText(Obj::get(%m, "titleLabel"), HudText::color(2) @ HudText::escape(%title));
+    HudPanel::setTitle(Obj::get(%m, "panel"), %title);
 
     for (%r = 0; %r < %rows; %r++) {
         %i = %top + %r;
         %line = "";
         if (%i < %n) {
-            %text = HudText::escape(Text::fit(Obj::get(%m, "label" @ %i), %w - 40));
+            %text = Text::fit(Obj::get(%m, "label" @ %i), %w - 50);
             if (String::len(Obj::get(%m, "sub" @ %i)) > 0) {
                 %text = %text @ " >";
             }
             if (%i == %sel) {
-                %line = HudText::color(2) @ "> " @ %text;
+                %line = "> " @ %text;
             }
             else {
-                %line = HudText::color(1) @ "  " @ %text;
+                %line = "  " @ %text;
             }
         }
-        HudLabel::setText(Obj::get(%m, "row" @ %r), %line);
+        HudButton::setLabel(Obj::get(%m, "row" @ %r), %line);
     }
 }
 
@@ -394,10 +396,25 @@ function KeyMenu::keySelect()
 
 function KeyMenu::onDestroy(%this)
 {
-    Obj::destroy(Obj::get(%this, "titleLabel"));
     %rows = Obj::get(%this, "rows");
     for (%r = 0; %r < %rows; %r++) {
         Obj::destroy(Obj::get(%this, "row" @ %r));
     }
     Obj::destroy(Obj::get(%this, "panel"));
+}
+
+// a mouse click on a row (arg is "menu row"): choose that row, as if Select was pressed
+function KeyMenu::clickRow(%arg)
+{
+    %m = getWord(%arg, 0);
+    %r = getWord(%arg, 1);
+    if (%m != KeyMenu::current()) {
+        return;
+    }
+    %i = Obj::get(%m, "top") + %r;
+    if (%i >= Obj::get(%m, "n")) {
+        return;
+    }
+    Obj::set(%m, "sel", %i);
+    KeyMenu::keySelect();
 }

@@ -114,6 +114,10 @@ Class::create("HudPanel");
 
 // Obj::new("HudPanel", x, y, width, height, shaded)
 // shaded = 1 gives a dark background; leave it off for text only.
+// shaded = 2 gives a titled frame: a dark panel with a thin outline inside it and the
+// title sitting on the outline's top edge. Place labels inside from y = 22 down. The
+// outline is green; change it with HudPanel::setColor(%panel, "r g b"), or set
+// $HudKit::FrameColor before the first frame is made.
 function HudPanel::init(%this, %x, %y, %w, %h, %shaded)
 {
     %name = Obj::newKey();                  // set when made with Obj::named
@@ -128,7 +132,7 @@ function HudPanel::init(%this, %x, %y, %w, %h, %shaded)
     }
     // Hud::New does nothing if a panel with this name already exists, so a
     // re-run reuses the same GUI object.
-    if (%shaded == 1) {
+    if (%shaded == 1 || %shaded == 2) {
         Hud::New(%name, %x, %y, %w, %h, "HudKit::noop", "HudKit::noop", "shaded");
     }
     else {
@@ -139,6 +143,9 @@ function HudPanel::init(%this, %x, %y, %w, %h, %shaded)
     }
     Control::SetVisible(%name, true);
     HudPanel::attach(%this);                // on the play screen straight away
+    if (%shaded == 2) {
+        HudPanel::makeFrame(%this, %w, %h);
+    }
 }
 
 function HudPanel::name(%this)
@@ -165,6 +172,56 @@ function HudPanel::attach(%this)
     removeFromSet(playGui, %handle);     // so it is never in the set twice
     addToSet(playGui, %handle);
     $HudKit::Attached[%name] = 1;
+}
+
+// The extra pieces of a titled frame, each a child of the panel, so the HUD manager
+// owns them all: first the outline, then the title label on top of its edge. They
+// are created once, so running again is safe.
+function HudPanel::makeFrame(%this, %w, %h)
+{
+    %name = Obj::get(%this, "name");
+    %outline = %name @ "Outline";
+    %tab = %name @ "Tab";
+    Obj::set(%this, "outline", %outline);
+    Obj::set(%this, "tab", %tab);
+    Obj::set(%this, "w", %w);
+    if ($HudKit::LabelMade[%outline] != 1) {
+        $HudKit::LabelMade[%outline] = 1;
+        %color = $HudKit::FrameColor;
+        if (String::len(%color) == 0) {
+            %color = "0.172549 0.6 0.070588";
+        }
+        %o = newObject(%outline, FearGui::FGControl, 8, 14, %w - 16, %h - 22);
+        HudKit::addChild(%name, %outline);
+        %o.border = "True";
+        %o.borderColor = %color;
+        %t = newObject(%tab, FearGuiFormattedText, 16, 6, 80, 16);
+        HudKit::addChild(%name, %tab);       // props after adding, as in the tested version
+        %t.opaque = "True";
+        %t.fillColor = "0 0 0";
+    }
+    HudPanel::setTitle(%this, "");
+}
+
+// Change the title. The label grows or shrinks to fit it, and a long title is cut
+// with "...". Needs std.textfit.
+function HudPanel::setTitle(%this, %title)
+{
+    %tab = Obj::get(%this, "tab");
+    if (String::len(%tab) == 0) {
+        return;
+    }
+    %shown = Text::fit(%title, Obj::get(%this, "w") - 40);
+    Obj::set(%this, "title", %title);
+    Control::SetValue(%tab, HudText::color(2) @ " " @ HudText::escape(%shown));
+}
+
+// Change the color of a frame's outline: HudPanel::setColor(%panel, "0.2 0.7 1").
+// Each number is 0 to 1: red, green, blue.
+function HudPanel::setColor(%this, %rgb)
+{
+    %o = Control::getId(Obj::get(%this, "outline"));
+    %o.borderColor = %rgb;
 }
 
 // Add a child (a label) to a panel. A panel that is on the play screen is found by
@@ -235,6 +292,88 @@ function HudLabel::onDestroy(%this)
 {
     HudLabel::clear(%this);
 }
+
+// ------------------------------------------------------------
+// HudButton: a label that changes color under the mouse and can be clicked
+// ------------------------------------------------------------
+// The game does the work: its own menu item control shows the highlight font when the
+// mouse is over it and runs a command when it is clicked. So this needs no timer and
+// no mouse script, but it does need the mouse to be on the screen (cursorOn).
+Class::create("HudButton");
+
+// Obj::named("Key", "HudButton", panel, x, y, width, height)
+// then HudButton::setLabel(%b, "Label") and HudButton::onClick(%b, "Function", arg).
+// A click calls Function(arg, label).
+function HudButton::init(%this, %panel, %x, %y, %w, %h)
+{
+    %panelName = Obj::get(%panel, "name");
+    %name = Obj::newKey();                  // set when made with Obj::named
+    if (String::len(%name) == 0) {
+        %n = $HudKit::LabelCount[%panelName];
+        $HudKit::LabelCount[%panelName] = %n + 1;
+        %name = %panelName @ "B" @ %n;
+    }
+    Obj::set(%this, "name", %name);
+
+    if (!HudKit::check()) {
+        return;
+    }
+    // create the GUI control only once
+    if ($HudKit::LabelMade[%name] != 1) {
+        $HudKit::LabelMade[%name] = 1;
+        %b = newObject(%name, FearGui::FGMenuItem, %x, %y, %w, %h);
+        %b.align = "center";
+        %b.fontNameTag = "IDFNT_HUD_10_STANDARD";
+        %b.fontNameTagHL = "IDFNT_HUD_10_HILITE";
+        %b.fontNameTagDisabled = "IDFNT_HUD_10_DISABLED";
+        %b.active = "True";
+        %b.consoleCommand = "HudButton::click(" @ %this @ ");";
+        HudKit::addChild(%panelName, %name);
+    }
+    Control::setText(%name, "");
+}
+
+// The text. Plain text: no color tags.
+function HudButton::setLabel(%this, %label)
+{
+    Obj::set(%this, "label", %label);
+    Control::setText(Obj::get(%this, "name"), %label);
+}
+
+function HudButton::getLabel(%this)
+{
+    return Obj::get(%this, "label");
+}
+
+// Change what a click does.
+function HudButton::onClick(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+// "left", "center" or "right"
+function HudButton::align(%this, %where)
+{
+    %b = Control::getId(Obj::get(%this, "name"));
+    %b.align = %where;
+}
+
+// Called by the game when the button is clicked.
+function HudButton::click(%this)
+{
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), Obj::get(%this, "label"));
+    }
+}
+
+function HudButton::onDestroy(%this)
+{
+    HudButton::setLabel(%this, "");
+    Obj::set(%this, "fn", "");
+}
+
 
 // ------------------------------------------------------------
 // HudLines
