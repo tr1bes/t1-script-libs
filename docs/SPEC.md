@@ -235,6 +235,28 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Test::setup](#testsetup)
   - [Test::verbose](#testverbose)
   - [Test::list](#testlist)
+- [std.roster: who is on the server](#stdroster-who-is-on-the-server)
+  - [Roster::count](#rostercount)
+  - [Roster::has](#rosterhas)
+  - [Roster::team](#rosterteam)
+  - [Roster::nameAt](#rosternameat)
+  - [Roster::teamAt](#rosterteamat)
+  - [Roster::onTeam](#rosteronteam)
+  - [Roster::all](#rosterall)
+  - [Roster::refresh](#rosterrefresh)
+  - [Roster::dump](#rosterdump)
+- [std.menu: a keyboard menu on screen](#stdmenu-a-keyboard-menu-on-screen)
+  - [Menu::create](#menucreate)
+  - [Menu::add](#menuadd)
+  - [Menu::addMenu](#menuaddmenu)
+  - [Menu::keepOpen](#menukeepopen)
+  - [Menu::open](#menuopen)
+  - [Menu::close](#menuclose)
+  - [Menu::back](#menuback)
+  - [Menu::toggle](#menutoggle)
+  - [Menu::isOpen](#menuisopen)
+  - [Menu::title](#menutitle)
+  - [Menu::setKey](#menusetkey)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -2280,6 +2302,266 @@ To see it work, including a failure on purpose: `exec("test_demo.cs"); TestDemo:
 
 ---
 
+### std.roster: who is on the server
+
+The players on the server right now and which team each is on. It is read from the game when the library loads and when you connect or a map or match starts, then kept up to date as players join, leave and change team. Names ignore upper and lower case.
+
+```
+import("std.roster");
+```
+
+Functions that give back a list (`Roster::all`, `Roster::onTeam`) make a new one for you. It comes from `std.list`, so read it with `List::size` and `List::get`, and `List::destroy` it when you are done.
+
+#### Roster::count
+
+`Roster::count()`
+
+How many players are on the server.
+
+```
+echo(Roster::count());
+```
+
+#### Roster::has
+
+`Roster::has("name")`
+
+1 if that player is here.
+
+```
+if (Roster::has("Zed")) { echo("Zed is here"); }
+```
+
+#### Roster::team
+
+`Roster::team("name")`
+
+The player's team, or empty if they are not here.
+
+```
+echo(Roster::team("Zed"));    // 1
+```
+
+#### Roster::nameAt
+
+`Roster::nameAt(position)`
+
+The name at a position, counted from 0. With `teamAt` this lets you loop without making a list.
+
+```
+for (%i = 0; %i < Roster::count(); %i++) {
+    echo(Roster::nameAt(%i) @ " is on team " @ Roster::teamAt(%i));
+}
+```
+
+#### Roster::teamAt
+
+`Roster::teamAt(position)`
+
+The team of the player at that position.
+
+```
+echo(Roster::teamAt(0));
+```
+
+#### Roster::onTeam
+
+`Roster::onTeam(team)`
+
+A new list of the names on one team.
+
+```
+%names = Roster::onTeam(1);
+echo(List::join(%names, ", "));
+List::destroy(%names);
+```
+
+#### Roster::all
+
+`Roster::all()`
+
+A new list of every name.
+
+```
+%all = Roster::all();
+List::destroy(%all);
+```
+
+#### Roster::refresh
+
+`Roster::refresh()`
+
+Read everyone from the game again. This happens for you, so you rarely need it.
+
+```
+Roster::refresh();
+```
+
+#### Roster::dump
+
+`Roster::dump()`
+
+Print the roster to the console.
+
+```
+Roster::dump();
+```
+
+Listen for changes with the signal `onRosterChanged`, which passes the name, what happened (`join`, `drop` or `team`) and the team. After a full re-read it passes no name and `refresh`.
+
+```
+function MyMod::init(%this)
+{
+    Obj::Event(%this, "onRosterChanged");
+}
+
+function MyMod::onRosterChanged(%this, %name, %what, %team)
+{
+    echo(%name @ " " @ %what);
+}
+```
+
+To try it without a server: `exec("roster_demo.cs"); RosterDemo::run();`.
+
+---
+
+### std.menu: a keyboard menu on screen
+
+A list menu that you move through with the keyboard. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+
+```
+import("std.menu");
+```
+
+While a menu is open, **up** and **down** move, **return** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. The key names are the ones your `config.cs` uses; `return` for picking is a guess, so if Enter does nothing use `Menu::setKey("Select", "space")` or another key.
+
+To open a menu with a key, add a line like this to the play map in your `config.cs`:
+
+```
+bindCommand(keyboard0, make, "m", TO, "Menu::toggle($Main);");
+```
+
+#### Menu::create
+
+`Menu::create("Key", "Title", x, y, width, rows)`
+
+Make a menu. The key must be unique (letters and digits only). `rows` is how many items show at once and defaults to 8; a longer menu scrolls. Running your script again gives back the same menu with its items cleared, so you just add them again.
+
+```
+$Main = Menu::create("MyMenu", "My menu", 200, 100, 180, 6);
+```
+
+#### Menu::add
+
+`Menu::add(%menu, "label", "Function", arg)`
+
+Add an item. When it is picked the menu closes, then your function is called with `(arg, label)`, so it can open another menu if it wants. Long labels are cut to fit.
+
+```
+function MyMod::pick(%arg, %label)
+{
+    echo("picked " @ %label @ " (" @ %arg @ ")");
+}
+
+Menu::add($Main, "Say hello", "MyMod::pick", "hi");
+```
+
+#### Menu::addMenu
+
+`Menu::addMenu(%menu, "label", %submenu)`
+
+Add an item that opens a sub-menu. Escape comes back to the menu you came from.
+
+```
+Menu::addMenu($Main, "Colours", $ColourMenu);
+```
+
+#### Menu::keepOpen
+
+`Menu::keepOpen(%menu, 1)`
+
+Make the menu stay open after something is picked, which suits toggles. Use 0 to go back to closing.
+
+```
+Menu::keepOpen($Main, 1);
+```
+
+#### Menu::open
+
+`Menu::open(%menu)`
+
+Show a menu and start listening for its keys.
+
+```
+Menu::open($Main);
+```
+
+#### Menu::close
+
+`Menu::close()`
+
+Close every open menu.
+
+```
+Menu::close();
+```
+
+#### Menu::back
+
+`Menu::back()`
+
+Close the open menu and show the one it was opened from, if any. This is what escape does.
+
+```
+Menu::back();
+```
+
+#### Menu::toggle
+
+`Menu::toggle(%menu)`
+
+Open the menu if none is open, otherwise close it. Handy to bind to a key.
+
+```
+Menu::toggle($Main);
+```
+
+#### Menu::isOpen
+
+`Menu::isOpen()`
+
+1 if any menu is open. `Menu::current()` gives which one.
+
+```
+if (Menu::isOpen()) { echo("a menu is open"); }
+```
+
+#### Menu::title
+
+`Menu::title(%menu, "text")`
+
+Change the title. `Menu::clear(%menu)` removes every item.
+
+```
+Menu::title($Main, "Options");
+```
+
+#### Menu::setKey
+
+`Menu::setKey("Select", "key")`
+
+Change one of the four keys: `Up`, `Down`, `Select` or `Back`. Do it before the menu is opened.
+
+```
+Menu::setKey("Select", "space");
+```
+
+You can also drive a menu without keys, which is handy for testing: `Menu::keyUp();`, `Menu::keyDown();` and `Menu::keySelect();`.
+
+To try it: `exec("menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
+
+---
+
 ### std.timer: delays and cooldowns
 
 Call a method later, repeatedly, or at most once every so often. Timers call a **method on an object**, so you give an object and a method name.
@@ -2887,6 +3169,8 @@ config\
   hook_demo.cs                hooks demo (no server needed)
   test_demo.cs                how to write tests (one fails on purpose)
   selftest.cs                 tests the pure-script libraries (no server needed)
+  roster_demo.cs              roster demo (no server needed)
+  menu_demo.cs                a menu with a sub-menu (needs the HUD manager)
   phase_demo.cs               match phases and an event alias (no server needed)
   toast_demo.cs               stacked on-screen messages (needs the HUD manager)
   set_demo.cs                 sets demo
@@ -2952,6 +3236,12 @@ config\
     std.test\                 checks (Assert::) and named tests (Test::)
       library.cs
       test.cs
+    std.roster\               who is on the server, and their team
+      library.cs
+      roster.cs
+    std.menu\                 a keyboard menu on screen
+      library.cs
+      menu.cs
     std.set\                  sets (no duplicates)
       library.cs
       set.cs
@@ -3455,6 +3745,33 @@ Test::verbose(1);   Test::list();   Test::count();   Test::clear();
 
 Every check goes through `Assert::record`, which counts passes and failures in `$Test::Pass` and `$Test::Fail` and prints `FAIL  [Suite/test] label: expected [x] got [y]` only on failure (or `ok` lines with `Test::verbose(1)`). Values are compared with `==`, which ignores letter case on this build; `Assert::exact` compares characters with `ord`. `Assert::true` means "not empty and not the text 0", so a failed comparison, which gives 0, counts as false. Tests are kept in `$Test::Suite`, `$Test::Name` and `$Test::Fn` by position. `Test::run` clears the counts, runs the setup function, the test and the teardown function for each match in registration order, and gives back the number of failed tests. T1 has no way to catch a script error, so a test that causes one stops the run. It does not wrap the engine's own `assert("expr", "expected")`, whose reporting is not known; these checks take values, not strings to evaluate. `selftest.cs` registers a test for each pure-script library. Requires `std.class`.
 
+### `std.roster`: reference
+
+```
+import("std.roster");
+Roster::count();   Roster::has("Zed");   Roster::team("Zed");
+Roster::nameAt(i);   Roster::teamAt(i);   Roster::onTeam(1);   Roster::all();
+Roster::refresh();   Roster::clear();   Roster::dump();
+Obj::Event(%this, "onRosterChanged");     // %name, %what (join, drop, team, refresh), %team
+```
+
+A `std.map` of name to team, filled by walking `Client::getFirst` and `Client::getNext` (with `Client::getTeam`) when the library loads and on `onConnect`, `onMapLoaded` and `onMatchStart`, and then updated from `onClientJoin`, `onClientDrop` and `onClientChangeTeam`. The name seen at join is remembered by client id, so a drop still finds the right player even though ids are reused. `Roster::all` and `Roster::onTeam` return new `std.list` lists that the caller destroys. For testing, `$Roster::NameFn` and `$Roster::TeamFn` replace `Client::getName` and `Client::getTeam`. Requires `std.class`, `std.events`, `std.map`, `std.list` and `std.signal`.
+
+### `std.menu`: reference
+
+```
+import("std.menu");
+$Main = Menu::create("MyMenu", "My menu", 200, 100, 180, 6);
+Menu::add($Main, "Say hello", "MyMod::pick", "hi");     // MyMod::pick(%arg, %label)
+Menu::addMenu($Main, "Colours", $Sub);   Menu::keepOpen($Main, 1);
+Menu::open($Main);   Menu::close();   Menu::back();   Menu::toggle($Main);
+Menu::isOpen();   Menu::current();   Menu::title($Main, "text");   Menu::clear($Main);
+Menu::setKey("Select", "space");         // Up, Down, Select, Back
+Menu::keyUp();   Menu::keyDown();   Menu::keySelect();
+```
+
+A `Menu` object owns a `HudPanel` with a title label and one `HudLabel` per visible row. Items are fields on the object (`label`, `fn`, `arg`, `sub` by position); the chosen item and the first visible one are kept and scrolled together. Open menus sit in a `std.pile`, so `Menu::back` returns to the previous one. When the first menu opens, `Menu::keysOn` creates the action map `stdMenuMap.sae` with `NewActionMap`, binds the four keys with `bindCommand(keyboard0, make, "key", TO, "command")` (built with `eval` so the key name can be changed), and pushes it with `PushActionMap`; when the last menu closes it is popped with `PopActionMap`. Defaults are `up`, `down`, `return` (a guess) and `escape`. Picking an item closes all menus first (unless `keepOpen`), then calls the function with `(arg, label)`. Needs the HUD manager. Requires `std.class`, `std.hud`, `std.pile` and `std.textfit`.
+
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 
 ```
@@ -3707,6 +4024,8 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 19. Tests: `exec("test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting and hooks, and ends with `Tests: 7 run, 7 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
 
+20. Roster and menu: `exec("roster_demo.cs"); RosterDemo::run();` prints the `changed:` lines and counts in its comments and puts the real roster back at the end. With the HUD manager loaded, `exec("menu_demo.cs"); MenuDemo::run();` shows a box. Press up, down, return and escape; if Enter does nothing, run `Menu::setKey("Select", "space");` and open it again. Without keys: `Menu::keyDown(); Menu::keySelect(); Menu::keySelect();` opens the sub-menu and prints `picked Red (1)`. The probe's section 12e shows whether the action map functions are visible to `isFunction`, and 12f lists any library function name that another script of yours already defines.
+
 ---
 
 ## 12. Known limitations and history
@@ -3724,7 +4043,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 - `std.players`, `std.log`, `std.test`, `std.math`, `std.time`, `std.queue`, `std.chat`, `std.sound`, `std.state`, `std.command`, `std.menu` (see the module ideas).
 - `std.scoreboard` could use `Text::fit` for long player names.
-- `std.roster`, `std.carrier`, `std.leaders`, `std.assert`, `std.streaks`, `std.rivals`, `std.flagtime`, `std.history`, `std.log`, `std.time`, `std.math`, `std.state`, `std.bar`, `std.menu`, `std.prefs`, `std.binds`, `std.command`, `std.serverlist`.
+- `std.carrier`, `std.leaders`, `std.assert`, `std.streaks`, `std.rivals`, `std.flagtime`, `std.history`, `std.log`, `std.time`, `std.math`, `std.state`, `std.bar`, `std.prefs`, `std.binds`, `std.command`, `std.serverlist`.
 - `std.notify` and `std.alias` (see the module ideas), `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
 - Saved settings helper built on `$pref::` values.
 - Key binding helper.

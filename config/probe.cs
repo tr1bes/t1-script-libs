@@ -135,6 +135,29 @@ function Probe::run()
     }
     Probe::check("^ is exclusive or", (1 ^ 1) == 0 && (0 ^ 1) == 1);
 
+    // 12e. what std.menu and std.roster rely on. INFO only: a built-in may not show
+    // up in isFunction even when it works.
+    echo("INFO  isFunction: NewActionMap=" @ isFunction("NewActionMap") @ " PushActionMap=" @ isFunction("PushActionMap") @ " PopActionMap=" @ isFunction("PopActionMap") @ " bindCommand=" @ isFunction("bindCommand"));
+    echo("INFO  isFunction: Client::getName=" @ isFunction("Client::getName") @ " Client::getTeam=" @ isFunction("Client::getTeam") @ " Client::getNext=" @ isFunction("Client::getNext"));
+
+    // 12f. names the libraries define. If one of these is already a function BEFORE
+    // you import the libraries, another script of yours uses the same name and the
+    // two would overwrite each other (T1 ignores letter case).
+    %clash = "";
+    %names = "Menu::open Menu::add Roster::count Text::width Match::map Set::add Phase::now Hook::before Test::run Assert::equal Queue::push Pile::push Goal::add Toast::show Session::get Stats::get List::add Map::get Signal::emit Timer::after Watch::var Scoreboard::create Library::list Obj::new Class::create";
+    %nn = Str::wordCount(%names);
+    for (%i = 0; %i < %nn; %i++) {
+        if (isFunction(getWord(%names, %i))) {
+            %clash = %clash @ " " @ getWord(%names, %i);
+        }
+    }
+    if (String::len(%clash) == 0) {
+        echo("PASS  none of the library function names are already in use");
+    }
+    else {
+        echo("INFO  already defined:" @ %clash @ "  (fine if the libraries are loaded already; otherwise another script uses these names)");
+    }
+
     // 13. isFile path style used by the import system
     if (isFile("config\\libs\\lib.cs")) {
         echo("PASS  isFile sees config\\libs\\lib.cs");

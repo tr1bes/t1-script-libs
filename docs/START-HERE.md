@@ -229,6 +229,28 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Test::setup](#testsetup)
   - [Test::verbose](#testverbose)
   - [Test::list](#testlist)
+- [std.roster: who is on the server](#stdroster-who-is-on-the-server)
+  - [Roster::count](#rostercount)
+  - [Roster::has](#rosterhas)
+  - [Roster::team](#rosterteam)
+  - [Roster::nameAt](#rosternameat)
+  - [Roster::teamAt](#rosterteamat)
+  - [Roster::onTeam](#rosteronteam)
+  - [Roster::all](#rosterall)
+  - [Roster::refresh](#rosterrefresh)
+  - [Roster::dump](#rosterdump)
+- [std.menu: a keyboard menu on screen](#stdmenu-a-keyboard-menu-on-screen)
+  - [Menu::create](#menucreate)
+  - [Menu::add](#menuadd)
+  - [Menu::addMenu](#menuaddmenu)
+  - [Menu::keepOpen](#menukeepopen)
+  - [Menu::open](#menuopen)
+  - [Menu::close](#menuclose)
+  - [Menu::back](#menuback)
+  - [Menu::toggle](#menutoggle)
+  - [Menu::isOpen](#menuisopen)
+  - [Menu::title](#menutitle)
+  - [Menu::setKey](#menusetkey)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -2271,6 +2293,266 @@ Test::list();
 ```
 
 To see it work, including a failure on purpose: `exec("test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("selftest.cs"); SelfTest::run();`. It ends with `Tests: 7 run, 7 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
+
+---
+
+## std.roster: who is on the server
+
+The players on the server right now and which team each is on. It is read from the game when the library loads and when you connect or a map or match starts, then kept up to date as players join, leave and change team. Names ignore upper and lower case.
+
+```
+import("std.roster");
+```
+
+Functions that give back a list (`Roster::all`, `Roster::onTeam`) make a new one for you. It comes from `std.list`, so read it with `List::size` and `List::get`, and `List::destroy` it when you are done.
+
+### Roster::count
+
+`Roster::count()`
+
+How many players are on the server.
+
+```
+echo(Roster::count());
+```
+
+### Roster::has
+
+`Roster::has("name")`
+
+1 if that player is here.
+
+```
+if (Roster::has("Zed")) { echo("Zed is here"); }
+```
+
+### Roster::team
+
+`Roster::team("name")`
+
+The player's team, or empty if they are not here.
+
+```
+echo(Roster::team("Zed"));    // 1
+```
+
+### Roster::nameAt
+
+`Roster::nameAt(position)`
+
+The name at a position, counted from 0. With `teamAt` this lets you loop without making a list.
+
+```
+for (%i = 0; %i < Roster::count(); %i++) {
+    echo(Roster::nameAt(%i) @ " is on team " @ Roster::teamAt(%i));
+}
+```
+
+### Roster::teamAt
+
+`Roster::teamAt(position)`
+
+The team of the player at that position.
+
+```
+echo(Roster::teamAt(0));
+```
+
+### Roster::onTeam
+
+`Roster::onTeam(team)`
+
+A new list of the names on one team.
+
+```
+%names = Roster::onTeam(1);
+echo(List::join(%names, ", "));
+List::destroy(%names);
+```
+
+### Roster::all
+
+`Roster::all()`
+
+A new list of every name.
+
+```
+%all = Roster::all();
+List::destroy(%all);
+```
+
+### Roster::refresh
+
+`Roster::refresh()`
+
+Read everyone from the game again. This happens for you, so you rarely need it.
+
+```
+Roster::refresh();
+```
+
+### Roster::dump
+
+`Roster::dump()`
+
+Print the roster to the console.
+
+```
+Roster::dump();
+```
+
+Listen for changes with the signal `onRosterChanged`, which passes the name, what happened (`join`, `drop` or `team`) and the team. After a full re-read it passes no name and `refresh`.
+
+```
+function MyMod::init(%this)
+{
+    Obj::Event(%this, "onRosterChanged");
+}
+
+function MyMod::onRosterChanged(%this, %name, %what, %team)
+{
+    echo(%name @ " " @ %what);
+}
+```
+
+To try it without a server: `exec("roster_demo.cs"); RosterDemo::run();`.
+
+---
+
+## std.menu: a keyboard menu on screen
+
+A list menu that you move through with the keyboard. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+
+```
+import("std.menu");
+```
+
+While a menu is open, **up** and **down** move, **return** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. The key names are the ones your `config.cs` uses; `return` for picking is a guess, so if Enter does nothing use `Menu::setKey("Select", "space")` or another key.
+
+To open a menu with a key, add a line like this to the play map in your `config.cs`:
+
+```
+bindCommand(keyboard0, make, "m", TO, "Menu::toggle($Main);");
+```
+
+### Menu::create
+
+`Menu::create("Key", "Title", x, y, width, rows)`
+
+Make a menu. The key must be unique (letters and digits only). `rows` is how many items show at once and defaults to 8; a longer menu scrolls. Running your script again gives back the same menu with its items cleared, so you just add them again.
+
+```
+$Main = Menu::create("MyMenu", "My menu", 200, 100, 180, 6);
+```
+
+### Menu::add
+
+`Menu::add(%menu, "label", "Function", arg)`
+
+Add an item. When it is picked the menu closes, then your function is called with `(arg, label)`, so it can open another menu if it wants. Long labels are cut to fit.
+
+```
+function MyMod::pick(%arg, %label)
+{
+    echo("picked " @ %label @ " (" @ %arg @ ")");
+}
+
+Menu::add($Main, "Say hello", "MyMod::pick", "hi");
+```
+
+### Menu::addMenu
+
+`Menu::addMenu(%menu, "label", %submenu)`
+
+Add an item that opens a sub-menu. Escape comes back to the menu you came from.
+
+```
+Menu::addMenu($Main, "Colours", $ColourMenu);
+```
+
+### Menu::keepOpen
+
+`Menu::keepOpen(%menu, 1)`
+
+Make the menu stay open after something is picked, which suits toggles. Use 0 to go back to closing.
+
+```
+Menu::keepOpen($Main, 1);
+```
+
+### Menu::open
+
+`Menu::open(%menu)`
+
+Show a menu and start listening for its keys.
+
+```
+Menu::open($Main);
+```
+
+### Menu::close
+
+`Menu::close()`
+
+Close every open menu.
+
+```
+Menu::close();
+```
+
+### Menu::back
+
+`Menu::back()`
+
+Close the open menu and show the one it was opened from, if any. This is what escape does.
+
+```
+Menu::back();
+```
+
+### Menu::toggle
+
+`Menu::toggle(%menu)`
+
+Open the menu if none is open, otherwise close it. Handy to bind to a key.
+
+```
+Menu::toggle($Main);
+```
+
+### Menu::isOpen
+
+`Menu::isOpen()`
+
+1 if any menu is open. `Menu::current()` gives which one.
+
+```
+if (Menu::isOpen()) { echo("a menu is open"); }
+```
+
+### Menu::title
+
+`Menu::title(%menu, "text")`
+
+Change the title. `Menu::clear(%menu)` removes every item.
+
+```
+Menu::title($Main, "Options");
+```
+
+### Menu::setKey
+
+`Menu::setKey("Select", "key")`
+
+Change one of the four keys: `Up`, `Down`, `Select` or `Back`. Do it before the menu is opened.
+
+```
+Menu::setKey("Select", "space");
+```
+
+You can also drive a menu without keys, which is handy for testing: `Menu::keyUp();`, `Menu::keyDown();` and `Menu::keySelect();`.
+
+To try it: `exec("menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
 
 ---
 
