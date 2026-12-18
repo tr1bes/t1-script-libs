@@ -129,10 +129,13 @@ function HudPanel::init(%this, %x, %y, %w, %h, %shaded)
     // Hud::New does nothing if a panel with this name already exists, so a
     // re-run reuses the same GUI object.
     if (%shaded == 1) {
-        Hud::New::Shaded(%name, %x, %y, %w, %h, "HudKit::noop", "HudKit::noop");
+        Hud::New(%name, %x, %y, %w, %h, "HudKit::noop", "HudKit::noop", "shaded");
     }
     else {
         Hud::New(%name, %x, %y, %w, %h, "HudKit::noop", "HudKit::noop", "");
+    }
+    if (Control::getId(%name) == -1) {
+        echo("std.hud: the HUD " @ %name @ " was not created (shaded=" @ %shaded @ ").");
     }
     Control::SetVisible(%name, true);
     HudPanel::attach(%this);                // on the play screen straight away

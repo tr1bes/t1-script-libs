@@ -37,8 +37,7 @@
 // (released) line. While a menu is open an action map with the four keys is pushed on
 // top of your others (EditActionMap, PushActionMap, bindCommand), and popped when the
 // last menu closes. The break lines do nothing. The other keys keep working.
-// Binds use the device in $Menu::Device ("keyboard" unless you set it, so
-// $Menu::Device = "keyboard0"; if you need that). "return" for Select is a guess, so
+// Binds use the device in $Menu::Device ("keyboard0", the one your config.cs uses). "return" for Select is a guess, so
 // use Menu::setKey("Select", "space") or another if Enter does nothing. The menu needs your HUD manager script, like std.hud.
 
 Class::create("Menu");
@@ -278,7 +277,7 @@ function Menu::device()
     if (String::len($Menu::Device) > 0) {
         return $Menu::Device;
     }
-    return "keyboard";
+    return "keyboard0";
 }
 
 function Menu::nothing()

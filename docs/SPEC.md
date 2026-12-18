@@ -2434,7 +2434,7 @@ A list menu that you move through with the keyboard. It needs your HUD manager s
 import("std.menu");
 ```
 
-While a menu is open, **up** and **down** move, **return** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. Like any T1 key bind, each key gets a make line (pressed) and a break line (released); the break lines do nothing. `return` for picking is a guess, so if Enter does nothing use `Menu::setKey("Select", "space")` or another key. The binds use the device `keyboard`; if your game needs `keyboard0`, set `$Menu::Device = "keyboard0";` first.
+While a menu is open, **up** and **down** move, **return** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. Like any T1 key bind, each key gets a make line (pressed) and a break line (released); the break lines do nothing. `return` for picking is a guess, so if Enter does nothing use `Menu::setKey("Select", "space")` or another key. The binds use the device `keyboard0`, the one your `config.cs` uses; change it with `$Menu::Device = "keyboard";` if you need to.
 
 To open a menu with a key, call this once from your script. Nothing goes in `config.cs`:
 
