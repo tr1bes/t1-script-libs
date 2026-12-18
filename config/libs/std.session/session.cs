@@ -18,7 +18,8 @@
 //
 // How it works: just before std.stats clears itself it announces onStatsResetting,
 // and this adds the numbers to the totals first. That means a Stats::reset() you
-// call by hand counts too. A finished match is one that had at least one player.
+// call by hand counts too. A finished match is one where something was counted
+// (players who only sat there, with every number at 0, do not make a match).
 // The map name is the last one the server told us about (the map-loaded event),
 // so a finished match is filed under the map it was played on. If no map is known
 // the totals go under "unknown". Totals last until the game closes.
@@ -186,12 +187,10 @@ function SessionTracker::onMapLoaded(%this, %name, %type)
 function SessionTracker::onStatsResetting(%this)
 {
     %count = Stats::players();
-    if (%count == 0) {
-        return;                              // nothing happened: not a match
-    }
     %where = Session::currentMap();
     %stats = Stats::stats();
     %ns = Str::wordCount(%stats);
+    %any = 0;
     for (%i = 0; %i < %count; %i++) {
         %name = Stats::nameAt(%i);
         Map::incr(Session::playerMap(), %name, 0);
@@ -200,15 +199,18 @@ function SessionTracker::onStatsResetting(%this)
             Session::noteStat(%stat);
             %v = Stats::get(%name, %stat);
             if (%v != 0) {
+                %any = 1;
                 Map::incr(Session::map(%stat), %name, %v);
                 Map::incr(Session::mapMap(%stat), %where @ "|" @ %name, %v);
             }
         }
     }
-    if (String::len($Session::Matches) == 0) {
-        $Session::Matches = 0;
+    if (%any == 1) {
+        if (String::len($Session::Matches) == 0) {
+            $Session::Matches = 0;
+        }
+        $Session::Matches++;
     }
-    $Session::Matches++;
 }
 
 Obj::named("SessionTrackerApp", "SessionTracker");

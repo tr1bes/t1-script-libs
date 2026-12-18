@@ -124,6 +124,17 @@ function Probe::run()
     Probe::check("Font width is more than 0", Font::getStringPixelWidth("sf_orange214_10.pft", "abc") > 0);
     Probe::check("Longer text is wider", Font::getStringPixelWidth("sf_orange214_10.pft", "abcdef") > Font::getStringPixelWidth("sf_orange214_10.pft", "abc"));
 
+    // 12d. things the Collector script uses (std.stats, std.phase)
+    Probe::check("getSimTime gives a number", getSimTime() >= 0);
+    echo("INFO  getSimTime() = " @ getSimTime() @ "  (check this against a stopwatch: Phase::since() assumes seconds)");
+    if (isFunction("Client::getFirst")) {
+        echo("PASS  Client::getFirst exists, first client is [" @ Client::getFirst() @ "]  (-1 means nobody)");
+    }
+    else {
+        echo("INFO  Client::getFirst not found (std.stats then cannot seed players already on the server)");
+    }
+    Probe::check("^ is exclusive or", (1 ^ 1) == 0 && (0 ^ 1) == 1);
+
     // 13. isFile path style used by the import system
     if (isFile("config\\libs\\lib.cs")) {
         echo("PASS  isFile sees config\\libs\\lib.cs");

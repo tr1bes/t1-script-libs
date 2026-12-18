@@ -134,6 +134,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Stats::valueAt](#statsvalueat)
   - [Stats::add](#statsadd)
   - [Stats::reset](#statsreset)
+  - [Stats::seed](#statsseed)
   - [Stats::stats](#statsstats)
   - [Stats::dump](#statsdump)
 - [std.set: things with no duplicates](#stdset-things-with-no-duplicates)
@@ -195,18 +196,19 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Toast::show](#toastshow)
   - [Toast::clear](#toastclear)
   - [Toast::count](#toastcount)
-- [std.stack: a pile of items](#stdstack-a-pile-of-items)
-  - [Stack::create](#stackcreate)
-  - [Stack::push](#stackpush)
-  - [Stack::pop](#stackpop)
-  - [Stack::peek](#stackpeek)
-  - [Stack::size](#stacksize)
-  - [Stack::isEmpty](#stackisempty)
-  - [Stack::clear](#stackclear)
-  - [Stack::destroy](#stackdestroy)
+- [std.pile: a pile of items](#stdpile-a-pile-of-items)
+  - [Pile::create](#pilecreate)
+  - [Pile::push](#pilepush)
+  - [Pile::pop](#pilepop)
+  - [Pile::peek](#pilepeek)
+  - [Pile::size](#pilesize)
+  - [Pile::isEmpty](#pileisempty)
+  - [Pile::clear](#pileclear)
+  - [Pile::destroy](#piledestroy)
 - [std.phase: what stage the match is in](#stdphase-what-stage-the-match-is-in)
   - [Phase::now](#phasenow)
   - [Phase::is](#phaseis)
+  - [Phase::since](#phasesince)
   - [Phase::set](#phaseset)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
@@ -1114,6 +1116,16 @@ Forget every number and every player.
 Stats::reset();
 ```
 
+#### Stats::seed
+
+`Stats::seed()`
+
+Add everyone on the server right now, with zeros, using `Client::getFirst` and `Client::getNext`. It runs for you when a match, mission or connection starts and when the library loads, so a player who has not done anything yet, or who was there before you joined, still shows up. Nothing happens if those functions are missing.
+
+```
+Stats::seed();
+```
+
 #### Stats::stats
 
 `Stats::stats()`
@@ -1426,7 +1438,7 @@ To try it without a server: `exec("match_demo.cs"); MatchDemo::run();`.
 import("std.session");
 ```
 
-Just before `std.stats` clears itself it announces `onStatsResetting`, and the session adds those numbers to its totals first. So a `Stats::reset()` that you call by hand counts too. A finished match is one that had at least one player, and it is filed under the last map the server reported (or `unknown`). Totals last until the game closes.
+Just before `std.stats` clears itself it announces `onStatsResetting`, and the session adds those numbers to its totals first. So a `Stats::reset()` that you call by hand counts too. A finished match is one where something was counted (players who only sat there, with every number at 0, do not make a match), and it is filed under the last map the server reported (or `unknown`). Totals last until the game closes.
 
 #### Session::get
 
@@ -1772,97 +1784,97 @@ To try it: `exec("toast_demo.cs"); ToastDemo::run();` (needs the HUD manager). S
 
 ---
 
-### std.stack: a pile of items
+### std.pile: a pile of items
 
-A stack is a pile: the last item in is the first item out. The usual use is "go back": push where you are before moving on, and pop to return.
-
-```
-import("std.stack");
-```
-
-An empty item looks the same as an empty stack when you pop, so use `Stack::isEmpty` or `Stack::size` to tell them apart.
-
-#### Stack::create
-
-`Stack::create()`
-
-Make an empty stack. Returns its number.
+A pile (what is often called a stack) holds items so that the last item in is the first item out. The usual use is "go back": push where you are before moving on, and pop to return.
 
 ```
-%s = Stack::create();
+import("std.pile");
 ```
 
-#### Stack::push
+An empty item looks the same as an empty pile when you pop, so use `Pile::isEmpty` or `Pile::size` to tell them apart.
 
-`Stack::push(%stack, item)`
+#### Pile::create
 
-Put an item on top. Returns how many are in the stack.
+`Pile::create()`
 
-```
-Stack::push(%s, "main menu");
-```
-
-#### Stack::pop
-
-`Stack::pop(%stack)`
-
-Take the top item off. Gives nothing if the stack is empty.
+Make an empty pile. Returns its number.
 
 ```
-echo(Stack::pop(%s));
+%s = Pile::create();
 ```
 
-#### Stack::peek
+#### Pile::push
 
-`Stack::peek(%stack)`
+`Pile::push(%pile, item)`
+
+Put an item on top. Returns how many are in the pile.
+
+```
+Pile::push(%s, "main menu");
+```
+
+#### Pile::pop
+
+`Pile::pop(%pile)`
+
+Take the top item off. Gives nothing if the pile is empty.
+
+```
+echo(Pile::pop(%s));
+```
+
+#### Pile::peek
+
+`Pile::peek(%pile)`
 
 Look at the top item and leave it there.
 
 ```
-echo(Stack::peek(%s));
+echo(Pile::peek(%s));
 ```
 
-#### Stack::size
+#### Pile::size
 
-`Stack::size(%stack)`
+`Pile::size(%pile)`
 
 How many items.
 
 ```
-echo(Stack::size(%s));
+echo(Pile::size(%s));
 ```
 
-#### Stack::isEmpty
+#### Pile::isEmpty
 
-`Stack::isEmpty(%stack)`
+`Pile::isEmpty(%pile)`
 
 1 if there is nothing in it.
 
 ```
-if (Stack::isEmpty(%s)) { echo("empty"); }
+if (Pile::isEmpty(%s)) { echo("empty"); }
 ```
 
-#### Stack::clear
+#### Pile::clear
 
-`Stack::clear(%stack)`
+`Pile::clear(%pile)`
 
 Remove every item.
 
 ```
-Stack::clear(%s);
+Pile::clear(%s);
 ```
 
-#### Stack::destroy
+#### Pile::destroy
 
-`Stack::destroy(%stack)`
+`Pile::destroy(%pile)`
 
-Throw the stack away.
+Throw the pile away.
 
 ```
-Stack::destroy(%s);
+Pile::destroy(%s);
 ```
 
-To try it: `exec("stack_demo.cs"); StackDemo::run();`.
+To try it: `exec("pile_demo.cs"); PileDemo::run();`.
 
 ---
 
@@ -1903,6 +1915,16 @@ echo(Phase::now());    // playing
 
 ```
 if (Phase::is("playing")) { HudBox::show($Box); }
+```
+
+#### Phase::since
+
+`Phase::since()`
+
+Seconds spent in the current phase, from `getSimTime`. It is 0 before the first change.
+
+```
+echo(Phase::since());
 ```
 
 #### Phase::set
@@ -2536,7 +2558,7 @@ config\
   scoreboard_demo.cs          scoreboard with made-up players (needs the HUD manager)
   list_demo.cs                sorting, joining and splitting lists
   queue_demo.cs               queues and one-at-a-time hand out
-  stack_demo.cs               stacks demo
+  pile_demo.cs                piles demo
   phase_demo.cs               match phases and an event alias (no server needed)
   toast_demo.cs               stacked on-screen messages (needs the HUD manager)
   set_demo.cs                 sets demo
@@ -2590,9 +2612,9 @@ config\
     std.toast\                short messages that stack on screen
       library.cs
       toast.cs
-    std.stack\                a pile of items, last in first out
+    std.pile\                 a pile of items, last in first out
       library.cs
-      stack.cs
+      pile.cs
     std.phase\                offline, loading, warmup, playing, ended
       library.cs
       phase.cs
@@ -2921,6 +2943,7 @@ Importing it is all it takes. It listens to the game's events and keeps a tally 
 | `Stats::add("Ana", "headshots", by)` | count something yourself. `by` defaults to 1, and new stat names are created on the fly |
 | `Stats::stats()` | the names of all the stats, as one text with spaces |
 | `Stats::reset()` | forget everything |
+| `Stats::seed()` | add everyone on the server right now, with zeros (runs by itself when a match, mission or connection starts) |
 | `Stats::dump()` | print the whole table to the console |
 
 The stats it keeps: `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps` and `returns`. `deaths` counts every death, including suicides and team kills. Flag events credit the player who did it, and an automatic flag return (no player) is skipped. Numbers start again on a new connection, match or mission. If you join a match already running, they start from when you joined.
@@ -3013,7 +3036,7 @@ Session::sort("kills");   Session::nameAt(0);   Session::valueAt("kills", 0);
 Session::reset();   Session::dump();
 ```
 
-A `SessionTracker` object listens to `onStatsResetting` and adds each player's numbers to per-stat maps (and to per-map maps keyed `map|player`) before `std.stats` clears them, so a hand-called `Stats::reset()` counts too. An empty match (no players) is not counted. The map is the last one from `onMapLoaded`, so a match is filed under the map it was played on. Requires `std.class`, `std.map`, `std.signal`, `std.stats` and `std.events`.
+A `SessionTracker` object listens to `onStatsResetting` and adds each player's numbers to per-stat maps (and to per-map maps keyed `map|player`) before `std.stats` clears them, so a hand-called `Stats::reset()` counts too. A match where every number is 0 (players only sat there) is not counted. The map is the last one from `onMapLoaded`, so a match is filed under the map it was played on. Requires `std.class`, `std.map`, `std.signal`, `std.stats` and `std.events`.
 
 ### `std.goals`: reference
 
@@ -3050,22 +3073,23 @@ $Toast::X  $Toast::Y  $Toast::Width  $Toast::Lines  $Toast::Center     // set be
 
 One `ToastBoard` object (key `ToastApp`) owns a `HudPanel` and one `HudLabel` per line. Active messages are kept in arrival order and packed from the top; when one expires (a `Timer::after` with a token, so `Toast::clear` makes late timers harmless) the rest move up and the next waiting message, held in a `std.queue` as `seconds colour text`, takes the free line. Text is cut with `Text::fit` and passed through `HudText::escape`, and a `<jc>` tag centres it. Position and size are used only when the panel is first created. Needs the HUD manager. Requires `std.class`, `std.hud`, `std.timer`, `std.queue` and `std.textfit`.
 
-### `std.stack`: reference
+### `std.pile`: reference
 
 ```
-import("std.stack");
-%s = Stack::create();
-Stack::push(%s, item);   Stack::pop(%s);   Stack::peek(%s);
-Stack::size(%s);   Stack::isEmpty(%s);   Stack::clear(%s);   Stack::destroy(%s);
+import("std.pile");
+%s = Pile::create();
+Pile::push(%s, item);   Pile::pop(%s);   Pile::peek(%s);
+Pile::size(%s);   Pile::isEmpty(%s);   Pile::clear(%s);   Pile::destroy(%s);
 ```
 
-Items sit in `$Stack::Item[id_n]` with one size counter; push and pop touch only the top. Requires `std.class`.
+A pile (stack) with a name that avoids clashing with other scripts' `Stack::` functions (T1 ignores letter case). Items sit in `$Pile::Item[id_n]` with one size counter; push and pop touch only the top. Requires `std.class`.
 
 ### `std.phase`: reference
 
 ```
 import("std.phase");
 Phase::now();   Phase::is("playing");   Phase::set("warmup");
+Phase::since();            // seconds in this phase (getSimTime)
 Obj::Event(%this, "onPhase");          // MyClass::onPhase(%this, %phase, %old)
 ```
 
@@ -3317,7 +3341,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 16. Queue and toast: `exec("queue_demo.cs"); QueueDemo::run();` prints the first lines at once, then `a`, `b`, `c` two seconds apart and `d` at six seconds. With the HUD manager loaded, `exec("toast_demo.cs"); ToastDemo::run();` shows four messages stacked at the top and two more that appear as the first ones expire.
 
-17. Stack and phase: `exec("stack_demo.cs"); StackDemo::run();` prints the values in its comments. `exec("phase_demo.cs"); PhaseDemo::run();` fires events by hand and prints each phase change (offline, loading, warmup, playing, ended, offline) plus the `onMissionEnd` alias line. The alias works if "mission ending, next is Iceland" prints.
+17. Pile and phase: `exec("pile_demo.cs"); PileDemo::run();` prints the values in its comments. `exec("phase_demo.cs"); PhaseDemo::run();` fires events by hand and prints each phase change (offline, loading, warmup, playing, ended, offline) plus the `onMissionEnd` alias line. The alias works if "mission ending, next is Iceland" prints.
 
 ---
 

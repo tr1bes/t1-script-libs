@@ -12,6 +12,7 @@
 //   Stats::valueAt("kills", 0)       the value of that stat for that position
 //   Stats::add("Ana", "kills", 1)    count something yourself (by is optional)
 //   Stats::reset()                   forget everything
+//   Stats::seed()                    add everyone on the server right now, with zeros
 //   Stats::dump()                    print the table to the console
 //
 // Signals tell other mods when something changed (see std.signal):
@@ -29,6 +30,10 @@
 //   grabs       onFlagGrab       credited to the player who took the flag
 //   caps        onFlagCap
 //   returns     onFlagReturn     (an automatic return has no player and is skipped)
+//
+// Everyone already on the server is added, with zeros, when a match, mission or
+// connection starts (and when this library loads), so a player who has not done
+// anything yet still shows up, and so does one who was there before you joined.
 //
 // Your own stats work too: Stats::add("Ana", "headshots") creates "headshots".
 // Stat names are one word of letters, digits and underscores, and ignore case.
@@ -135,6 +140,21 @@ function Stats::reset()
     Signal::emit("onStatsReset");
 }
 
+// Add every player on the server right now, with zeros (nothing is counted).
+// Uses Client::getFirst and Client::getNext; does nothing when they are not there.
+function Stats::seed()
+{
+    if (!isFunction("Client::getFirst")) {
+        return;
+    }
+    for (%cl = Client::getFirst(); %cl != -1; %cl = Client::getNext(%cl)) {
+        %name = Stats::nameOf(%cl);
+        if (String::len(%name) > 0) {
+            Map::incr(Stats::playerMap(), %name, 0);
+        }
+    }
+}
+
 function Stats::dump()
 {
     %p = Stats::playerMap();
@@ -188,6 +208,7 @@ function StatsTracker::init(%this)
 function StatsTracker::reset(%this)
 {
     Stats::reset();
+    Stats::seed();
 }
 
 function StatsTracker::onClientKilled(%this, %killer, %victim, %how)
@@ -241,5 +262,6 @@ Stats::map("grabs");
 Stats::map("caps");
 Stats::map("returns");
 Stats::playerMap();
+Stats::seed();
 
 Obj::named("StatsTrackerApp", "StatsTracker");

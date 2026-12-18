@@ -15,6 +15,8 @@
 //   playing   the match is on               onMatchStart
 //   ended     the mission is ending         onMissionChange (you may know it as onMissionEnd)
 //
+//   Phase::since();          seconds spent in this phase (from getSimTime)
+//
 // So a HUD can show itself while "playing" and hide itself otherwise, instead of
 // each mod guessing from raw events. If you join a match that is already running
 // and the game never sends a match-start, the phase stays "warmup" until the next
@@ -57,6 +59,16 @@ function Phase::is(%phase)
     return 0;
 }
 
+// seconds spent in the current phase (0 before the first change). It uses
+// getSimTime, which your scripts use as a time in seconds.
+function Phase::since()
+{
+    if (String::len($Phase::At) == 0) {
+        return 0;
+    }
+    return getSimTime() - $Phase::At;
+}
+
 // change the phase and tell everyone who listens (nothing happens if it is the same)
 function Phase::set(%phase)
 {
@@ -65,6 +77,7 @@ function Phase::set(%phase)
     }
     %old = Phase::now();
     $Phase::Now = %phase;
+    $Phase::At = getSimTime();
     Signal::emit("onPhase", %phase, %old);
 }
 

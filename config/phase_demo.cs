@@ -37,6 +37,7 @@ function PhaseDemo::run()
     GameEvents::fireMatchStart();
     // phase: warmup -> playing
     echo(Phase::now());                 // playing
+    echo(Phase::since() >= 0);          // 1   (seconds in this phase, from getSimTime)
     GameEvents::fireMissionChange("Iceland");
     // mission ending, next is Iceland
     // phase: playing -> ended
