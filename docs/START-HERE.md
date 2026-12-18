@@ -108,6 +108,15 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Map::dump](#mapdump)
   - [Map::clear](#mapclear)
   - [Map::destroy](#mapdestroy)
+- [std.stats: kills, deaths and flag counts](#stdstats-kills-deaths-and-flag-counts)
+  - [Stats::get](#statsget)
+  - [Stats::players](#statsplayers)
+  - [Stats::sort](#statssort)
+  - [Stats::nameAt](#statsnameat)
+  - [Stats::valueAt](#statsvalueat)
+  - [Stats::add](#statsadd)
+  - [Stats::reset](#statsreset)
+  - [Stats::dump](#statsdump)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -772,6 +781,104 @@ Map::destroy(%kills);
 ```
 
 For maps with hundreds of entries there is a faster kind, `Map::createFast()`. See *Fast maps* under Advanced in the full spec.
+
+---
+
+## std.stats: kills, deaths and flag counts
+
+Keeps a tally for every player, with nothing to set up. As soon as you import it, it listens to the game's events and counts for you.
+
+```
+import("std.stats");
+```
+
+The stats it keeps are `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps` and `returns`. `deaths` counts every death, including suicides and team kills. Numbers start again on a new connection, match or mission. If you join a match that is already running, they start from when you joined.
+
+### Stats::get
+
+`Stats::get("name", "stat")`
+
+The number for a player and a stat, or 0 if there is none yet. Names ignore upper and lower case.
+
+```
+echo(Stats::get("Ana", "kills"));    // 7
+```
+
+### Stats::players
+
+`Stats::players()`
+
+How many players have been seen.
+
+```
+echo(Stats::players());
+```
+
+### Stats::sort
+
+`Stats::sort("stat")`
+
+Put the players in order of one stat, highest first. Then read them by position with `nameAt` and `valueAt`.
+
+```
+Stats::sort("kills");
+```
+
+### Stats::nameAt
+
+`Stats::nameAt(position)`
+
+The name at a position in the sorted order, counted from 0.
+
+```
+echo(Stats::nameAt(0));    // the top player
+```
+
+### Stats::valueAt
+
+`Stats::valueAt("stat", position)`
+
+The value of a stat for the player at that position.
+
+```
+Stats::sort("kills");
+for (%i = 0; %i < Stats::players(); %i++) {
+    echo(Stats::nameAt(%i) @ ": " @ Stats::valueAt("kills", %i));
+}
+```
+
+### Stats::add
+
+`Stats::add("name", "stat", by)`
+
+Count something yourself. `by` is optional and defaults to 1. A new stat name is created on the fly (one word, letters, digits and underscores).
+
+```
+Stats::add("Zed", "headshots");
+Stats::add("Zed", "headshots", 4);    // 5 in total
+```
+
+### Stats::reset
+
+`Stats::reset()`
+
+Forget every number and every player.
+
+```
+Stats::reset();
+```
+
+### Stats::dump
+
+`Stats::dump()`
+
+Print the whole table to the console.
+
+```
+Stats::dump();
+```
+
+Flag events credit the player who did it. An automatic flag return has no player and is skipped. To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
 
 ---
 

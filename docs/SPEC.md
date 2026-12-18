@@ -114,6 +114,15 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Map::dump](#mapdump)
   - [Map::clear](#mapclear)
   - [Map::destroy](#mapdestroy)
+- [std.stats: kills, deaths and flag counts](#stdstats-kills-deaths-and-flag-counts)
+  - [Stats::get](#statsget)
+  - [Stats::players](#statsplayers)
+  - [Stats::sort](#statssort)
+  - [Stats::nameAt](#statsnameat)
+  - [Stats::valueAt](#statsvalueat)
+  - [Stats::add](#statsadd)
+  - [Stats::reset](#statsreset)
+  - [Stats::dump](#statsdump)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -781,6 +790,104 @@ For maps with hundreds of entries there is a faster kind, `Map::createFast()`. S
 
 ---
 
+### std.stats: kills, deaths and flag counts
+
+Keeps a tally for every player, with nothing to set up. As soon as you import it, it listens to the game's events and counts for you.
+
+```
+import("std.stats");
+```
+
+The stats it keeps are `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps` and `returns`. `deaths` counts every death, including suicides and team kills. Numbers start again on a new connection, match or mission. If you join a match that is already running, they start from when you joined.
+
+#### Stats::get
+
+`Stats::get("name", "stat")`
+
+The number for a player and a stat, or 0 if there is none yet. Names ignore upper and lower case.
+
+```
+echo(Stats::get("Ana", "kills"));    // 7
+```
+
+#### Stats::players
+
+`Stats::players()`
+
+How many players have been seen.
+
+```
+echo(Stats::players());
+```
+
+#### Stats::sort
+
+`Stats::sort("stat")`
+
+Put the players in order of one stat, highest first. Then read them by position with `nameAt` and `valueAt`.
+
+```
+Stats::sort("kills");
+```
+
+#### Stats::nameAt
+
+`Stats::nameAt(position)`
+
+The name at a position in the sorted order, counted from 0.
+
+```
+echo(Stats::nameAt(0));    // the top player
+```
+
+#### Stats::valueAt
+
+`Stats::valueAt("stat", position)`
+
+The value of a stat for the player at that position.
+
+```
+Stats::sort("kills");
+for (%i = 0; %i < Stats::players(); %i++) {
+    echo(Stats::nameAt(%i) @ ": " @ Stats::valueAt("kills", %i));
+}
+```
+
+#### Stats::add
+
+`Stats::add("name", "stat", by)`
+
+Count something yourself. `by` is optional and defaults to 1. A new stat name is created on the fly (one word, letters, digits and underscores).
+
+```
+Stats::add("Zed", "headshots");
+Stats::add("Zed", "headshots", 4);    // 5 in total
+```
+
+#### Stats::reset
+
+`Stats::reset()`
+
+Forget every number and every player.
+
+```
+Stats::reset();
+```
+
+#### Stats::dump
+
+`Stats::dump()`
+
+Print the whole table to the console.
+
+```
+Stats::dump();
+```
+
+Flag events credit the player who did it. An automatic flag return has no player and is skipped. To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
+
+---
+
 ### std.timer: delays and cooldowns
 
 Call a method later, repeatedly, or at most once every so often. Timers call a **method on an object**, so you give an object and a method name.
@@ -1154,13 +1261,11 @@ The code has been written from the T1 manual, real 1.40 scripts and testing feed
 
 **Found and fixed during testing:** `getWord` returns `-1` (not an empty string) when the index is past the end of the text. Word counting no longer relies on it (see section 12).
 
-**Confirmed from real scripts:** the first argument of the flag events is the flag's team (and `eventFlagAssist` passes `%flagTeam, %cl`); `eventFlagUpdate` passes a client; `eventClientDied` runs for every death; `eventClientTeamKilled` and `eventClientSuicided` carry no damage type; `schedule` runs namespaced functions with quoted arguments; the HUD manager calls panel wake and sleep functions by name with no arguments.
+**Confirmed from real scripts:** the first argument of the flag events is the flag's team (and `eventFlagAssist` passes `%flagTeam, %cl`); `eventFlagUpdate` passes a client; `eventClientDied` runs for every death; `eventClientTeamKilled` and `eventClientSuicided` carry no damage type; `schedule` runs namespaced functions with quoted arguments; the HUD manager calls panel wake and sleep functions by name with no arguments. Your 1.40 test files assert that `String::ICompare` returns `0` for equal text, `String::findSubStr` returns `-1` when the text is not found, and that `Event::Attach` ignores letter case and attaches the same function only once.
 
 **Still to confirm on a real build** (run `probe.cs`; see section 11):
 
 - `eval` can assign a function result to a global (dynamic dispatch depends on this).
-- `String::ICompare` returns `0` for equal strings.
-- `String::findSubStr` returns `-1` when the text is not found.
 - `std.map` fast mode: keys with only letters, digits and underscores behave as expected, and global names ignore case.
 - `exec` paths are relative to `config\`, and `isFile` needs `config\\` in front.
 - Object names such as `HudKitPanel1001` work with `newObject` and `Control::SetValue` (the library avoids `::` in object names to be safe).
@@ -1235,6 +1340,7 @@ config\
   import_demo.cs              example mod using libraries
   timer_demo.cs               timers and cooldowns demo
   map_demo.cs                 maps demo
+  stats_demo.cs               stats demo (no server needed)
   event_demo.cs               Obj::Event demo (no server needed)
   examples\
     loop_demo.cs              circular import demo (with four tiny libraries in loop_demo\)
@@ -1262,6 +1368,9 @@ config\
     std.map\                  key/value maps
       library.cs
       map.cs
+    std.stats\                per-player kills, deaths and flag counts
+      library.cs
+      stats.cs
     std.hud\                  HUD panels, labels and feeds (sits on the Hud.cs manager)
       library.cs
       hud.cs
@@ -1546,6 +1655,35 @@ for (%i = 0; %i < Map::size(%kills); %i++) {
 }
 ```
 
+### `std.stats`: per-player tallies
+
+```
+import("std.stats");
+```
+
+Importing it is all it takes. It listens to the game's events and keeps a tally for every player it sees.
+
+| Function | Purpose |
+|---|---|
+| `Stats::get("Ana", "kills")` | the number, or 0 if there is none yet. Names ignore letter case |
+| `Stats::players()` | how many players have been seen |
+| `Stats::sort("kills")` | put the players in order of one stat, highest first |
+| `Stats::nameAt(i)`, `Stats::valueAt("kills", i)` | read the sorted list by position, counted from 0 |
+| `Stats::add("Ana", "headshots", by)` | count something yourself. `by` defaults to 1, and new stat names are created on the fly |
+| `Stats::reset()` | forget everything |
+| `Stats::dump()` | print the whole table to the console |
+
+The stats it keeps: `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps` and `returns`. `deaths` counts every death, including suicides and team kills. Flag events credit the player who did it, and an automatic flag return (no player) is skipped. Numbers start again on a new connection, match or mission. If you join a match already running, they start from when you joined.
+
+```
+Stats::sort("kills");
+for (%i = 0; %i < Stats::players(); %i++) {
+    echo(Stats::nameAt(%i) @ ": " @ Stats::valueAt("kills", %i));
+}
+```
+
+To test without a game, set `$Stats::NameFn` to a function that turns a client id into a name and fire events by hand, as `stats_demo.cs` does. Requires `std.class`, `std.events` and `std.map`.
+
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 
 ```
@@ -1778,9 +1916,10 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 3. Run the import demo: `exec("import_demo.cs"); ImportDemo::run();`. It should list `std.class`, `std.events` and `std.list` (each at version 1.0.0), then print the last three chat lines (`two`, `three`, `four`) and finish with `lines after connect: 0`.
 4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
 5. Run the map demo: `exec("map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
-6. Run the event demo: `exec("event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
-7. Circular import: `exec("examples\\loop_demo.cs"); LoopDemo::run();`. The importer prints that `demo.a` and `demo.b` form a loop, neither loads, and `import` returns 0. The no-loop pair (`demo.c` needing `demo.d`) loads both and returns 1. Expected lines are in the comments.
-8. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it.
+6. Run the stats demo: `exec("stats_demo.cs"); StatsDemo::run();`. It fires events by hand for three pretend players and prints their counts. For example `Ana` has 2 kills, `Bob` has 3 deaths and the ranked list is Ana, Zed, Bob. The expected lines are in the comments.
+7. Run the event demo: `exec("event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
+8. Circular import: `exec("examples\\loop_demo.cs"); LoopDemo::run();`. The importer prints that `demo.a` and `demo.b` form a loop, neither loads, and `import` returns 0. The no-loop pair (`demo.c` needing `demo.d`) loads both and returns 1. Expected lines are in the comments.
+9. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it.
 
 ---
 
@@ -1798,7 +1937,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 ## 13. Ideas for later
 
 - `std.players`, `std.log`, `std.test`, `std.math`, `std.time`, `std.queue`, `std.chat`, `std.sound`, `std.state`, `std.command`, `std.menu` (see the module ideas).
-- `std.stats`, `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
+- `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
 - Saved settings helper built on `$pref::` values.
 - Key binding helper.
 - Replace the `eval` in `Fn::call` with the `*$var()` indirect call (needs a test that it accepts arguments and returns values).

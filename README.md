@@ -39,6 +39,7 @@ Obj::new("Greeter");
 | `std.class` | classes, instances, inheritance, mixins |
 | `std.events` | the game's own events (flags, kills, joins) as class methods |
 | `std.list` | lists |
+| `std.stats` | kills, deaths and flag counts per player, kept for you |
 | `std.timer` | delayed and repeating calls, cooldowns |
 | `std.map` | key/value maps: `incr`, `sortByValue`, `each` (a fast mode is in the Advanced section) |
 | `std.hud` | `HudBox`, a box with text on screen (needs a `Hud::New` manager script) |
@@ -52,6 +53,7 @@ exec("demo_classes.cs"); Demo::run();
 exec("import_demo.cs");  ImportDemo::run();
 exec("timer_demo.cs");   TimerDemo::run();
 exec("map_demo.cs");     MapDemo::run();
+exec("stats_demo.cs");   StatsDemo::run();
 exec("event_demo.cs");   EventDemo::run();
 
 // HUD examples (need your HUD manager, Hud.cs, loaded):
