@@ -53,7 +53,7 @@ function Matcher::match(%pat, %msg)
     for (%p = 0; %p < %pn; %p++) {
         %w = getWord(%pat, %p);
 
-        if (String::getSubStr(%w, 0, 1) == "{") {
+        if (String::starts(%w, "{")) {
             // placeholder: needs at least one word
             if (%mi >= %mn) {
                 return 0;

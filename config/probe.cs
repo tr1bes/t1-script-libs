@@ -102,6 +102,21 @@ function Probe::run()
     Probe::check("String::findSubStr finds", String::findSubStr("1.2.3", ".") == 1);
     Probe::check("String::findSubStr gives -1 when absent", String::findSubStr("123", ".") == -1);
 
+    // 12b. the other String functions (from the 1.40 test files). std.matcher uses
+    // String::starts; the rest are here so a run shows which ones your build has.
+    Probe::check("String::starts true", String::starts("abcdefghi", "abcd") == 1);
+    Probe::check("String::starts false", String::starts("abcdefghi", "bcd") != 1);
+    Probe::check("String::ends true", String::ends("abcdefghi", "fghi") == 1);
+    Probe::check("String::ends false", String::ends("abcdefghi", "abcd") != 1);
+    Probe::check("String::left", String::left("abcdefghi", 3) == "abc");
+    Probe::check("String::right", String::right("abcdefghi", 3) == "ghi");
+    Probe::check("String::trim", String::trim("   a b   ") == "a b");
+    Probe::check("String::replace", String::replace("a b c", " ", "::") == "a::b::c");
+    Probe::check("String::char", String::char("aBc", 1) == "B");
+    Probe::check("String::empty on spaces", String::empty("     ") == 1);
+    Probe::check("String::empty on nothing", String::empty("") == 1);
+    echo("INFO  String::empty(\"0\") gives [" @ String::empty("0") @ "]  (it must NOT be 1 before it can replace String::len(x) == 0)");
+
     // 13. isFile path style used by the import system
     if (isFile("config\\libs\\lib.cs")) {
         echo("PASS  isFile sees config\\libs\\lib.cs");

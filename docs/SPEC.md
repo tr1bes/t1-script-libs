@@ -1280,7 +1280,7 @@ These were gathered from the TRIBES Script Programming manual (Jacob "Vage" Gohl
 |---|---|---|
 | Variables | `%local`, `$global`, `$a::b` namespaced globals, created on first assignment | used |
 | Strings | `@` joins strings (confirmed running). Real scripts also use `~` to join | `@` used |
-| Compare | `==` and `!=` are used on strings in real scripts. Case sensitivity is not confirmed, so case-insensitive tests use `String::ICompare(a, b) == 0` | used |
+| Compare | `==` and `!=` are used on strings in real scripts. Case-insensitive tests use `String::ICompare(a, b) == 0` (your test files assert `0` for equal text) | used |
 | Empty test | `String::len(x) == 0`, so a value of `0` is never mistaken for `""` | used |
 | Operators | `++ -- += &&` `\|\|` `!` and `^` appear in real scripts | `++ += && \|\| !` used |
 | Ternary, switch | `? :` and `switch/case/break/default` appear in real 1.40 scripts | avoided in libraries |
@@ -1288,7 +1288,10 @@ These were gathered from the TRIBES Script Programming manual (Jacob "Vage" Gohl
 | Functions | `function Name::method(%args) { ... }` | used |
 | `getWord(text, i)` | 0-based. **Returns `-1` past the end** | used only in range |
 | `String::len`, `String::getSubStr(str, start, length)` | length, not end index | used |
-| `String::findSubStr` | assumed `-1` when absent | used (version parsing, word count) |
+| `String::findSubStr` | `-1` when absent (asserted by your test files) | used (version parsing, word count) |
+| `String::starts`, `String::ends` | `1` when the text starts or ends with the other text | `starts` used (`std.matcher`) |
+| `String::left`, `String::right`, `String::trim`, `String::replace`, `String::char`, `String::insert`, `String::toupper`, `String::tolower`, `String::lpad`, `String::rpad`, `String::cpad` | from your 1.40 test files; `probe.cs` checks the common ones | not used yet |
+| `String::empty` | true for text of only spaces. Whether `String::empty("0")` is false is not known, so the libraries still test `String::len(x) == 0` | not used |
 | `String::explode(text, sep, "arr")` | fills `$arr[0..]`, returns count | not used |
 | `$Name++` on an unset global | works without initialising it (seen in a real script). Globals also appear case-insensitive there (`$Schedule::id` and `$Schedule::ID` are one variable), so avoid names that differ only by case | noted |
 | `String::Escape` | seen in a real script; not used here | not used |
