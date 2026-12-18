@@ -40,7 +40,7 @@
 // Binds use the device in $Menu::Device ("keyboard0", the one your config.cs uses). Enter ("return") did not work as the Select key, so space is the default;
 // change it with Menu::setKey("Select", "key") before the menu is opened. The menu needs your HUD manager script, like std.hud.
 
-$Menu::Version = "1.0.3";
+$Menu::Version = "1.0.4";
 
 Class::create("Menu");
 
@@ -282,6 +282,14 @@ function Menu::device()
     return "keyboard0";
 }
 
+// set $Menu::Debug = 1; to see each key press arrive
+function Menu::say(%what)
+{
+    if ($Menu::Debug == 1) {
+        echo("menu: " @ %what @ " (open: " @ Menu::isOpen() @ ", current: " @ Menu::current() @ ")");
+    }
+}
+
 function Menu::nothing()
 {
     return 0;
@@ -322,6 +330,7 @@ function Menu::openKey(%m, %key)
 
 function Menu::keyUp()
 {
+    Menu::say("up");
     %m = Menu::current();
     if (String::len(%m) == 0) {
         return;
@@ -341,6 +350,7 @@ function Menu::keyUp()
 
 function Menu::keyDown()
 {
+    Menu::say("down");
     %m = Menu::current();
     if (String::len(%m) == 0) {
         return;
@@ -360,6 +370,7 @@ function Menu::keyDown()
 
 function Menu::keySelect()
 {
+    Menu::say("select");
     %m = Menu::current();
     if (String::len(%m) == 0) {
         return;

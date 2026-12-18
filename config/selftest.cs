@@ -109,9 +109,9 @@ function SelfTest::queue()
 function SelfTest::pile()
 {
     %s = Pile::create();
-    Pile::push(%s, "main");  Pile::push(%s, "options");  Pile::push(%s, "colours");
-    Assert::equal(Pile::peek(%s), "colours", "peek is the top");
-    Assert::equal(Pile::pop(%s), "colours", "last in, first out");
+    Pile::push(%s, "main");  Pile::push(%s, "options");  Pile::push(%s, "colors");
+    Assert::equal(Pile::peek(%s), "colors", "peek is the top");
+    Assert::equal(Pile::pop(%s), "colors", "last in, first out");
     Assert::equal(Pile::pop(%s), "options", "second");
     Assert::equal(Pile::size(%s), 1, "size");
     Assert::equal(Pile::pop(%s), "main", "third");

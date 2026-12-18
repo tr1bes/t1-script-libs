@@ -6,8 +6,8 @@
 // A box appears. Up and down move, space picks, escape goes back. You can also
 // drive it by hand, with no keys:
 //
-//   Menu::keyDown();      the highlight moves to "Colours >"
-//   Menu::keySelect();    the Colours sub-menu opens
+//   Menu::keyDown();      the highlight moves to "Colors >"
+//   Menu::keySelect();    the Colors sub-menu opens
 //   Menu::keySelect();    picks "Red":  picked Red (1)   and the menu closes
 //   Menu::isOpen();       0
 //
@@ -23,14 +23,14 @@ function MenuDemo::pick(%arg, %label)
 
 function MenuDemo::run()
 {
-    $MenuDemo::Sub = Menu::create("DemoSub", "Colours", 200, 100, 180, 6);
+    $MenuDemo::Sub = Menu::create("DemoSub", "Colors", 200, 100, 180, 6);
     Menu::add($MenuDemo::Sub, "Red", "MenuDemo::pick", 1);
     Menu::add($MenuDemo::Sub, "Green", "MenuDemo::pick", 2);
     Menu::add($MenuDemo::Sub, "Blue", "MenuDemo::pick", 3);
 
     $MenuDemo::Main = Menu::create("DemoMenu", "Demo menu", 200, 100, 180, 6);
     Menu::add($MenuDemo::Main, "Say hello", "MenuDemo::pick", "hi");
-    Menu::addMenu($MenuDemo::Main, "Colours", $MenuDemo::Sub);
+    Menu::addMenu($MenuDemo::Main, "Colors", $MenuDemo::Sub);
     Menu::add($MenuDemo::Main, "A rather long menu item that has to be cut to fit", "MenuDemo::pick", "long");
 
     Menu::openKey($MenuDemo::Main, "m");

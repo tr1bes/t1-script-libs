@@ -10,7 +10,7 @@
 //
 // It measures with Font::getStringPixelWidth, the same call StatHUD uses, and
 // starts with the font StatHUD uses (Text::font() tells you which is in use). Use the plain text: fit and
-// wrap BEFORE you add colour tags or HudText::escape, because tags have no
+// wrap BEFORE you add color tags or HudText::escape, because tags have no
 // width of their own and would be counted.
 //
 // Text::wrap never breaks a word, so a single word wider than the width gets a

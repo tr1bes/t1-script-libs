@@ -1350,7 +1350,7 @@ Measure text in pixels and make it fit a width. It uses the same font call as St
 import("std.textfit");
 ```
 
-Fit or wrap the plain text **before** you add colour tags or `HudText::escape`, because tags have no width of their own and would be counted.
+Fit or wrap the plain text **before** you add color tags or `HudText::escape`, because tags have no width of their own and would be counted.
 
 #### Text::width
 
@@ -1799,9 +1799,9 @@ $Toast::Center = 1;     // 0 for left-aligned
 
 #### Toast::show
 
-`Toast::show("text", seconds, colour)`
+`Toast::show("text", seconds, color)`
 
-Show a message. `seconds` is optional and defaults to 4. `colour` is optional and is a number as used by `HudText::color`.
+Show a message. `seconds` is optional and defaults to 4. `color` is optional and is a number as used by `HudText::color`.
 
 ```
 Toast::show("Ana captured the flag");
@@ -2474,7 +2474,7 @@ Menu::add($Main, "Say hello", "MyMod::pick", "hi");
 Add an item that opens a sub-menu. Escape comes back to the menu you came from.
 
 ```
-Menu::addMenu($Main, "Colours", $ColourMenu);
+Menu::addMenu($Main, "Colors", $ColorMenu);
 ```
 
 #### Menu::keepOpen
@@ -2763,7 +2763,7 @@ $Box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
 
 `HudBox::setText(%box, text)`
 
-Change the text. Colour tags such as `HudText::color(2)` work.
+Change the text. Color tags such as `HudText::color(2)` work.
 
 ```
 HudBox::setText($Box, "hello");
@@ -2823,7 +2823,7 @@ HudBox::attach($Box);
 
 `HudText::color(number)`
 
-A colour tag to put in your text.
+A color tag to put in your text.
 
 ```
 HudBox::setText($Box, HudText::color(2) @ "green text");
@@ -3066,7 +3066,7 @@ Then `import("mylib");` loads `std.list` first, then your file.
 
 ## 1. Goals
 
-- Let T1 script authors write **class-style code** (classes, inheritance, instances, reusable behaviour) so they stop copying the same code between mods.
+- Let T1 script authors write **class-style code** (classes, inheritance, instances, reusable behavior) so they stop copying the same code between mods.
 - Provide an **import system** so shared code lives in **libraries** that load once, in dependency order, with version checks and name-clash warnings.
 - Ship a small **standard library** (game events, text matching, lists, maps, timers, HUD pieces) written in that style.
 - Look and feel like normal T1 script. New ideas are function calls (`import("std.list")`, `Class::create("Vehicle")`), not new syntax, so beginners can read it.
@@ -3133,7 +3133,7 @@ These were gathered from the TRIBES Script Programming manual (Jacob "Vage" Gohl
 | Events | `Event::Attach(eventName, "Function")` (bare function names also work). The game raises events with `Event::Trigger(eventX, args...)`, and a few callers read the handler's return value (`eventPopup` returns `mute`, `eventConnectionError` returns `ignore`), so the library handlers return nothing | used |
 | Client | `Client::getFirst`, `getNext` (end on `-1`), `getName`, `getTeam`. Your own client id is the plain function `getManagerId()` (not `Client::getManagerId`), so your name is `Client::GetName(getManagerId())`. `getSimTime()` | used in examples |
 | GUI | `newObject(name, FearGuiFormattedText, x, y, w, h)`, `addToSet`, `removeFromSet`, `Control::SetValue`, `Control::SetVisible` | used (HUD) |
-| HUD text tags | `<f1>`..`<f3>` font/colour, `<b3,3:path>` bitmap | used (HUD) |
+| HUD text tags | `<f1>`..`<f3>` font/color, `<b3,3:path>` bitmap | used (HUD) |
 
 ### Event names confirmed in real scripts
 
@@ -3437,7 +3437,7 @@ Loaded once from `autoexec.cs`. It does not depend on any other library.
 | `Library::provides("Ns1 Ns2")` | register the namespaces the library defines; warns if another library already owns one |
 | `Library::files("a.cs b.cs")` | run these files (names without spaces, relative to the library folder) |
 
-### Behaviour
+### Behavior
 
 - A manifest is ordinary script that runs top to bottom, so `requires` loads dependencies **before** `files` runs.
 - Each library loads once, however many mods import it.
@@ -3648,7 +3648,7 @@ Text::wrap("a long sentence", 140);              // lines joined with "\n"
 Text::setFont("sf_orange214_10.pft");
 ```
 
-Measures with `Font::getStringPixelWidth($Text::Font, text)`; the default font is the one StatHUD uses. `fit` finds the longest cut by binary search. `wrap` never splits a word. Use it on plain text, before colour tags or `HudText::escape`. Requires `std.class`.
+Measures with `Font::getStringPixelWidth($Text::Font, text)`; the default font is the one StatHUD uses. `fit` finds the longest cut by binary search. `wrap` never splits a word. Use it on plain text, before color tags or `HudText::escape`. Requires `std.class`.
 
 ### `std.match`: reference
 
@@ -3702,11 +3702,11 @@ Items sit in `$Queue::Item[id_n]` with a head and a tail counter, so `pop` never
 
 ```
 import("std.toast");
-Toast::show("text", seconds, colour);   Toast::clear();   Toast::count();
+Toast::show("text", seconds, color);   Toast::clear();   Toast::count();
 $Toast::X  $Toast::Y  $Toast::Width  $Toast::Lines  $Toast::Center     // set before the first show
 ```
 
-One `ToastBoard` object (key `ToastApp`) owns a `HudPanel` and one `HudLabel` per line. Active messages are kept in arrival order and packed from the top; when one expires (a `Timer::after` with a token, so `Toast::clear` makes late timers harmless) the rest move up and the next waiting message, held in a `std.queue` as `seconds colour text`, takes the free line. Text is cut with `Text::fit` and passed through `HudText::escape`, and a `<jc>` tag centres it. Position and size are used only when the panel is first created. Needs the HUD manager. Requires `std.class`, `std.hud`, `std.timer`, `std.queue` and `std.textfit`.
+One `ToastBoard` object (key `ToastApp`) owns a `HudPanel` and one `HudLabel` per line. Active messages are kept in arrival order and packed from the top; when one expires (a `Timer::after` with a token, so `Toast::clear` makes late timers harmless) the rest move up and the next waiting message, held in a `std.queue` as `seconds color text`, takes the free line. Text is cut with `Text::fit` and passed through `HudText::escape`, and a `<jc>` tag centers it. Position and size are used only when the panel is first created. Needs the HUD manager. Requires `std.class`, `std.hud`, `std.timer`, `std.queue` and `std.textfit`.
 
 ### `std.pile`: reference
 
@@ -3774,7 +3774,7 @@ A `std.map` of name to team, filled by walking `Client::getFirst` and `Client::g
 import("std.menu");
 $Main = Menu::create("MyMenu", "My menu", 200, 100, 180, 6);
 Menu::add($Main, "Say hello", "MyMod::pick", "hi");     // MyMod::pick(%arg, %label)
-Menu::addMenu($Main, "Colours", $Sub);   Menu::keepOpen($Main, 1);
+Menu::addMenu($Main, "Colors", $Sub);   Menu::keepOpen($Main, 1);
 Menu::open($Main);   Menu::close();   Menu::back();   Menu::toggle($Main);
 Menu::isOpen();   Menu::current();   Menu::title($Main, "text");   Menu::clear($Main);
 Menu::setKey("Select", "space");         // Up, Down, Select, Back

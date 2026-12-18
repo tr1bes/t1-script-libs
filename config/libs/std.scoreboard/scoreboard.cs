@@ -18,7 +18,7 @@
 //
 // The columns are any stats from std.stats, including your own. The first one is
 // what it ranks by unless you call sortBy. It shows the top eight players and
-// colours your own name. It redraws by itself shortly after any number changes.
+// colors your own name. It redraws by itself shortly after any number changes.
 // Needs your HUD manager script (the one with Hud::New), like std.hud.
 //
 // Each column is its own text area, so the numbers line up whatever the font.
@@ -101,24 +101,24 @@ function Scoreboard::redraw(%this)
     %text = HudText::color(3) @ "Name\n";
     for (%i = 0; %i < %shown; %i++) {
         %name = Stats::nameAt(%i);
-        %text = %text @ Scoreboard::colour(%name, %me) @ HudText::escape(%name) @ "\n";
+        %text = %text @ Scoreboard::color(%name, %me) @ HudText::escape(%name) @ "\n";
     }
     HudLabel::setText(Obj::get(%this, "nameLabel"), %text);
 
-    // one column per stat, centred
+    // one column per stat, centered
     for (%c = 0; %c < %n; %c++) {
         %stat = getWord(%columns, %c);
         %text = "<jc>" @ HudText::color(3) @ Scoreboard::title(%stat) @ "\n";
         for (%i = 0; %i < %shown; %i++) {
             %name = Stats::nameAt(%i);
-            %text = %text @ Scoreboard::colour(%name, %me) @ Stats::valueAt(%stat, %i) @ "\n";
+            %text = %text @ Scoreboard::color(%name, %me) @ Stats::valueAt(%stat, %i) @ "\n";
         }
         HudLabel::setText(Obj::get(%this, "col" @ %c), %text);
     }
 }
 
 // your own name is highlighted
-function Scoreboard::colour(%name, %me)
+function Scoreboard::color(%name, %me)
 {
     if (Str::eq(%name, %me)) {
         return HudText::color(2);

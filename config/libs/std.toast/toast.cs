@@ -4,7 +4,7 @@
 //
 //   Toast::show("Ana captured the flag");              // 4 seconds
 //   Toast::show("Match starts in a minute", 8);        // 8 seconds
-//   Toast::show("Warning!", 5, 3);                     // colour 3 (HudText::color)
+//   Toast::show("Warning!", 5, 3);                     // color 3 (HudText::color)
 //   Toast::clear();                                    // remove everything
 //
 // Messages stack from the top down, in the order they arrived. When all the lines
@@ -17,7 +17,7 @@
 // Where it sits: set these BEFORE the first Toast::show (they are used once, and
 // your HUD manager remembers where you drag the panel afterwards):
 //   $Toast::X = 170;  $Toast::Y = 40;  $Toast::Width = 300;  $Toast::Lines = 4;
-//   $Toast::Center = 1;      1 centres each message (0 = left-aligned)
+//   $Toast::Center = 1;      1 centers each message (0 = left-aligned)
 //
 // Needs your HUD manager script (the one with Hud::New), like std.hud.
 
@@ -51,7 +51,7 @@ function ToastBoard::add(%this, %text, %seconds, %color)
         ToastBoard::place(%this, %text, %seconds, %color);
     }
     else {
-        // the queue holds "seconds colour text"; colour is - for none
+        // the queue holds "seconds color text"; color is - for none
         if (String::len(%color) == 0) {
             %color = "-";
         }

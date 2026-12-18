@@ -25,7 +25,7 @@
 //
 // and a few text helpers:
 //
-//   HudText::color(2)            "<f2>"   font/colour 2, as used in CTFHud
+//   HudText::color(2)            "<f2>"   font/color 2, as used in CTFHud
 //   HudText::escape(%name)       makes player names safe inside HUD text
 //   HudText::image(%path, 3, 3)  "<b3,3:path>"  a bitmap inside text
 //
@@ -237,7 +237,7 @@ function HudLabel::init(%this, %panel, %x, %y, %w, %h)
     }
 }
 
-// Text can use the colour and bitmap tags from HudText::.
+// Text can use the color and bitmap tags from HudText::.
 function HudLabel::setText(%this, %text)
 {
     Obj::set(%this, "text", %text);

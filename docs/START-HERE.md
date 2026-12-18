@@ -1344,7 +1344,7 @@ Measure text in pixels and make it fit a width. It uses the same font call as St
 import("std.textfit");
 ```
 
-Fit or wrap the plain text **before** you add colour tags or `HudText::escape`, because tags have no width of their own and would be counted.
+Fit or wrap the plain text **before** you add color tags or `HudText::escape`, because tags have no width of their own and would be counted.
 
 ### Text::width
 
@@ -1793,9 +1793,9 @@ $Toast::Center = 1;     // 0 for left-aligned
 
 ### Toast::show
 
-`Toast::show("text", seconds, colour)`
+`Toast::show("text", seconds, color)`
 
-Show a message. `seconds` is optional and defaults to 4. `colour` is optional and is a number as used by `HudText::color`.
+Show a message. `seconds` is optional and defaults to 4. `color` is optional and is a number as used by `HudText::color`.
 
 ```
 Toast::show("Ana captured the flag");
@@ -2468,7 +2468,7 @@ Menu::add($Main, "Say hello", "MyMod::pick", "hi");
 Add an item that opens a sub-menu. Escape comes back to the menu you came from.
 
 ```
-Menu::addMenu($Main, "Colours", $ColourMenu);
+Menu::addMenu($Main, "Colors", $ColorMenu);
 ```
 
 ### Menu::keepOpen
@@ -2757,7 +2757,7 @@ $Box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
 
 `HudBox::setText(%box, text)`
 
-Change the text. Colour tags such as `HudText::color(2)` work.
+Change the text. Color tags such as `HudText::color(2)` work.
 
 ```
 HudBox::setText($Box, "hello");
@@ -2817,7 +2817,7 @@ HudBox::attach($Box);
 
 `HudText::color(number)`
 
-A colour tag to put in your text.
+A color tag to put in your text.
 
 ```
 HudBox::setText($Box, HudText::color(2) @ "green text");

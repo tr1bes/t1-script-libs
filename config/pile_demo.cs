@@ -10,10 +10,10 @@ function PileDemo::run()
     %s = Pile::create();
     Pile::push(%s, "main menu");
     Pile::push(%s, "options");
-    Pile::push(%s, "colours");
+    Pile::push(%s, "colors");
     echo(Pile::size(%s));         // 3
-    echo(Pile::peek(%s));         // colours
-    echo(Pile::pop(%s));          // colours
+    echo(Pile::peek(%s));         // colors
+    echo(Pile::pop(%s));          // colors
     echo(Pile::pop(%s));          // options
     echo(Pile::size(%s));         // 1
     echo(Pile::pop(%s));          // main menu
