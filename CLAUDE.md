@@ -1,0 +1,42 @@
+# T1 Script Libraries: notes for Claude
+
+Plain Tribes 1 (v1.40) console script: classes, mixins, an import system and standard libraries. No plugin. Client-side first. Standalone: do not reference other projects.
+
+Goal: make scripting simpler. If something looks like combobulated junk, it is wrong. New ideas are function calls, not new syntax. Keep it T1-style and beginner-friendly.
+
+## Layout
+- `config/` is the game's config folder. `lib.cs` is loaded once from `autoexec.cs`.
+- `config/libs/<std.name>/` holds one library each (`library.cs` manifest plus code, and a `*_demo.cs`).
+- `config/selftest.cs` (expect `Tests: 11 run, 11 passed, 0 failed`), `probe.cs`, `menu_probe.cs`, `keys_probe.cs` are in-game checks.
+- `examples/` holds rewritten user scripts (for example `StatHUD.acs.cs`).
+- `docs/SPEC.md`, `docs/START-HERE.md`, `T1-Script-Libraries.md` and the README are the docs. START-HERE and `helpdata.cs` are generated.
+
+## Conventions
+- American English spelling (color, behavior, centers).
+- Keep mixins. Do not add dot syntax, `Setting::` functions, `std.notify`, `std.alias`, `std.anchor`, `std.pair`, `std.layout` or `std.decorate`.
+- Do not make users wire events by hand: use `Obj::Event(%this, event, function)`.
+- HUD and app code must be safe to re-run: use `Obj::named` and `isLoaded`. `Hud.cs` runs once.
+- Library and function names must not clash with user scripts. Function names are case-insensitive (this is why `Stack::` became `Pile::`).
+- Add a new library to the manifest check, `gen_start.py` and `build.py` (build asserts every file under `config/` is listed).
+
+## T1 script facts and traps
+- `==` and `!=` on strings are case-insensitive. `getWord` returns -1 past the end.
+- Locals last one function or typed line. Do not rely on `&&` or `||` short-circuiting.
+- No bare top-level `if` blocks (they may not run in 1.40): wrap in a function.
+- `bindCommand(keyboard0, make, "key", TO, "command")` is a plain engine function and can take variables, so no `eval`. Every key needs a make bind and a break bind. Use an action map (`EditActionMap`, `PushActionMap`, `PopActionMap`). Enter's key name is not `return` and is still unknown, so the default Select key is `space`.
+- A HUD panel attached to `playGui` must be addressed by the full path `playGui\\PanelName` in `addToSet` (`HudKit::addChild` handles this). Shaded panels call `Hud::New(..., "shaded")` directly.
+- Extending functions (`std.hook`): hook params must match the target's by name; one hook function can sit on only one target.
+
+## Build and publish docs
+In `md_build` (outside the repo, if present): `python3 build.py` rewrites `T1-Script-Libraries.md`, `docs/SPEC.md`, `docs/START-HERE.md`. Update README rows, then commit and push to `main`. Nothing has been run in-game by Claude; only the user's in-game reports count as verification.
+
+## Open unknowns
+- Whether `eval` can define a function (probe 12g; `std.trace` and `std.mock` depend on it).
+- Enter's real key name; the cause of the early eval-built bind failures.
+- `Match::clock()` direction, units of `getSimTime()`, `<jc>` in toast.
+- Whether the `$Collector::*` stats and the event scripts disagree (flag assists, teamkill damage type).
+- Name clashes with user scripts (probe 12f); hook ordering with several hooks on one target.
+- Untested by the user: menu 1.0.7, once, confirm, trace, mock, help, `StatHUD.acs.cs`, roster id lookups.
+
+## Deferred ideas
+`std.binds`, `std.bridge` (needs a real server script), standalone `std.pile`, and a license before the repo goes public.
