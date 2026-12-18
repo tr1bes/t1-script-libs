@@ -29,6 +29,7 @@
 // KeyMenu::open(%menu)  KeyMenu::close()  KeyMenu::back()  KeyMenu::toggle(%menu)
 // KeyMenu::isOpen()     1 if any menu is open        KeyMenu::current()   the open menu
 // KeyMenu::openKey(%menu, "m")   a key that toggles the menu (bound once, from your script)
+// KeyMenu::bindKey("m", "Command();")   bind any key to a command, for the whole game
 // KeyMenu::setKey("Up", "up")    change a key: Up, Down, Select or Back
 //
 // Hand-driven (handy for testing): KeyMenu::keyUp(); KeyMenu::keyDown(); KeyMenu::keySelect();
@@ -41,7 +42,7 @@
 // with KeyMenu::setKey("Select", "key") before the menu is opened. The menu needs your
 // HUD manager script, like std.hud.
 
-$KeyMenu::Version = "1.1.0";
+$KeyMenu::Version = "1.2.0";
 
 Class::create("KeyMenu");
 
@@ -317,14 +318,20 @@ function KeyMenu::keysOff()
 }
 
 // a key that opens the menu and closes it again; call it once from your script
-function KeyMenu::openKey(%m, %key)
+// bind a key to any command, for the whole game (not just while a menu is open)
+function KeyMenu::bindKey(%key, %command)
 {
     if (String::len($KeyMenu::OpenPushed) == 0) {
         $KeyMenu::OpenPushed = 1;
         EditActionMap("stdMenuOpen.sae");
         PushActionMap("stdMenuOpen.sae");
     }
-    KeyMenu::bindOne(%key, "KeyMenu::toggle(" @ %m @ ");");
+    KeyMenu::bindOne(%key, %command);
+}
+
+function KeyMenu::openKey(%m, %key)
+{
+    KeyMenu::bindKey(%key, "KeyMenu::toggle(" @ %m @ ");");
 }
 
 function KeyMenu::keyUp()
