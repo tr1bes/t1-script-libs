@@ -204,6 +204,15 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Phase::is](#phaseis)
   - [Phase::since](#phasesince)
   - [Phase::set](#phaseset)
+- [std.hook: run your function before or after another](#stdhook-run-your-function-before-or-after-another)
+  - [Hook::before](#hookbefore)
+  - [Hook::after](#hookafter)
+  - [Hook::remove](#hookremove)
+  - [Hook::removeAll](#hookremoveall)
+  - [Hook::clear](#hookclear)
+  - [Hook::has](#hookhas)
+  - [Hook::count](#hookcount)
+  - [Hook::list](#hooklist)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -1946,6 +1955,135 @@ function MyHud::onPhase(%this, %phase, %old)
 ```
 
 To try it without a server: `exec("phase_demo.cs"); PhaseDemo::run();`.
+
+---
+
+## std.hook: run your function before or after another
+
+Hooks let you run your own function just before or just after another function, change what it receives or returns, or stop it altogether. This is the game's own function extending, with bookkeeping on top: it checks your function exists, remembers every hook so you can list and remove them, and is safe to run again.
+
+```
+import("std.hook");
+```
+
+**You write the hook function, and it must have the same parameters as the function it hooks.**
+
+- A **before** hook can change what the target receives by changing the parameter (`%n = 10;`).
+- A **before** hook can stop the call and make it answer for itself with `halt "value";`. After hooks on that target are skipped.
+- An **after** hook sees the result in `%ret` and can change it with `return_chained %ret + 1;`.
+- A function marked `noextend` cannot be hooked.
+- One function can hook one target. To use the same code on two targets, write two functions.
+
+A hook slows every call to its target a little, so prefer rarely-called functions. If a hook does not fit its target, the game prints its own error and does not attach it. The library cannot see that error, so `Hook::list` will still show it; `Hook::remove` clears it.
+
+### Hook::before
+
+`Hook::before("Target::function", "MyMod::hook")`
+
+Run your function before the target. Gives 1 when it is hooked, or 0 with a message if your function does not exist or is already hooked somewhere else. Hooking the same pair again attaches it afresh, so running your script again is safe.
+
+```
+function Demo::double(%n)
+{
+    return %n * 2;
+}
+
+function MyMod::ten(%n)
+{
+    %n = 10;              // the target now receives 10
+}
+
+Hook::before("Demo::double", "MyMod::ten");
+echo(Demo::double(3));    // 20
+```
+
+### Hook::after
+
+`Hook::after("Target::function", "MyMod::hook")`
+
+Run your function after the target. Inside it, `%ret` is the result and `return_chained` changes it.
+
+```
+function MyMod::plusOne(%n)
+{
+    return_chained %ret + 1;
+}
+
+Hook::after("Demo::double", "MyMod::plusOne");
+```
+
+### Hook::remove
+
+`Hook::remove("MyMod::hook")`
+
+Take one hook off, by the name of its function. Gives 1, or 0 if it was not hooked.
+
+```
+Hook::remove("MyMod::ten");
+```
+
+### Hook::removeAll
+
+`Hook::removeAll("Target::function")`
+
+Take off every hook that this library put on one target. Gives how many it removed.
+
+```
+Hook::removeAll("Demo::double");
+```
+
+### Hook::clear
+
+`Hook::clear()`
+
+Take off every hook this library made.
+
+```
+Hook::clear();
+```
+
+### Hook::has
+
+`Hook::has("MyMod::hook")`
+
+1 if that function is hooked.
+
+```
+if (Hook::has("MyMod::ten")) { echo("hooked"); }
+```
+
+### Hook::count
+
+`Hook::count()`
+
+How many hooks there are.
+
+```
+echo(Hook::count());
+```
+
+### Hook::list
+
+`Hook::list()`
+
+Print every hook and what it is on.
+
+```
+Hook::list();
+```
+
+To stop a call, write a before hook that halts:
+
+```
+function MyMod::block(%n)
+{
+    halt "blocked";           // the target never runs, and the caller gets "blocked"
+}
+
+Hook::before("Demo::double", "MyMod::block");
+```
+
+To try everything without a game: `exec("hook_demo.cs"); HookDemo::run();`. The expected lines are in its comments.
 
 ---
 

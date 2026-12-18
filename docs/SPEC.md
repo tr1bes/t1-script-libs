@@ -210,6 +210,15 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Phase::is](#phaseis)
   - [Phase::since](#phasesince)
   - [Phase::set](#phaseset)
+- [std.hook: run your function before or after another](#stdhook-run-your-function-before-or-after-another)
+  - [Hook::before](#hookbefore)
+  - [Hook::after](#hookafter)
+  - [Hook::remove](#hookremove)
+  - [Hook::removeAll](#hookremoveall)
+  - [Hook::clear](#hookclear)
+  - [Hook::has](#hookhas)
+  - [Hook::count](#hookcount)
+  - [Hook::list](#hooklist)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -1955,6 +1964,135 @@ To try it without a server: `exec("phase_demo.cs"); PhaseDemo::run();`.
 
 ---
 
+### std.hook: run your function before or after another
+
+Hooks let you run your own function just before or just after another function, change what it receives or returns, or stop it altogether. This is the game's own function extending, with bookkeeping on top: it checks your function exists, remembers every hook so you can list and remove them, and is safe to run again.
+
+```
+import("std.hook");
+```
+
+**You write the hook function, and it must have the same parameters as the function it hooks.**
+
+- A **before** hook can change what the target receives by changing the parameter (`%n = 10;`).
+- A **before** hook can stop the call and make it answer for itself with `halt "value";`. After hooks on that target are skipped.
+- An **after** hook sees the result in `%ret` and can change it with `return_chained %ret + 1;`.
+- A function marked `noextend` cannot be hooked.
+- One function can hook one target. To use the same code on two targets, write two functions.
+
+A hook slows every call to its target a little, so prefer rarely-called functions. If a hook does not fit its target, the game prints its own error and does not attach it. The library cannot see that error, so `Hook::list` will still show it; `Hook::remove` clears it.
+
+#### Hook::before
+
+`Hook::before("Target::function", "MyMod::hook")`
+
+Run your function before the target. Gives 1 when it is hooked, or 0 with a message if your function does not exist or is already hooked somewhere else. Hooking the same pair again attaches it afresh, so running your script again is safe.
+
+```
+function Demo::double(%n)
+{
+    return %n * 2;
+}
+
+function MyMod::ten(%n)
+{
+    %n = 10;              // the target now receives 10
+}
+
+Hook::before("Demo::double", "MyMod::ten");
+echo(Demo::double(3));    // 20
+```
+
+#### Hook::after
+
+`Hook::after("Target::function", "MyMod::hook")`
+
+Run your function after the target. Inside it, `%ret` is the result and `return_chained` changes it.
+
+```
+function MyMod::plusOne(%n)
+{
+    return_chained %ret + 1;
+}
+
+Hook::after("Demo::double", "MyMod::plusOne");
+```
+
+#### Hook::remove
+
+`Hook::remove("MyMod::hook")`
+
+Take one hook off, by the name of its function. Gives 1, or 0 if it was not hooked.
+
+```
+Hook::remove("MyMod::ten");
+```
+
+#### Hook::removeAll
+
+`Hook::removeAll("Target::function")`
+
+Take off every hook that this library put on one target. Gives how many it removed.
+
+```
+Hook::removeAll("Demo::double");
+```
+
+#### Hook::clear
+
+`Hook::clear()`
+
+Take off every hook this library made.
+
+```
+Hook::clear();
+```
+
+#### Hook::has
+
+`Hook::has("MyMod::hook")`
+
+1 if that function is hooked.
+
+```
+if (Hook::has("MyMod::ten")) { echo("hooked"); }
+```
+
+#### Hook::count
+
+`Hook::count()`
+
+How many hooks there are.
+
+```
+echo(Hook::count());
+```
+
+#### Hook::list
+
+`Hook::list()`
+
+Print every hook and what it is on.
+
+```
+Hook::list();
+```
+
+To stop a call, write a before hook that halts:
+
+```
+function MyMod::block(%n)
+{
+    halt "blocked";           // the target never runs, and the caller gets "blocked"
+}
+
+Hook::before("Demo::double", "MyMod::block");
+```
+
+To try everything without a game: `exec("hook_demo.cs"); HookDemo::run();`. The expected lines are in its comments.
+
+---
+
 ### std.timer: delays and cooldowns
 
 Call a method later, repeatedly, or at most once every so often. Timers call a **method on an object**, so you give an object and a method name.
@@ -2559,6 +2697,7 @@ config\
   list_demo.cs                sorting, joining and splitting lists
   queue_demo.cs               queues and one-at-a-time hand out
   pile_demo.cs                piles demo
+  hook_demo.cs                hooks demo (no server needed)
   phase_demo.cs               match phases and an event alias (no server needed)
   toast_demo.cs               stacked on-screen messages (needs the HUD manager)
   set_demo.cs                 sets demo
@@ -2618,6 +2757,9 @@ config\
     std.phase\                offline, loading, warmup, playing, ended
       library.cs
       phase.cs
+    std.hook\                 run your function before or after another
+      library.cs
+      hook.cs
     std.set\                  sets (no duplicates)
       library.cs
       set.cs
@@ -3095,6 +3237,17 @@ Obj::Event(%this, "onPhase");          // MyClass::onPhase(%this, %phase, %old)
 
 Phases: `unknown`, `offline`, `loading`, `warmup`, `playing`, `ended`. A `PhaseTracker` object listens to `onConnectionAccepted`, `onConnect` (loading), `onMapLoaded` (warmup), `onMatchStart` (playing), `onMissionChange` (ended; it uses the real event, not the `onMissionEnd` alias, so it keeps working if the alias changes), and `onDisconnect` and `onExit` (offline), and emits `onPhase` through `std.signal` only when the phase really changes. Joining a match already in progress may leave the phase at `warmup` if the game sends no match start. Requires `std.class`, `std.events` and `std.signal`.
 
+### `std.hook`: reference
+
+```
+import("std.hook");
+Hook::before("Target::fn", "MyMod::hook");   Hook::after("Target::fn", "MyMod::hook2");
+Hook::remove("MyMod::hook");   Hook::removeAll("Target::fn");   Hook::clear();
+Hook::has("MyMod::hook");   Hook::count();   Hook::list();
+```
+
+A thin layer over the game's function extending (`fn.attach(target, before|after)` and `fn.detach()`, confirmed by `probe_engine.cs` with plain names, `::` names and names built from text through `eval`). Your hook function does the work and needs the **same parameters** as its target: a before hook changes the target's arguments by assigning to them, can `halt "value"` to stop the call (after hooks are then skipped), and an after hook reads `%ret` and calls `return_chained`. Functions marked `noextend` cannot be hooked. The library checks that the hook function exists (`isFunction`), warns if the target is not a known function, records each hook as target, function and `before` or `after` in `$Hook::*`, refuses to attach one function to two targets, and re-attaches an identical pair, which keeps re-running a script safe. A hook that does not fit its target makes the game print an error and not attach; the library cannot detect that, so it still appears in `Hook::list` until `Hook::remove`. Requires `std.class`.
+
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 
 ```
@@ -3343,6 +3496,8 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 17. Pile and phase: `exec("pile_demo.cs"); PileDemo::run();` prints the values in its comments. `exec("phase_demo.cs"); PhaseDemo::run();` fires events by hand and prints each phase change (offline, loading, warmup, playing, ended, offline) plus the `onMissionEnd` alias line. The alias works if "mission ending, next is Iceland" prints.
 
+18. Hooks: `exec("hook_demo.cs"); HookDemo::run();`. A target that doubles a number prints 6, then 20 with a before hook that sets the argument to 10, then 21 with an after hook that adds one, then 7 after the before hook is removed, then `blocked` with a halting hook, then 6 again once every hook is removed. The last lines show the refusal of one function on two targets.
+
 ---
 
 ## 12. Known limitations and history
@@ -3361,7 +3516,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 - `std.players`, `std.log`, `std.test`, `std.math`, `std.time`, `std.queue`, `std.chat`, `std.sound`, `std.state`, `std.command`, `std.menu` (see the module ideas).
 - `std.scoreboard` could use `Text::fit` for long player names.
 - `std.roster`, `std.carrier`, `std.leaders`, `std.assert`, `std.streaks`, `std.rivals`, `std.flagtime`, `std.history`, `std.log`, `std.time`, `std.math`, `std.state`, `std.bar`, `std.menu`, `std.prefs`, `std.binds`, `std.command`, `std.serverlist`.
-- `std.test`, `std.hook`, `std.notify` and `std.alias` (see the module ideas), `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
+- `std.test`, `std.notify` and `std.alias` (see the module ideas), `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
 - Saved settings helper built on `$pref::` values.
 - Key binding helper.
 - Replace the `eval` in `Fn::call` with the `*$var()` indirect call (needs a test that it accepts arguments and returns values).
