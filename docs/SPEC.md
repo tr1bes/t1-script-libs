@@ -2333,7 +2333,7 @@ HudBox::hide($Box);
 
 `HudBox::attach(%box)`
 
-Add the box to the play screen right now. You rarely need this, because a new box does it itself when the play screen is open. Safe to call any time.
+Add the box to the play screen right now. You rarely need this, because a new box adds itself to the play screen when it is created. Safe to call any time.
 
 ```
 HudBox::attach($Box);
@@ -3312,7 +3312,7 @@ HudBox::setText(%box, "hello");
 | `Obj::named("MyHud", "HudBox", x, y, w, h, shaded)` | make the box. `shaded` is 1 (dark background) unless you pass 0. The GUI objects are named `MyHudPanel` and `MyHudText` |
 | `HudBox::setText(%box, text)` | change the text (`HudText::` tags work). Also `getText`, `clear` |
 | `HudBox::show(%box)`, `HudBox::hide(%box)` | show and hide |
-| `HudBox::attach(%box)` | add it to the play screen right now. Rarely needed: `HudBox` already does this when created while the play screen is open (`std.hud` tracks that through `eventGuiOpen` and `eventGuiClose`), and your HUD manager adds it on the next open otherwise. Never adds it twice |
+| `HudBox::attach(%box)` | add it to the play screen right now. Rarely needed: every panel and box adds itself to the play screen when it is created, and your HUD manager adds it again whenever the play screen opens. Never adds it twice from here |
 
 A mod class usually keeps its box in a field (`Obj::set(%this, "box", Obj::named("MyHud", "HudBox", ...))`) and hooks events with `Obj::Event`. You can also hang `Obj::Event` handlers straight on the box, as `examples\hello_hud.cs` does.
 
@@ -3329,7 +3329,7 @@ Notes:
 - HUD objects are not deleted while the game runs, because the HUD manager keeps a list of them (it deletes them when the game exits). Destroying a panel or label hides it and blanks its text.
 - The manager saves and restores each panel's position by name in `$pref::hudPositions`, and calls each panel's wake and sleep function by name with no arguments (the library passes `HudKit::noop`).
 - `Hud::New` returns nothing useful on success and returns false if a panel of that name already exists.
-- Panels are added to the play screen when it opens. If you create one while already in a game, run `HudPanel::attach(%panel);`. It adds the panel only once, however often you call it.
+- A panel adds itself to the play screen when it is created, and your HUD manager adds it again each time the play screen opens. `HudPanel::attach(%panel);` is safe to call at any time (it removes the panel from the screen's set before adding it, so it is never in twice from this library).
 - **Running a script again** must not add a second copy of a HUD to playGui. Create each piece with `Obj::named("key", ...)` and the library tracks what is already loaded: run the script again and you get the same panel, label or feed back, nothing is created twice and nothing is added to playGui twice. `Obj::isLoaded("MyHud")` checks whether it is already there and `Obj::find("MyHud")` returns it. Functions are redefined every run, so fixes apply to the running HUD.
 - The key is also the GUI object name, so use letters and digits only. Fixed names also let the HUD manager remember where you dragged a panel.
 - A panel's or label's size and position are only used the first time. To change them, `Obj::destroy` the old object first, then create it again.

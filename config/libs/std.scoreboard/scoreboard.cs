@@ -59,9 +59,6 @@ function Scoreboard::init(%this, %x, %y, %columns)
     Obj::Event(%this, "onStatChanged", "Scoreboard::dirty");
     Obj::Event(%this, "onStatsReset", "Scoreboard::dirty");
 
-    if ($HudKit::PlayOpen == 1) {              // same rule HudBox uses
-        HudPanel::attach(%panel);
-    }
     Scoreboard::redraw(%this);
 }
 

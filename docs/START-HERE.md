@@ -2327,7 +2327,7 @@ HudBox::hide($Box);
 
 `HudBox::attach(%box)`
 
-Add the box to the play screen right now. You rarely need this, because a new box does it itself when the play screen is open. Safe to call any time.
+Add the box to the play screen right now. You rarely need this, because a new box adds itself to the play screen when it is created. Safe to call any time.
 
 ```
 HudBox::attach($Box);

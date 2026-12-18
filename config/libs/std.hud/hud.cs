@@ -56,8 +56,8 @@
 //   * HUD objects are never deleted while the game runs (the HUD manager keeps
 //     a list of them). Destroying a panel or label hides it and blanks its text.
 //   * Panels are added to the play screen by the HUD manager when it opens.
-//     If you create one while already in a game, also run
-//         HudPanel::attach(%panel);
+//     A panel adds itself to the play screen when it is created (HudPanel::attach
+//     is safe to call again at any time if you ever need to).
 //   * Positions are saved and restored by the HUD manager (in
 //     $pref::hudPositions, by panel name), and every panel is removed when the
 //     game exits.
@@ -135,6 +135,7 @@ function HudPanel::init(%this, %x, %y, %w, %h, %shaded)
         Hud::New(%name, %x, %y, %w, %h, "HudKit::noop", "HudKit::noop", "");
     }
     Control::SetVisible(%name, true);
+    HudPanel::attach(%this);                // on the play screen straight away
 }
 
 function HudPanel::name(%this)
@@ -344,9 +345,6 @@ function HudBox::init(%this, %x, %y, %w, %h, %shaded)
     %label = Obj::named(%key @ "Text", "HudLabel", %panel, 4, 3, %w - 8, %h - 6);
     Obj::set(%this, "panel", %panel);
     Obj::set(%this, "label", %label);
-    if ($HudKit::PlayOpen == 1) {
-        HudPanel::attach(%panel);
-    }
 }
 
 function HudBox::setText(%this, %text)

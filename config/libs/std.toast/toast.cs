@@ -42,9 +42,6 @@ function ToastBoard::init(%this, %x, %y, %w, %n)
         Obj::set(%this, "label" @ %i, Obj::named(%key @ "L" @ %i, "HudLabel", %panel, 0, %ly, %w, %lh));
     }
     Obj::set(%this, "queue", Queue::create());
-    if ($HudKit::PlayOpen == 1) {
-        HudPanel::attach(%panel);
-    }
 }
 
 // show it now if there is a free line, otherwise wait in the queue
