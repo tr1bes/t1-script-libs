@@ -47,10 +47,10 @@ function Confirm::ask(%text, %yesFn, %noFn, %arg)
     $Confirm::YesFn = %yesFn;
     $Confirm::NoFn = %noFn;
     $Confirm::Arg = %arg;
-    %m = Menu::create("ConfirmBox", %text, Confirm::x(), Confirm::y(), Confirm::width(), 2);
-    Menu::add(%m, "Yes", "Confirm::yes");
-    Menu::add(%m, "No", "Confirm::no");
-    Menu::open(%m);
+    %m = KeyMenu::create("ConfirmBox", %text, Confirm::x(), Confirm::y(), Confirm::width(), 2);
+    KeyMenu::add(%m, "Yes", "Confirm::yes");
+    KeyMenu::add(%m, "No", "Confirm::no");
+    KeyMenu::open(%m);
     return %m;
 }
 

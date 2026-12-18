@@ -17,7 +17,7 @@
 //   Session::dump()                              print the totals
 //
 // How it works: just before std.stats clears itself it announces onStatsResetting,
-// and this adds the numbers to the totals first. That means a Stats::reset() you
+// and this adds the numbers to the totals first. That means a PlayerStats::reset() you
 // call by hand counts too. A finished match is one where something was counted
 // (players who only sat there, with every number at 0, do not make a match).
 // The map name is the last one the server told us about (the map-loaded event),
@@ -77,14 +77,14 @@ function Session::currentMap()
 // totals from finished matches, plus the match in progress
 function Session::get(%name, %stat)
 {
-    return Map::getOr(Session::map(%stat), %name, 0) + Stats::get(%name, %stat);
+    return Map::getOr(Session::map(%stat), %name, 0) + PlayerStats::get(%name, %stat);
 }
 
 function Session::getOn(%mapName, %name, %stat)
 {
     %total = Map::getOr(Session::mapMap(%stat), %mapName @ "|" @ %name, 0);
     if (Str::eq(%mapName, Session::currentMap())) {
-        %total = %total + Stats::get(%name, %stat);
+        %total = %total + PlayerStats::get(%name, %stat);
     }
     return %total;
 }
@@ -107,9 +107,9 @@ function Session::players()
 function Session::syncPlayers()
 {
     %p = Session::playerMap();
-    %n = Stats::players();
+    %n = PlayerStats::players();
     for (%i = 0; %i < %n; %i++) {
-        Map::incr(%p, Stats::nameAt(%i), 0);
+        Map::incr(%p, PlayerStats::nameAt(%i), 0);
     }
 }
 
@@ -156,9 +156,9 @@ function Session::dump()
     for (%i = 0; %i < %n; %i++) {
         %name = Map::keyAt(%p, %i);
         %line = "  " @ %name @ ":";
-        %k = Str::wordCount(Stats::stats());
+        %k = Str::wordCount(PlayerStats::stats());
         for (%j = 0; %j < %k; %j++) {
-            %stat = getWord(Stats::stats(), %j);
+            %stat = getWord(PlayerStats::stats(), %j);
             %line = %line @ " " @ %stat @ "=" @ Session::get(%name, %stat);
         }
         echo(%line);
@@ -186,18 +186,18 @@ function SessionTracker::onMapLoaded(%this, %name, %type)
 
 function SessionTracker::onStatsResetting(%this)
 {
-    %count = Stats::players();
+    %count = PlayerStats::players();
     %where = Session::currentMap();
-    %stats = Stats::stats();
+    %stats = PlayerStats::stats();
     %ns = Str::wordCount(%stats);
     %any = 0;
     for (%i = 0; %i < %count; %i++) {
-        %name = Stats::nameAt(%i);
+        %name = PlayerStats::nameAt(%i);
         Map::incr(Session::playerMap(), %name, 0);
         for (%j = 0; %j < %ns; %j++) {
             %stat = getWord(%stats, %j);
             Session::noteStat(%stat);
-            %v = Stats::get(%name, %stat);
+            %v = PlayerStats::get(%name, %stat);
             if (%v != 0) {
                 %any = 1;
                 Map::incr(Session::map(%stat), %name, %v);

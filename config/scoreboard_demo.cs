@@ -12,15 +12,15 @@ import("std.scoreboard");
 
 function ScoreboardDemo::run()
 {
-    Stats::reset();
+    PlayerStats::reset();
     $ScoreboardDemo::Board = Scoreboard::create("DemoBoard", 440, 8, "kills deaths caps");
 
-    Stats::add("Ana", "kills", 7);
-    Stats::add("Ana", "deaths", 2);
-    Stats::add("Ana", "caps", 1);
-    Stats::add("Zed", "kills", 5);
-    Stats::add("Zed", "deaths", 3);
-    Stats::add("[TR] Cat", "kills", 1);
+    PlayerStats::add("Ana", "kills", 7);
+    PlayerStats::add("Ana", "deaths", 2);
+    PlayerStats::add("Ana", "caps", 1);
+    PlayerStats::add("Zed", "kills", 5);
+    PlayerStats::add("Zed", "deaths", 3);
+    PlayerStats::add("[TR] Cat", "kills", 1);
     // After a moment the panel shows (best first):
     //   Name        K   D   C
     //   Ana         7   2   1
@@ -30,8 +30,8 @@ function ScoreboardDemo::run()
 
 function ScoreboardDemo::more()
 {
-    Stats::add("[TR] Cat", "kills", 10);       // Cat jumps to the top (11 kills)
-    Stats::add("Bob", "deaths", 4);            // a new player appears
+    PlayerStats::add("[TR] Cat", "kills", 10);       // Cat jumps to the top (11 kills)
+    PlayerStats::add("Bob", "deaths", 4);            // a new player appears
     Scoreboard::sortBy($ScoreboardDemo::Board, "deaths");
     // now ranked by deaths: Bob 4, Zed 3, Ana 2, then Cat 0
 }
@@ -39,5 +39,5 @@ function ScoreboardDemo::more()
 function ScoreboardDemo::stop()
 {
     Obj::destroy($ScoreboardDemo::Board);
-    Stats::reset();
+    PlayerStats::reset();
 }

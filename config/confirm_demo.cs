@@ -5,7 +5,7 @@
 //
 // A box appears. Up and down move, space picks, escape closes it. Picking Yes
 // prints "yes, 7" and picking No prints "no, 7". You can also drive it by hand:
-//   Menu::keySelect();    picks Yes
+//   KeyMenu::keySelect();    picks Yes
 
 import("std.confirm");
 

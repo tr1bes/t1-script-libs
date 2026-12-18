@@ -43,7 +43,7 @@ function MenuProbe::panel(%name, %shaded)
 
 function MenuProbe::run()
 {
-    echo("menu_probe: std.menu version " @ $Menu::Version);
+    echo("menu_probe: std.menu version " @ $KeyMenu::Version);
     echo("Hud::New exists: " @ isFunction("Hud::New") @ "   line height: " @ $HudKit::lineHeight);
 
     echo("1. direct Hud::New, shaded");

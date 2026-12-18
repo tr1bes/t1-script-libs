@@ -13,8 +13,8 @@ function SessionDemo::name(%cl)
 
 function SessionDemo::run()
 {
-    $Stats::NameFn = "SessionDemo::name";
-    Stats::reset();
+    $PlayerStats::NameFn = "SessionDemo::name";
+    PlayerStats::reset();
     Session::reset();
 
     // match 1 on Raindance: Ana kills Zed twice
@@ -25,7 +25,7 @@ function SessionDemo::run()
 
     // the next mission: stats start again, the session keeps the totals
     GameEvents::fireMissionChange("Iceland");
-    echo(Stats::get("Ana", "kills"));              // 0
+    echo(PlayerStats::get("Ana", "kills"));              // 0
     echo(Session::get("Ana", "kills"));            // 2
     echo(Session::matches());                      // 1
 

@@ -128,7 +128,7 @@ function GoalTracker::onStatChanged(%this, %name, %stat)
         return;
     }
     %me = Client::GetName(getManagerId());
-    %value = Stats::get(%name, %stat);
+    %value = PlayerStats::get(%name, %stat);
     for (%i = 0; %i < %n; %i++) {
         if (Str::eq($Goal::Stat[%i], %stat) && %value >= $Goal::Target[%i]) {
             if ($Goal::Mine[%i] != 1 || Str::eq(%name, %me)) {

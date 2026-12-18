@@ -7,7 +7,7 @@
 //   echo(Mock::calls("Client::getTeam"));          // 1   (how many times it was called)
 //   Mock::restore("Client::getTeam");              // the real function again
 //
-//   Mock::with("Stats::get", "MyTest::fakeGet", "name stat");   // answer from your own function
+//   Mock::with("PlayerStats::get", "MyTest::fakeGet", "name stat");   // answer from your own function
 //   function MyTest::fakeGet(%name, %stat) { return 99; }
 //
 // The last text is the target's parameter names (no %), in order, because a hook

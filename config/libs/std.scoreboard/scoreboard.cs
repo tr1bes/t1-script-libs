@@ -90,17 +90,17 @@ function Scoreboard::redraw(%this)
     Obj::set(%this, "pending", 0);
     %columns = Obj::get(%this, "columns");
     %n = Str::wordCount(%columns);
-    %shown = Stats::players();
+    %shown = PlayerStats::players();
     if (%shown > Obj::get(%this, "rows")) {
         %shown = Obj::get(%this, "rows");
     }
     %me = Client::GetName(getManagerId());
-    Stats::sort(Obj::get(%this, "sort"));
+    PlayerStats::sort(Obj::get(%this, "sort"));
 
     // names
     %text = HudText::color(3) @ "Name\n";
     for (%i = 0; %i < %shown; %i++) {
-        %name = Stats::nameAt(%i);
+        %name = PlayerStats::nameAt(%i);
         %text = %text @ Scoreboard::color(%name, %me) @ HudText::escape(%name) @ "\n";
     }
     HudLabel::setText(Obj::get(%this, "nameLabel"), %text);
@@ -110,8 +110,8 @@ function Scoreboard::redraw(%this)
         %stat = getWord(%columns, %c);
         %text = "<jc>" @ HudText::color(3) @ Scoreboard::title(%stat) @ "\n";
         for (%i = 0; %i < %shown; %i++) {
-            %name = Stats::nameAt(%i);
-            %text = %text @ Scoreboard::color(%name, %me) @ Stats::valueAt(%stat, %i) @ "\n";
+            %name = PlayerStats::nameAt(%i);
+            %text = %text @ Scoreboard::color(%name, %me) @ PlayerStats::valueAt(%stat, %i) @ "\n";
         }
         HudLabel::setText(Obj::get(%this, "col" @ %c), %text);
     }

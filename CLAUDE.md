@@ -16,7 +16,7 @@ Goal: make scripting simpler. If something looks like combobulated junk, it is w
 - Keep mixins. Do not add dot syntax, `Setting::` functions, `std.notify`, `std.alias`, `std.anchor`, `std.pair`, `std.layout` or `std.decorate`.
 - Do not make users wire events by hand: use `Obj::Event(%this, event, function)`.
 - HUD and app code must be safe to re-run: use `Obj::named` and `isLoaded`. `Hud.cs` runs once.
-- Library and function names must not clash with user scripts. Function names are case-insensitive (this is why `Stack::` became `Pile::`).
+- Library and function names must not clash with user scripts. Function names are case-insensitive (this is why `Stack::` became `Pile::`, `Menu::` became `KeyMenu::` and `Stats::` became `PlayerStats::`: the game's own server scripts define `menu::add`, `Stats::Get` and `Stats::Reset`). Before adding a library, run `sh tools/check_clashes.sh "<tribes install root>"`; no output means no clashes.
 - Add a new library to the manifest check, `gen_start.py` and `build.py` (build asserts every file under `config/` is listed).
 
 ## T1 script facts and traps

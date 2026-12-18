@@ -69,13 +69,13 @@ function SignalDemo::run()
     // (nothing)
 
     echo("--- 4: signals from std.stats ---");
-    Stats::reset();
+    PlayerStats::reset();
     %c = Obj::new("SigC");
-    Stats::add("Ana", "kills");
-    Stats::add("Ana", "deaths", 2);
+    PlayerStats::add("Ana", "kills");
+    PlayerStats::add("Ana", "deaths", 2);
     // C: Ana kills changed
     // C: Ana deaths changed
-    Stats::reset();
+    PlayerStats::reset();
     // C: stats were reset
     Obj::destroy(%c);
     Obj::destroy(%a);

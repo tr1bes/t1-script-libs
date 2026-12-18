@@ -5,22 +5,22 @@
 // As soon as it is imported it listens to the game's events and keeps a tally
 // for every player it sees. There is nothing to create or hook up.
 //
-//   Stats::get("Ana", "kills")       7        (0 if there is nothing yet)
-//   Stats::players()                 how many players have been seen
-//   Stats::sort("kills")             order the players, highest first ...
-//   Stats::nameAt(0)                 ... then read them by position
-//   Stats::valueAt("kills", 0)       the value of that stat for that position
-//   Stats::add("Ana", "kills", 1)    count something yourself (by is optional)
-//   Stats::reset()                   forget everything
-//   Stats::seed()                    add everyone on the server right now, with zeros
-//   Stats::dump()                    print the table to the console
+//   PlayerStats::get("Ana", "kills")       7        (0 if there is nothing yet)
+//   PlayerStats::players()                 how many players have been seen
+//   PlayerStats::sort("kills")             order the players, highest first ...
+//   PlayerStats::nameAt(0)                 ... then read them by position
+//   PlayerStats::valueAt("kills", 0)       the value of that stat for that position
+//   PlayerStats::add("Ana", "kills", 1)    count something yourself (by is optional)
+//   PlayerStats::reset()                   forget everything
+//   PlayerStats::seed()                    add everyone on the server right now, with zeros
+//   PlayerStats::dump()                    print the table to the console
 //
 // Signals tell other mods when something changed (see std.signal):
 //   onStatChanged    %name, %stat    a number went up
 //   onStatsResetting                 everything is about to be cleared (the numbers are still there)
 //   onStatsReset                     everything was cleared
 //
-//   Stats::stats()                   the names of all the stats, as one text with spaces
+//   PlayerStats::stats()                   the names of all the stats, as one text with spaces
 //
 // The stats it keeps
 //   kills       onClientKilled   credited to the killer
@@ -35,14 +35,14 @@
 // connection starts (and when this library loads), so a player who has not done
 // anything yet still shows up, and so does one who was there before you joined.
 //
-// Your own stats work too: Stats::add("Ana", "headshots") creates "headshots".
+// Your own stats work too: PlayerStats::add("Ana", "headshots") creates "headshots".
 // Stat names are one word of letters, digits and underscores, and ignore case.
 // Player names ignore case and may contain spaces.
 //
 // Numbers start again on a new connection, a new match and a new mission. If you
 // join a match that is already running, the numbers start from when you joined.
 //
-// Testing without a game: set $Stats::NameFn to the name of a function that turns
+// Testing without a game: set $PlayerStats::NameFn to the name of a function that turns
 // a client id into a name, then call the GameEvents::fire... functions by hand.
 // See stats_demo.cs.
 
@@ -51,67 +51,67 @@
 // ------------------------------------------------------------
 
 // the map holding one stat (created the first time it is needed)
-function Stats::map(%stat)
+function PlayerStats::map(%stat)
 {
-    if (String::len($Stats::Map[%stat]) == 0) {
-        $Stats::Map[%stat] = Map::create();
-        if (String::len($Stats::Names) == 0) {
-            $Stats::Names = %stat;
+    if (String::len($PlayerStats::Map[%stat]) == 0) {
+        $PlayerStats::Map[%stat] = Map::create();
+        if (String::len($PlayerStats::Names) == 0) {
+            $PlayerStats::Names = %stat;
         }
         else {
-            $Stats::Names = $Stats::Names @ " " @ %stat;
+            $PlayerStats::Names = $PlayerStats::Names @ " " @ %stat;
         }
     }
-    return $Stats::Map[%stat];
+    return $PlayerStats::Map[%stat];
 }
 
 // the map of every player seen so far (name, then the value we last sorted by)
-function Stats::playerMap()
+function PlayerStats::playerMap()
 {
-    if (String::len($Stats::Players) == 0) {
-        $Stats::Players = Map::create();
+    if (String::len($PlayerStats::Players) == 0) {
+        $PlayerStats::Players = Map::create();
     }
-    return $Stats::Players;
+    return $PlayerStats::Players;
 }
 
-function Stats::get(%name, %stat)
+function PlayerStats::get(%name, %stat)
 {
-    return Map::getOr(Stats::map(%stat), %name, 0);
+    return Map::getOr(PlayerStats::map(%stat), %name, 0);
 }
 
-function Stats::players()
+function PlayerStats::players()
 {
-    return Map::size(Stats::playerMap());
+    return Map::size(PlayerStats::playerMap());
 }
 
 // Put the players in order of one stat, highest first. Then read them with
-// Stats::nameAt(0), Stats::nameAt(1) ... for Stats::players() positions.
-function Stats::sort(%stat)
+// PlayerStats::nameAt(0), PlayerStats::nameAt(1) ... for PlayerStats::players() positions.
+function PlayerStats::sort(%stat)
 {
-    %p = Stats::playerMap();
+    %p = PlayerStats::playerMap();
     %n = Map::size(%p);
     for (%i = 0; %i < %n; %i++) {
         %name = Map::keyAt(%p, %i);
-        Map::set(%p, %name, Stats::get(%name, %stat));
+        Map::set(%p, %name, PlayerStats::get(%name, %stat));
     }
     Map::sortByValue(%p);
 }
 
-function Stats::nameAt(%i)
+function PlayerStats::nameAt(%i)
 {
-    return Map::keyAt(Stats::playerMap(), %i);
+    return Map::keyAt(PlayerStats::playerMap(), %i);
 }
 
-function Stats::valueAt(%stat, %i)
+function PlayerStats::valueAt(%stat, %i)
 {
-    return Stats::get(Stats::nameAt(%i), %stat);
+    return PlayerStats::get(PlayerStats::nameAt(%i), %stat);
 }
 
 // ------------------------------------------------------------
 // Counting
 // ------------------------------------------------------------
 
-function Stats::add(%name, %stat, %by)
+function PlayerStats::add(%name, %stat, %by)
 {
     if (String::len(%name) == 0) {
         return;
@@ -119,54 +119,54 @@ function Stats::add(%name, %stat, %by)
     if (String::len(%by) == 0) {
         %by = 1;
     }
-    Map::incr(Stats::playerMap(), %name, 0);     // make sure the player is listed
-    Map::incr(Stats::map(%stat), %name, %by);
+    Map::incr(PlayerStats::playerMap(), %name, 0);     // make sure the player is listed
+    Map::incr(PlayerStats::map(%stat), %name, %by);
     Signal::emit("onStatChanged", %name, %stat);
 }
 
-function Stats::stats()
+function PlayerStats::stats()
 {
-    return $Stats::Names;
+    return $PlayerStats::Names;
 }
 
-function Stats::reset()
+function PlayerStats::reset()
 {
     Signal::emit("onStatsResetting");
-    %n = Str::wordCount($Stats::Names);
+    %n = Str::wordCount($PlayerStats::Names);
     for (%i = 0; %i < %n; %i++) {
-        Map::clear($Stats::Map[getWord($Stats::Names, %i)]);
+        Map::clear($PlayerStats::Map[getWord($PlayerStats::Names, %i)]);
     }
-    Map::clear(Stats::playerMap());
+    Map::clear(PlayerStats::playerMap());
     Signal::emit("onStatsReset");
 }
 
 // Add every player on the server right now, with zeros (nothing is counted).
 // Uses Client::getFirst and Client::getNext; does nothing when they are not there.
-function Stats::seed()
+function PlayerStats::seed()
 {
     if (!isFunction("Client::getFirst")) {
         return;
     }
     for (%cl = Client::getFirst(); %cl != -1; %cl = Client::getNext(%cl)) {
-        %name = Stats::nameOf(%cl);
+        %name = PlayerStats::nameOf(%cl);
         if (String::len(%name) > 0) {
-            Map::incr(Stats::playerMap(), %name, 0);
+            Map::incr(PlayerStats::playerMap(), %name, 0);
         }
     }
 }
 
-function Stats::dump()
+function PlayerStats::dump()
 {
-    %p = Stats::playerMap();
+    %p = PlayerStats::playerMap();
     %n = Map::size(%p);
     echo("Stats (" @ %n @ " players)");
     for (%i = 0; %i < %n; %i++) {
         %name = Map::keyAt(%p, %i);
         %line = "  " @ %name @ ":";
-        %k = Str::wordCount($Stats::Names);
+        %k = Str::wordCount($PlayerStats::Names);
         for (%j = 0; %j < %k; %j++) {
-            %stat = getWord($Stats::Names, %j);
-            %line = %line @ " " @ %stat @ "=" @ Stats::get(%name, %stat);
+            %stat = getWord($PlayerStats::Names, %j);
+            %line = %line @ " " @ %stat @ "=" @ PlayerStats::get(%name, %stat);
         }
         echo(%line);
     }
@@ -177,13 +177,13 @@ function Stats::dump()
 // ------------------------------------------------------------
 
 // client id to name. 0 and empty mean "nobody" (for example an automatic flag return).
-function Stats::nameOf(%cl)
+function PlayerStats::nameOf(%cl)
 {
     if (String::len(%cl) == 0 || %cl == 0) {
         return "";
     }
-    if (String::len($Stats::NameFn) > 0) {
-        return Fn::call($Stats::NameFn, %cl);
+    if (String::len($PlayerStats::NameFn) > 0) {
+        return Fn::call($PlayerStats::NameFn, %cl);
     }
     return Client::getName(%cl);
 }
@@ -207,44 +207,44 @@ function StatsTracker::init(%this)
 
 function StatsTracker::reset(%this)
 {
-    Stats::reset();
-    Stats::seed();
+    PlayerStats::reset();
+    PlayerStats::seed();
 }
 
 function StatsTracker::onClientKilled(%this, %killer, %victim, %how)
 {
-    Stats::add(Stats::nameOf(%killer), "kills");
+    PlayerStats::add(PlayerStats::nameOf(%killer), "kills");
 }
 
 function StatsTracker::onClientDied(%this, %victim)
 {
-    Stats::add(Stats::nameOf(%victim), "deaths");
+    PlayerStats::add(PlayerStats::nameOf(%victim), "deaths");
 }
 
 function StatsTracker::onClientTeamKilled(%this, %killer, %victim)
 {
-    Stats::add(Stats::nameOf(%killer), "teamkills");
+    PlayerStats::add(PlayerStats::nameOf(%killer), "teamkills");
 }
 
 function StatsTracker::onClientSuicided(%this, %victim)
 {
-    Stats::add(Stats::nameOf(%victim), "suicides");
+    PlayerStats::add(PlayerStats::nameOf(%victim), "suicides");
 }
 
 // the flag events pass the flag's team first, then the player
 function StatsTracker::onFlagGrab(%this, %flagTeam, %cl)
 {
-    Stats::add(Stats::nameOf(%cl), "grabs");
+    PlayerStats::add(PlayerStats::nameOf(%cl), "grabs");
 }
 
 function StatsTracker::onFlagCap(%this, %flagTeam, %cl)
 {
-    Stats::add(Stats::nameOf(%cl), "caps");
+    PlayerStats::add(PlayerStats::nameOf(%cl), "caps");
 }
 
 function StatsTracker::onFlagReturn(%this, %flagTeam, %cl)
 {
-    Stats::add(Stats::nameOf(%cl), "returns");
+    PlayerStats::add(PlayerStats::nameOf(%cl), "returns");
 }
 
 // ------------------------------------------------------------
@@ -254,14 +254,14 @@ Signal::define("onStatChanged");
 Signal::define("onStatsResetting");
 Signal::define("onStatsReset");
 
-Stats::map("kills");
-Stats::map("deaths");
-Stats::map("teamkills");
-Stats::map("suicides");
-Stats::map("grabs");
-Stats::map("caps");
-Stats::map("returns");
-Stats::playerMap();
-Stats::seed();
+PlayerStats::map("kills");
+PlayerStats::map("deaths");
+PlayerStats::map("teamkills");
+PlayerStats::map("suicides");
+PlayerStats::map("grabs");
+PlayerStats::map("caps");
+PlayerStats::map("returns");
+PlayerStats::playerMap();
+PlayerStats::seed();
 
 Obj::named("StatsTrackerApp", "StatsTracker");

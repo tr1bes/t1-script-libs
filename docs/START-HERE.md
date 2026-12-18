@@ -121,16 +121,16 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Map::clear](#mapclear)
   - [Map::destroy](#mapdestroy)
 - [std.stats: kills, deaths and flag counts](#stdstats-kills-deaths-and-flag-counts)
-  - [Stats::get](#statsget)
-  - [Stats::players](#statsplayers)
-  - [Stats::sort](#statssort)
-  - [Stats::nameAt](#statsnameat)
-  - [Stats::valueAt](#statsvalueat)
-  - [Stats::add](#statsadd)
-  - [Stats::reset](#statsreset)
-  - [Stats::seed](#statsseed)
-  - [Stats::stats](#statsstats)
-  - [Stats::dump](#statsdump)
+  - [PlayerStats::get](#playerstatsget)
+  - [PlayerStats::players](#playerstatsplayers)
+  - [PlayerStats::sort](#playerstatssort)
+  - [PlayerStats::nameAt](#playerstatsnameat)
+  - [PlayerStats::valueAt](#playerstatsvalueat)
+  - [PlayerStats::add](#playerstatsadd)
+  - [PlayerStats::reset](#playerstatsreset)
+  - [PlayerStats::seed](#playerstatsseed)
+  - [PlayerStats::stats](#playerstatsstats)
+  - [PlayerStats::dump](#playerstatsdump)
 - [std.set: things with no duplicates](#stdset-things-with-no-duplicates)
   - [Set::create](#setcreate)
   - [Set::add](#setadd)
@@ -240,18 +240,18 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Roster::refresh](#rosterrefresh)
   - [Roster::dump](#rosterdump)
 - [std.menu: a keyboard menu on screen](#stdmenu-a-keyboard-menu-on-screen)
-  - [Menu::create](#menucreate)
-  - [Menu::add](#menuadd)
-  - [Menu::addMenu](#menuaddmenu)
-  - [Menu::keepOpen](#menukeepopen)
-  - [Menu::open](#menuopen)
-  - [Menu::close](#menuclose)
-  - [Menu::back](#menuback)
-  - [Menu::toggle](#menutoggle)
-  - [Menu::openKey](#menuopenkey)
-  - [Menu::isOpen](#menuisopen)
-  - [Menu::title](#menutitle)
-  - [Menu::setKey](#menusetkey)
+  - [KeyMenu::create](#keymenucreate)
+  - [KeyMenu::add](#keymenuadd)
+  - [KeyMenu::addMenu](#keymenuaddmenu)
+  - [KeyMenu::keepOpen](#keymenukeepopen)
+  - [KeyMenu::open](#keymenuopen)
+  - [KeyMenu::close](#keymenuclose)
+  - [KeyMenu::back](#keymenuback)
+  - [KeyMenu::toggle](#keymenutoggle)
+  - [KeyMenu::openKey](#keymenuopenkey)
+  - [KeyMenu::isOpen](#keymenuisopen)
+  - [KeyMenu::title](#keymenutitle)
+  - [KeyMenu::setKey](#keymenusetkey)
 - [std.once: run something only one time](#stdonce-run-something-only-one-time)
   - [Once::map](#oncemap)
   - [Once::match](#oncematch)
@@ -1110,108 +1110,108 @@ import("std.stats");
 
 The stats it keeps are `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps` and `returns`. `deaths` counts every death, including suicides and team kills. Numbers start again on a new connection, match or mission. If you join a match that is already running, they start from when you joined.
 
-### Stats::get
+### PlayerStats::get
 
-`Stats::get("name", "stat")`
+`PlayerStats::get("name", "stat")`
 
 The number for a player and a stat, or 0 if there is none yet. Names ignore upper and lower case.
 
 ```
-echo(Stats::get("Ana", "kills"));    // 7
+echo(PlayerStats::get("Ana", "kills"));    // 7
 ```
 
-### Stats::players
+### PlayerStats::players
 
-`Stats::players()`
+`PlayerStats::players()`
 
 How many players have been seen.
 
 ```
-echo(Stats::players());
+echo(PlayerStats::players());
 ```
 
-### Stats::sort
+### PlayerStats::sort
 
-`Stats::sort("stat")`
+`PlayerStats::sort("stat")`
 
 Put the players in order of one stat, highest first. Then read them by position with `nameAt` and `valueAt`.
 
 ```
-Stats::sort("kills");
+PlayerStats::sort("kills");
 ```
 
-### Stats::nameAt
+### PlayerStats::nameAt
 
-`Stats::nameAt(position)`
+`PlayerStats::nameAt(position)`
 
 The name at a position in the sorted order, counted from 0.
 
 ```
-echo(Stats::nameAt(0));    // the top player
+echo(PlayerStats::nameAt(0));    // the top player
 ```
 
-### Stats::valueAt
+### PlayerStats::valueAt
 
-`Stats::valueAt("stat", position)`
+`PlayerStats::valueAt("stat", position)`
 
 The value of a stat for the player at that position.
 
 ```
-Stats::sort("kills");
-for (%i = 0; %i < Stats::players(); %i++) {
-    echo(Stats::nameAt(%i) @ ": " @ Stats::valueAt("kills", %i));
+PlayerStats::sort("kills");
+for (%i = 0; %i < PlayerStats::players(); %i++) {
+    echo(PlayerStats::nameAt(%i) @ ": " @ PlayerStats::valueAt("kills", %i));
 }
 ```
 
-### Stats::add
+### PlayerStats::add
 
-`Stats::add("name", "stat", by)`
+`PlayerStats::add("name", "stat", by)`
 
 Count something yourself. `by` is optional and defaults to 1. A new stat name is created on the fly (one word, letters, digits and underscores).
 
 ```
-Stats::add("Zed", "headshots");
-Stats::add("Zed", "headshots", 4);    // 5 in total
+PlayerStats::add("Zed", "headshots");
+PlayerStats::add("Zed", "headshots", 4);    // 5 in total
 ```
 
-### Stats::reset
+### PlayerStats::reset
 
-`Stats::reset()`
+`PlayerStats::reset()`
 
 Forget every number and every player.
 
 ```
-Stats::reset();
+PlayerStats::reset();
 ```
 
-### Stats::seed
+### PlayerStats::seed
 
-`Stats::seed()`
+`PlayerStats::seed()`
 
 Add everyone on the server right now, with zeros, using `Client::getFirst` and `Client::getNext`. It runs for you when a match, mission or connection starts and when the library loads, so a player who has not done anything yet, or who was there before you joined, still shows up. Nothing happens if those functions are missing.
 
 ```
-Stats::seed();
+PlayerStats::seed();
 ```
 
-### Stats::stats
+### PlayerStats::stats
 
-`Stats::stats()`
+`PlayerStats::stats()`
 
 The names of all the stats, as one text with spaces.
 
 ```
-echo(Stats::stats());    // kills deaths teamkills ...
+echo(PlayerStats::stats());    // kills deaths teamkills ...
 ```
 
-### Stats::dump
+### PlayerStats::dump
 
-`Stats::dump()`
+`PlayerStats::dump()`
 
 Print the whole table to the console.
 
 ```
-Stats::dump();
+PlayerStats::dump();
 ```
 
 Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat), `onStatsResetting` (just before everything is cleared, with the numbers still there) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
@@ -1506,7 +1506,7 @@ To try it without a server: `exec("match_demo.cs"); MatchDemo::run();`.
 import("std.session");
 ```
 
-Just before `std.stats` clears itself it announces `onStatsResetting`, and the session adds those numbers to its totals first. So a `Stats::reset()` that you call by hand counts too. A finished match is one where something was counted (players who only sat there, with every number at 0, do not make a match), and it is filed under the last map the server reported (or `unknown`). Totals last until the game closes.
+Just before `std.stats` clears itself it announces `onStatsResetting`, and the session adds those numbers to its totals first. So a `PlayerStats::reset()` that you call by hand counts too. A finished match is one where something was counted (players who only sat there, with every number at 0, do not make a match), and it is filed under the last map the server reported (or `unknown`). Totals last until the game closes.
 
 ### Session::get
 
@@ -2454,27 +2454,27 @@ A list menu that you move through with the keyboard. It needs your HUD manager s
 import("std.menu");
 ```
 
-While a menu is open, **up** and **down** move, **space** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. Like any T1 key bind, each key gets a make line (pressed) and a break line (released); the break lines do nothing. Enter did not work as the picking key (its name is not `return`), so space is the default; change it with `Menu::setKey("Select", "key")` before opening a menu.
+While a menu is open, **up** and **down** move, **space** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. Like any T1 key bind, each key gets a make line (pressed) and a break line (released); the break lines do nothing. Enter did not work as the picking key (its name is not `return`), so space is the default; change it with `KeyMenu::setKey("Select", "key")` before opening a menu.
 
 To open a menu with a key, call this once from your script. Nothing goes in `config.cs`:
 
 ```
-Menu::openKey($Main, "m");
+KeyMenu::openKey($Main, "m");
 ```
 
-### Menu::create
+### KeyMenu::create
 
-`Menu::create("Key", "Title", x, y, width, rows)`
+`KeyMenu::create("Key", "Title", x, y, width, rows)`
 
 Make a menu. The key must be unique (letters and digits only). `rows` is how many items show at once and defaults to 8; a longer menu scrolls. Running your script again gives back the same menu with its items cleared, so you just add them again.
 
 ```
-$Main = Menu::create("MyMenu", "My menu", 200, 100, 180, 6);
+$Main = KeyMenu::create("MyMenu", "My menu", 200, 100, 180, 6);
 ```
 
-### Menu::add
+### KeyMenu::add
 
-`Menu::add(%menu, "label", "Function", arg)`
+`KeyMenu::add(%menu, "label", "Function", arg)`
 
 Add an item. When it is picked the menu closes, then your function is called with `(arg, label)`, so it can open another menu if it wants. Long labels are cut to fit.
 
@@ -2484,110 +2484,110 @@ function MyMod::pick(%arg, %label)
     echo("picked " @ %label @ " (" @ %arg @ ")");
 }
 
-Menu::add($Main, "Say hello", "MyMod::pick", "hi");
+KeyMenu::add($Main, "Say hello", "MyMod::pick", "hi");
 ```
 
-### Menu::addMenu
+### KeyMenu::addMenu
 
-`Menu::addMenu(%menu, "label", %submenu)`
+`KeyMenu::addMenu(%menu, "label", %submenu)`
 
 Add an item that opens a sub-menu. Escape comes back to the menu you came from.
 
 ```
-Menu::addMenu($Main, "Colors", $ColorMenu);
+KeyMenu::addMenu($Main, "Colors", $ColorMenu);
 ```
 
-### Menu::keepOpen
+### KeyMenu::keepOpen
 
-`Menu::keepOpen(%menu, 1)`
+`KeyMenu::keepOpen(%menu, 1)`
 
 Make the menu stay open after something is picked, which suits toggles. Use 0 to go back to closing.
 
 ```
-Menu::keepOpen($Main, 1);
+KeyMenu::keepOpen($Main, 1);
 ```
 
-### Menu::open
+### KeyMenu::open
 
-`Menu::open(%menu)`
+`KeyMenu::open(%menu)`
 
 Show a menu and start listening for its keys.
 
 ```
-Menu::open($Main);
+KeyMenu::open($Main);
 ```
 
-### Menu::close
+### KeyMenu::close
 
-`Menu::close()`
+`KeyMenu::close()`
 
 Close every open menu.
 
 ```
-Menu::close();
+KeyMenu::close();
 ```
 
-### Menu::back
+### KeyMenu::back
 
-`Menu::back()`
+`KeyMenu::back()`
 
 Close the open menu and show the one it was opened from, if any. This is what escape does.
 
 ```
-Menu::back();
+KeyMenu::back();
 ```
 
-### Menu::toggle
+### KeyMenu::toggle
 
-`Menu::toggle(%menu)`
+`KeyMenu::toggle(%menu)`
 
 Open the menu if none is open, otherwise close it.
 
 ```
-Menu::toggle($Main);
+KeyMenu::toggle($Main);
 ```
 
-### Menu::openKey
+### KeyMenu::openKey
 
-`Menu::openKey(%menu, "key")`
+`KeyMenu::openKey(%menu, "key")`
 
 Bind a key that opens the menu and closes it again. Call it once from your script; it has its own action map, so `config.cs` is left alone.
 
 ```
-Menu::openKey($Main, "m");
+KeyMenu::openKey($Main, "m");
 ```
 
-### Menu::isOpen
+### KeyMenu::isOpen
 
-`Menu::isOpen()`
+`KeyMenu::isOpen()`
 
-1 if any menu is open. `Menu::current()` gives which one.
-
-```
-if (Menu::isOpen()) { echo("a menu is open"); }
-```
-
-### Menu::title
-
-`Menu::title(%menu, "text")`
-
-Change the title. `Menu::clear(%menu)` removes every item.
+1 if any menu is open. `KeyMenu::current()` gives which one.
 
 ```
-Menu::title($Main, "Options");
+if (KeyMenu::isOpen()) { echo("a menu is open"); }
 ```
 
-### Menu::setKey
+### KeyMenu::title
 
-`Menu::setKey("Select", "key")`
+`KeyMenu::title(%menu, "text")`
+
+Change the title. `KeyMenu::clear(%menu)` removes every item.
+
+```
+KeyMenu::title($Main, "Options");
+```
+
+### KeyMenu::setKey
+
+`KeyMenu::setKey("Select", "key")`
 
 Change one of the four keys: `Up`, `Down`, `Select` or `Back`. Do it before the menu is opened.
 
 ```
-Menu::setKey("Select", "space");
+KeyMenu::setKey("Select", "space");
 ```
 
-You can also drive a menu without keys, which is handy for testing: `Menu::keyUp();`, `Menu::keyDown();` and `Menu::keySelect();`.
+You can also drive a menu without keys, which is handy for testing: `KeyMenu::keyUp();`, `KeyMenu::keyDown();` and `KeyMenu::keySelect();`.
 
 To try it: `exec("menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
 
@@ -2695,10 +2695,10 @@ You give the names of the function's parameters (without the `%`), in order, bec
 
 `Trace::on("Target::function", "name stat")`
 
-Start tracing a function. The second part lists its parameter names and can be left out for a function with none. Every call prints `trace: -> Stats::get(Zed, kills)` and then `trace: <- Stats::get(Zed, kills) = 5`. Gives 1, or 0 if it could not be set up.
+Start tracing a function. The second part lists its parameter names and can be left out for a function with none. Every call prints `trace: -> PlayerStats::get(Zed, kills)` and then `trace: <- PlayerStats::get(Zed, kills) = 5`. Gives 1, or 0 if it could not be set up.
 
 ```
-Trace::on("Stats::get", "name stat");
+Trace::on("PlayerStats::get", "name stat");
 ```
 
 ### Trace::off
@@ -2708,7 +2708,7 @@ Trace::on("Stats::get", "name stat");
 Stop tracing one function.
 
 ```
-Trace::off("Stats::get");
+Trace::off("PlayerStats::get");
 ```
 
 ### Trace::offAll
@@ -2728,7 +2728,7 @@ Trace::offAll();
 How many times the function has been called while it was traced.
 
 ```
-echo(Trace::count("Stats::get"));
+echo(Trace::count("PlayerStats::get"));
 ```
 
 ### Trace::list
@@ -2777,7 +2777,7 @@ function MyTest::fake(%name, %stat)
     return 99;
 }
 
-Mock::with("Stats::get", "MyTest::fake", "name stat");
+Mock::with("PlayerStats::get", "MyTest::fake", "name stat");
 ```
 
 ### Mock::calls
@@ -2854,12 +2854,12 @@ Help::lib("std.menu");
 
 ### Help::fn
 
-`Help::fn("Menu::open")`
+`Help::fn("KeyMenu::open")`
 
 Show what one function does, with its example.
 
 ```
-Help::fn("Menu::open");
+Help::fn("KeyMenu::open");
 ```
 
 ### Help::find

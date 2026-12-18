@@ -2,11 +2,11 @@
 //
 //   import("std.trace");
 //
-//   Trace::on("Stats::get", "name stat");     // the target's parameter names
-//   Stats::get("Zed", "kills");
-//       trace: -> Stats::get(Zed, kills)
-//       trace: <- Stats::get(Zed, kills) = 5
-//   Trace::off("Stats::get");
+//   Trace::on("PlayerStats::get", "name stat");     // the target's parameter names
+//   PlayerStats::get("Zed", "kills");
+//       trace: -> PlayerStats::get(Zed, kills)
+//       trace: <- PlayerStats::get(Zed, kills) = 5
+//   Trace::off("PlayerStats::get");
 //
 // You give the names of the target's parameters (without the %), in order, because
 // a hook must have the same parameters as the function it hooks (see std.hook).

@@ -17,8 +17,8 @@ function StatsDemo::name(%cl)
 
 function StatsDemo::run()
 {
-    $Stats::NameFn = "StatsDemo::name";        // so ids 1, 2, 3 become names
-    Stats::reset();
+    $PlayerStats::NameFn = "StatsDemo::name";        // so ids 1, 2, 3 become names
+    PlayerStats::reset();
 
     // Ana kills Zed, Ana kills Bob, Zed kills Ana
     GameEvents::fireClientKilled(1, 2, "Disc");   GameEvents::fireClientDied(2);
@@ -34,33 +34,33 @@ function StatsDemo::run()
     GameEvents::fireFlagReturn(0, 2);
 
     echo("--- 1: reading numbers ---");
-    echo(Stats::get("Ana", "kills"));          // 2
-    echo(Stats::get("ana", "kills"));          // 2   (ignores letter case)
-    echo(Stats::get("Zed", "kills"));          // 1
-    echo(Stats::get("Bob", "deaths"));         // 3   (a kill, a suicide and a team kill)
-    echo(Stats::get("Bob", "suicides"));       // 1
-    echo(Stats::get("Ana", "teamkills"));      // 1
-    echo(Stats::get("Ana", "caps"));           // 1
-    echo(Stats::get("Zed", "returns"));        // 1   (the automatic return counted for nobody)
-    echo(Stats::get("Nobody", "kills"));       // 0
-    echo(Stats::players());                    // 3
+    echo(PlayerStats::get("Ana", "kills"));          // 2
+    echo(PlayerStats::get("ana", "kills"));          // 2   (ignores letter case)
+    echo(PlayerStats::get("Zed", "kills"));          // 1
+    echo(PlayerStats::get("Bob", "deaths"));         // 3   (a kill, a suicide and a team kill)
+    echo(PlayerStats::get("Bob", "suicides"));       // 1
+    echo(PlayerStats::get("Ana", "teamkills"));      // 1
+    echo(PlayerStats::get("Ana", "caps"));           // 1
+    echo(PlayerStats::get("Zed", "returns"));        // 1   (the automatic return counted for nobody)
+    echo(PlayerStats::get("Nobody", "kills"));       // 0
+    echo(PlayerStats::players());                    // 3
 
     echo("--- 2: a ranked list ---");
-    Stats::sort("kills");
-    for (%i = 0; %i < Stats::players(); %i++) {
-        echo((%i + 1) @ ". " @ Stats::nameAt(%i) @ "  " @ Stats::valueAt("kills", %i));
+    PlayerStats::sort("kills");
+    for (%i = 0; %i < PlayerStats::players(); %i++) {
+        echo((%i + 1) @ ". " @ PlayerStats::nameAt(%i) @ "  " @ PlayerStats::valueAt("kills", %i));
     }
     // 1. Ana  2
     // 2. Zed  1
     // 3. Bob  0
 
     echo("--- 3: your own stat ---");
-    Stats::add("Zed", "headshots");
-    Stats::add("Zed", "headshots", 4);
-    echo(Stats::get("Zed", "headshots"));      // 5
+    PlayerStats::add("Zed", "headshots");
+    PlayerStats::add("Zed", "headshots", 4);
+    echo(PlayerStats::get("Zed", "headshots"));      // 5
 
     echo("--- 4: the whole table ---");
-    Stats::dump();
+    PlayerStats::dump();
     // Stats (3 players)
     //   Ana: kills=2 deaths=1 teamkills=1 suicides=0 grabs=1 caps=1 returns=0 headshots=0
     //   Zed: kills=1 deaths=1 teamkills=0 suicides=0 grabs=0 caps=0 returns=1 headshots=5
@@ -68,8 +68,8 @@ function StatsDemo::run()
     // (players keep the order they were first seen, unless you sorted)
 
     echo("--- 5: reset ---");
-    Stats::reset();
-    echo(Stats::players());                    // 0
-    echo(Stats::get("Ana", "kills"));          // 0
-    $Stats::NameFn = "";                       // back to real player names
+    PlayerStats::reset();
+    echo(PlayerStats::players());                    // 0
+    echo(PlayerStats::get("Ana", "kills"));          // 0
+    $PlayerStats::NameFn = "";                       // back to real player names
 }

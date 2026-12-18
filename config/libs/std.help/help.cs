@@ -4,7 +4,7 @@
 //
 //   Help::libs();                 list every library with a one-line title
 //   Help::lib("std.menu");        list the functions in one library
-//   Help::fn("Menu::open");       what one function does, with an example
+//   Help::fn("KeyMenu::open");       what one function does, with an example
 //   Help::find("cooldown");       every function whose name or description has that word
 //
 // The text comes from the same description the documentation uses (helpdata.cs is

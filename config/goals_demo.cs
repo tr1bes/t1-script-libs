@@ -18,8 +18,8 @@ function GoalsDemo::onGoal(%goal, %name, %value)
 
 function GoalsDemo::run()
 {
-    $Stats::NameFn = "GoalsDemo::name";
-    Stats::reset();
+    $PlayerStats::NameFn = "GoalsDemo::name";
+    PlayerStats::reset();
     Goal::clear();
 
     Goal::add("fragger", "kills", 3, "GoalsDemo::onGoal");
@@ -30,7 +30,7 @@ function GoalsDemo::run()
     }
     // GOAL fragger: Ana reached 3        (printed once, not again at 4 and 5)
 
-    Stats::reset();                        // a new match: it can fire again
+    PlayerStats::reset();                        // a new match: it can fire again
     for (%i = 0; %i < 3; %i++) {
         GameEvents::fireClientKilled(1, 2, "Disc");
     }

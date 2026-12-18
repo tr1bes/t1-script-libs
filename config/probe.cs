@@ -144,7 +144,7 @@ function Probe::run()
     // you import the libraries, another script of yours uses the same name and the
     // two would overwrite each other (T1 ignores letter case).
     %clash = "";
-    %names = "Menu::open Menu::add Roster::count Text::width Match::map Set::add Phase::now Hook::before Test::run Assert::equal Queue::push Pile::push Goal::add Toast::show Session::get Stats::get List::add Map::get Signal::emit Timer::after Watch::var Scoreboard::create Library::list Obj::new Class::create";
+    %names = "KeyMenu::open KeyMenu::add Roster::count Text::width Match::map Set::add Phase::now Hook::before Test::run Assert::equal Queue::push Pile::push Goal::add Toast::show Session::get PlayerStats::get List::add Map::get Signal::emit Timer::after Watch::var Scoreboard::create Library::list Obj::new Class::create";
     %nn = Str::wordCount(%names);
     for (%i = 0; %i < %nn; %i++) {
         if (isFunction(getWord(%names, %i))) {
