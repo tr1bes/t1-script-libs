@@ -3069,7 +3069,7 @@ Phase::now();   Phase::is("playing");   Phase::set("warmup");
 Obj::Event(%this, "onPhase");          // MyClass::onPhase(%this, %phase, %old)
 ```
 
-Phases: `unknown`, `offline`, `loading`, `warmup`, `playing`, `ended`. A `PhaseTracker` object listens to `onConnectionAccepted`, `onConnect` (loading), `onMapLoaded` (warmup), `onMatchStart` (playing), `onMissionEnd` (ended; the alias of `onMissionChange`), and `onDisconnect` and `onExit` (offline), and emits `onPhase` through `std.signal` only when the phase really changes. Joining a match already in progress may leave the phase at `warmup` if the game sends no match start. Requires `std.class`, `std.events` and `std.signal`.
+Phases: `unknown`, `offline`, `loading`, `warmup`, `playing`, `ended`. A `PhaseTracker` object listens to `onConnectionAccepted`, `onConnect` (loading), `onMapLoaded` (warmup), `onMatchStart` (playing), `onMissionChange` (ended; it uses the real event, not the `onMissionEnd` alias, so it keeps working if the alias changes), and `onDisconnect` and `onExit` (offline), and emits `onPhase` through `std.signal` only when the phase really changes. Joining a match already in progress may leave the phase at `warmup` if the game sends no match start. Requires `std.class`, `std.events` and `std.signal`.
 
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 

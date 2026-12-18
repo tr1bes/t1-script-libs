@@ -13,7 +13,7 @@
 //   loading   connected, loading            onConnect, onConnectionAccepted
 //   warmup    mission loaded, not started   onMapLoaded
 //   playing   the match is on               onMatchStart
-//   ended     the mission is ending         onMissionChange (also called onMissionEnd)
+//   ended     the mission is ending         onMissionChange (you may know it as onMissionEnd)
 //
 // So a HUD can show itself while "playing" and hide itself otherwise, instead of
 // each mod guessing from raw events. If you join a match that is already running
@@ -28,7 +28,7 @@ function PhaseTracker::init(%this)
     Obj::Event(%this, "onConnect");
     Obj::Event(%this, "onMapLoaded");
     Obj::Event(%this, "onMatchStart");
-    Obj::Event(%this, "onMissionEnd");
+    Obj::Event(%this, "onMissionChange");
     Obj::Event(%this, "onDisconnect");
     Obj::Event(%this, "onExit");
 }
@@ -37,7 +37,7 @@ function PhaseTracker::onConnectionAccepted(%this) { Phase::set("loading"); }
 function PhaseTracker::onConnect(%this)            { Phase::set("loading"); }
 function PhaseTracker::onMapLoaded(%this)          { Phase::set("warmup"); }
 function PhaseTracker::onMatchStart(%this)         { Phase::set("playing"); }
-function PhaseTracker::onMissionEnd(%this)         { Phase::set("ended"); }
+function PhaseTracker::onMissionChange(%this)      { Phase::set("ended"); }
 function PhaseTracker::onDisconnect(%this)         { Phase::set("offline"); }
 function PhaseTracker::onExit(%this)               { Phase::set("offline"); }
 
