@@ -39,6 +39,8 @@ Obj::new("Greeter");
 | `std.class` | classes, instances, inheritance, mixins |
 | `std.events` | the game's own events (flags, kills, joins) as class methods |
 | `std.list` | lists, with sorting, joining and splitting |
+| `std.queue` | a line of items, first in first out, with a one-at-a-time hand out |
+| `std.toast` | short messages that stack on screen and fade (needs the HUD manager) |
 | `std.set` | sets: values with no duplicates, union and intersect |
 | `std.textfit` | measure text in pixels, cut it or wrap it to fit |
 | `std.stats` | kills, deaths and flag counts per player, kept for you |

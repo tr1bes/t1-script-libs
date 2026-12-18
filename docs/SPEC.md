@@ -179,6 +179,21 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Goal::clear](#goalclear)
   - [Goal::count](#goalcount)
   - [Goal::list](#goallist)
+- [std.queue: a line of items](#stdqueue-a-line-of-items)
+  - [Queue::create](#queuecreate)
+  - [Queue::push](#queuepush)
+  - [Queue::pop](#queuepop)
+  - [Queue::peek](#queuepeek)
+  - [Queue::size](#queuesize)
+  - [Queue::isEmpty](#queueisempty)
+  - [Queue::drain](#queuedrain)
+  - [Queue::stopDrain](#queuestopdrain)
+  - [Queue::clear](#queueclear)
+  - [Queue::destroy](#queuedestroy)
+- [std.toast: short messages on screen](#stdtoast-short-messages-on-screen)
+  - [Toast::show](#toastshow)
+  - [Toast::clear](#toastclear)
+  - [Toast::count](#toastcount)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -1561,6 +1576,177 @@ To try it without a server: `exec("goals_demo.cs"); GoalsDemo::run();`.
 
 ---
 
+### std.queue: a line of items
+
+A queue is a line: the first item in is the first item out. It can also hand items to a function one at a time, with a gap between them, which is handy when many things happen at once but you only want to show one every couple of seconds.
+
+```
+import("std.queue");
+```
+
+An empty item looks the same as an empty queue when you pop, so use `Queue::isEmpty` or `Queue::size` to tell them apart.
+
+#### Queue::create
+
+`Queue::create()`
+
+Make an empty queue. Returns its number.
+
+```
+%q = Queue::create();
+```
+
+#### Queue::push
+
+`Queue::push(%queue, item)`
+
+Join the back of the line. Returns how many are waiting.
+
+```
+Queue::push(%q, "one");
+```
+
+#### Queue::pop
+
+`Queue::pop(%queue)`
+
+Take the item at the front. Gives nothing if the queue is empty.
+
+```
+echo(Queue::pop(%q));    // one
+```
+
+#### Queue::peek
+
+`Queue::peek(%queue)`
+
+Look at the front item and leave it there.
+
+```
+echo(Queue::peek(%q));
+```
+
+#### Queue::size
+
+`Queue::size(%queue)`
+
+How many are waiting.
+
+```
+echo(Queue::size(%q));
+```
+
+#### Queue::isEmpty
+
+`Queue::isEmpty(%queue)`
+
+1 if nothing is waiting.
+
+```
+if (Queue::isEmpty(%q)) { echo("nothing"); }
+```
+
+#### Queue::drain
+
+`Queue::drain(%queue, "Function", seconds)`
+
+Call `Function(item)` for each item, at most one every so many seconds, and keep going whenever more items are pushed. The first item goes out at once if the line has been quiet. Do not destroy the queue from inside the function.
+
+```
+function MyMod::show(%item)
+{
+    echo(%item);
+}
+
+Queue::drain(%q, "MyMod::show", 2);
+```
+
+#### Queue::stopDrain
+
+`Queue::stopDrain(%queue)`
+
+Stop handing items out. They stay in the queue.
+
+```
+Queue::stopDrain(%q);
+```
+
+#### Queue::clear
+
+`Queue::clear(%queue)`
+
+Throw away everything waiting.
+
+```
+Queue::clear(%q);
+```
+
+#### Queue::destroy
+
+`Queue::destroy(%queue)`
+
+Throw the queue away completely.
+
+```
+Queue::destroy(%q);
+```
+
+To try it: `exec("queue_demo.cs"); QueueDemo::run();`. The second part takes about nine seconds.
+
+---
+
+### std.toast: short messages on screen
+
+Messages that show for a few seconds and go away. They stack from the top down in the order they arrived. When every line is in use, new messages wait in a queue and appear as lines free up, so nothing is lost and nothing overlaps. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+
+```
+import("std.toast");
+```
+
+The text is plain: it is cut to fit the width and made safe for the HUD, so player names and server text can go straight in.
+
+To move it or change its size, set these **before** the first `Toast::show` (they are used once, and your HUD manager remembers where you drag the panel after that):
+
+```
+$Toast::X = 170;  $Toast::Y = 40;  $Toast::Width = 300;  $Toast::Lines = 4;
+$Toast::Center = 1;     // 0 for left-aligned
+```
+
+#### Toast::show
+
+`Toast::show("text", seconds, colour)`
+
+Show a message. `seconds` is optional and defaults to 4. `colour` is optional and is a number as used by `HudText::color`.
+
+```
+Toast::show("Ana captured the flag");
+Toast::show("Warning!", 5, 3);
+```
+
+#### Toast::clear
+
+`Toast::clear()`
+
+Remove every message, including the ones waiting.
+
+```
+Toast::clear();
+```
+
+#### Toast::count
+
+`Toast::count()`
+
+How many are showing right now, not counting ones waiting.
+
+```
+echo(Toast::count());
+```
+
+To try it: `exec("toast_demo.cs"); ToastDemo::run();` (needs the HUD manager). Six messages go in and only four lines show; the other two appear as the first ones time out.
+
+---
+
 ### std.timer: delays and cooldowns
 
 Call a method later, repeatedly, or at most once every so often. Timers call a **method on an object**, so you give an object and a method name.
@@ -2163,6 +2349,8 @@ config\
   watch_demo.cs               variable watching demo (about five seconds)
   scoreboard_demo.cs          scoreboard with made-up players (needs the HUD manager)
   list_demo.cs                sorting, joining and splitting lists
+  queue_demo.cs               queues and one-at-a-time hand out
+  toast_demo.cs               stacked on-screen messages (needs the HUD manager)
   set_demo.cs                 sets demo
   textfit_demo.cs             measuring and fitting text
   match_demo.cs               server and map info (no server needed)
@@ -2208,6 +2396,12 @@ config\
     std.scoreboard\           a ranked player panel
       library.cs
       scoreboard.cs
+    std.queue\                a line of items, first in first out
+      library.cs
+      queue.cs
+    std.toast\                short messages that stack on screen
+      library.cs
+      toast.cs
     std.set\                  sets (no duplicates)
       library.cs
       set.cs
@@ -2639,6 +2833,28 @@ function MyMod::onGoal(%goal, %player, %value) { ... }
 
 A `GoalTracker` object listens to `onStatChanged` and fires once per goal per player, remembering who has fired in a map per goal; `onStatsReset` re-arms every goal. Adding a goal with an existing name replaces it. Do not add or remove goals inside the callback. Requires `std.class`, `std.map`, `std.signal` and `std.stats`.
 
+### `std.queue`: reference
+
+```
+import("std.queue");
+%q = Queue::create();
+Queue::push(%q, item);   Queue::pop(%q);   Queue::peek(%q);
+Queue::size(%q);   Queue::isEmpty(%q);   Queue::clear(%q);   Queue::destroy(%q);
+Queue::drain(%q, "MyMod::show", 2);   Queue::stopDrain(%q);
+```
+
+Items sit in `$Queue::Item[id_n]` with a head and a tail counter, so `pop` never shifts anything; the counters go back to 0 when the queue empties. `drain` hands over one item, then stays busy for the gap (a scheduled `Queue::step`), so items never come out closer together than the gap, even when pushes arrive in a burst; a push to an idle drained queue goes out at once. A destroyed queue stops stepping. Requires `std.class`.
+
+### `std.toast`: reference
+
+```
+import("std.toast");
+Toast::show("text", seconds, colour);   Toast::clear();   Toast::count();
+$Toast::X  $Toast::Y  $Toast::Width  $Toast::Lines  $Toast::Center     // set before the first show
+```
+
+One `ToastBoard` object (key `ToastApp`) owns a `HudPanel` and one `HudLabel` per line. Active messages are kept in arrival order and packed from the top; when one expires (a `Timer::after` with a token, so `Toast::clear` makes late timers harmless) the rest move up and the next waiting message, held in a `std.queue` as `seconds colour text`, takes the free line. Text is cut with `Text::fit` and passed through `HudText::escape`, and a `<jc>` tag centres it. Position and size are used only when the panel is first created. Needs the HUD manager. Requires `std.class`, `std.hud`, `std.timer`, `std.queue` and `std.textfit`.
+
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 
 ```
@@ -2883,6 +3099,8 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 14. Lists, sets and text: `exec("list_demo.cs"); ListDemo::run();` and `exec("set_demo.cs"); SetDemo::run();` print the values written in the comments. `exec("textfit_demo.cs"); TextFitDemo::run();` prints comparisons, since pixel widths depend on the font. Run `Probe::run()` first: its section 12c checks `ord`, `chr`, `String::tolower` and `Font::getStringPixelWidth`, which sorting and text fitting rely on.
 15. Match, session and goals, all without a server: `exec("match_demo.cs"); MatchDemo::run();`, `exec("session_demo.cs"); SessionDemo::run();` and `exec("goals_demo.cs"); GoalsDemo::run();`. Expected lines are in the comments. `Match::clock()` direction (up or down) is not checked, because it is unknown.
 
+16. Queue and toast: `exec("queue_demo.cs"); QueueDemo::run();` prints the first lines at once, then `a`, `b`, `c` two seconds apart and `d` at six seconds. With the HUD manager loaded, `exec("toast_demo.cs"); ToastDemo::run();` shows four messages stacked at the top and two more that appear as the first ones expire.
+
 ---
 
 ## 12. Known limitations and history
@@ -2900,6 +3118,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 - `std.players`, `std.log`, `std.test`, `std.math`, `std.time`, `std.queue`, `std.chat`, `std.sound`, `std.state`, `std.command`, `std.menu` (see the module ideas).
 - `std.scoreboard` could use `Text::fit` for long player names.
+- `std.streaks`, `std.rivals`, `std.flagtime`, `std.history`, `std.log`, `std.time`, `std.math`, `std.state`, `std.bar`, `std.menu`, `std.prefs`, `std.binds`, `std.command`, `std.serverlist`.
 - `std.test`, `std.hook`, `std.notify` and `std.alias` (see the module ideas), `std.chatfilter`, `std.binds`, `std.debug` and `std.serverlist` (see the module ideas below).
 - Saved settings helper built on `$pref::` values.
 - Key binding helper.

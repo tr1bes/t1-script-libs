@@ -173,6 +173,21 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Goal::clear](#goalclear)
   - [Goal::count](#goalcount)
   - [Goal::list](#goallist)
+- [std.queue: a line of items](#stdqueue-a-line-of-items)
+  - [Queue::create](#queuecreate)
+  - [Queue::push](#queuepush)
+  - [Queue::pop](#queuepop)
+  - [Queue::peek](#queuepeek)
+  - [Queue::size](#queuesize)
+  - [Queue::isEmpty](#queueisempty)
+  - [Queue::drain](#queuedrain)
+  - [Queue::stopDrain](#queuestopdrain)
+  - [Queue::clear](#queueclear)
+  - [Queue::destroy](#queuedestroy)
+- [std.toast: short messages on screen](#stdtoast-short-messages-on-screen)
+  - [Toast::show](#toastshow)
+  - [Toast::clear](#toastclear)
+  - [Toast::count](#toastcount)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -1552,6 +1567,177 @@ Goal::list();
 ```
 
 To try it without a server: `exec("goals_demo.cs"); GoalsDemo::run();`.
+
+---
+
+## std.queue: a line of items
+
+A queue is a line: the first item in is the first item out. It can also hand items to a function one at a time, with a gap between them, which is handy when many things happen at once but you only want to show one every couple of seconds.
+
+```
+import("std.queue");
+```
+
+An empty item looks the same as an empty queue when you pop, so use `Queue::isEmpty` or `Queue::size` to tell them apart.
+
+### Queue::create
+
+`Queue::create()`
+
+Make an empty queue. Returns its number.
+
+```
+%q = Queue::create();
+```
+
+### Queue::push
+
+`Queue::push(%queue, item)`
+
+Join the back of the line. Returns how many are waiting.
+
+```
+Queue::push(%q, "one");
+```
+
+### Queue::pop
+
+`Queue::pop(%queue)`
+
+Take the item at the front. Gives nothing if the queue is empty.
+
+```
+echo(Queue::pop(%q));    // one
+```
+
+### Queue::peek
+
+`Queue::peek(%queue)`
+
+Look at the front item and leave it there.
+
+```
+echo(Queue::peek(%q));
+```
+
+### Queue::size
+
+`Queue::size(%queue)`
+
+How many are waiting.
+
+```
+echo(Queue::size(%q));
+```
+
+### Queue::isEmpty
+
+`Queue::isEmpty(%queue)`
+
+1 if nothing is waiting.
+
+```
+if (Queue::isEmpty(%q)) { echo("nothing"); }
+```
+
+### Queue::drain
+
+`Queue::drain(%queue, "Function", seconds)`
+
+Call `Function(item)` for each item, at most one every so many seconds, and keep going whenever more items are pushed. The first item goes out at once if the line has been quiet. Do not destroy the queue from inside the function.
+
+```
+function MyMod::show(%item)
+{
+    echo(%item);
+}
+
+Queue::drain(%q, "MyMod::show", 2);
+```
+
+### Queue::stopDrain
+
+`Queue::stopDrain(%queue)`
+
+Stop handing items out. They stay in the queue.
+
+```
+Queue::stopDrain(%q);
+```
+
+### Queue::clear
+
+`Queue::clear(%queue)`
+
+Throw away everything waiting.
+
+```
+Queue::clear(%q);
+```
+
+### Queue::destroy
+
+`Queue::destroy(%queue)`
+
+Throw the queue away completely.
+
+```
+Queue::destroy(%q);
+```
+
+To try it: `exec("queue_demo.cs"); QueueDemo::run();`. The second part takes about nine seconds.
+
+---
+
+## std.toast: short messages on screen
+
+Messages that show for a few seconds and go away. They stack from the top down in the order they arrived. When every line is in use, new messages wait in a queue and appear as lines free up, so nothing is lost and nothing overlaps. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+
+```
+import("std.toast");
+```
+
+The text is plain: it is cut to fit the width and made safe for the HUD, so player names and server text can go straight in.
+
+To move it or change its size, set these **before** the first `Toast::show` (they are used once, and your HUD manager remembers where you drag the panel after that):
+
+```
+$Toast::X = 170;  $Toast::Y = 40;  $Toast::Width = 300;  $Toast::Lines = 4;
+$Toast::Center = 1;     // 0 for left-aligned
+```
+
+### Toast::show
+
+`Toast::show("text", seconds, colour)`
+
+Show a message. `seconds` is optional and defaults to 4. `colour` is optional and is a number as used by `HudText::color`.
+
+```
+Toast::show("Ana captured the flag");
+Toast::show("Warning!", 5, 3);
+```
+
+### Toast::clear
+
+`Toast::clear()`
+
+Remove every message, including the ones waiting.
+
+```
+Toast::clear();
+```
+
+### Toast::count
+
+`Toast::count()`
+
+How many are showing right now, not counting ones waiting.
+
+```
+echo(Toast::count());
+```
+
+To try it: `exec("toast_demo.cs"); ToastDemo::run();` (needs the HUD manager). Six messages go in and only four lines show; the other two appear as the first ones time out.
 
 ---
 
