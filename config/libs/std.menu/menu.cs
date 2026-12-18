@@ -40,7 +40,7 @@
 // Binds use the device in $Menu::Device ("keyboard0", the one your config.cs uses). Enter ("return") did not work as the Select key, so space is the default;
 // change it with Menu::setKey("Select", "key") before the menu is opened. The menu needs your HUD manager script, like std.hud.
 
-$Menu::Version = "1.0.5";
+$Menu::Version = "1.0.6";
 
 Class::create("Menu");
 
@@ -306,14 +306,45 @@ function Menu::bindOne(%key, %command)
     eval("bindCommand(" @ Menu::device() @ ", break, \"" @ %key @ "\", TO, \"Menu::nothing();\");");
 }
 
+// True when no key has been changed with Menu::setKey and the device is the default.
+function Menu::defaultKeys()
+{
+    if (String::len($Menu::Key[Up]) > 0 || String::len($Menu::Key[Down]) > 0) {
+        return 0;
+    }
+    if (String::len($Menu::Key[Select]) > 0 || String::len($Menu::Key[Back]) > 0) {
+        return 0;
+    }
+    if (String::len($Menu::Device) > 0) {
+        return 0;
+    }
+    return 1;
+}
+
 function Menu::keysOn()
 {
     EditActionMap("stdMenuMap.sae");
     PushActionMap("stdMenuMap.sae");
-    Menu::bindOne(Menu::key("Up"), "Menu::keyUp();");
-    Menu::bindOne(Menu::key("Down"), "Menu::keyDown();");
-    Menu::bindOne(Menu::key("Select"), "Menu::keySelect();");
-    Menu::bindOne(Menu::key("Back"), "Menu::back();");
+    if (Menu::defaultKeys()) {
+        // plain bindCommand lines, written out the same way as your config.cs
+        if ($Menu::Debug == 1) {
+            echo("menu: binding up down space escape");
+        }
+        bindCommand(keyboard0, make, "up", TO, "Menu::keyUp();");
+        bindCommand(keyboard0, break, "up", TO, "Menu::nothing();");
+        bindCommand(keyboard0, make, "down", TO, "Menu::keyDown();");
+        bindCommand(keyboard0, break, "down", TO, "Menu::nothing();");
+        bindCommand(keyboard0, make, "space", TO, "Menu::keySelect();");
+        bindCommand(keyboard0, break, "space", TO, "Menu::nothing();");
+        bindCommand(keyboard0, make, "escape", TO, "Menu::back();");
+        bindCommand(keyboard0, break, "escape", TO, "Menu::nothing();");
+    }
+    else {
+        Menu::bindOne(Menu::key("Up"), "Menu::keyUp();");
+        Menu::bindOne(Menu::key("Down"), "Menu::keyDown();");
+        Menu::bindOne(Menu::key("Select"), "Menu::keySelect();");
+        Menu::bindOne(Menu::key("Back"), "Menu::back();");
+    }
 }
 
 function Menu::keysOff()
