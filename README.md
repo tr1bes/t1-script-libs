@@ -52,6 +52,9 @@ Obj::new("Greeter");
 | `std.menu` | a keyboard-driven list menu on screen, with sub-menus (needs the HUD manager) |
 | `std.once` | run something only one time per map, per match or per session |
 | `std.confirm` | a yes or no question on screen (needs the HUD manager) |
+| `std.trace` | print every call to a function with its arguments and result |
+| `std.mock` | stand in for a function while testing, then put it back |
+| `std.help` | look up a library function from inside the game |
 | `std.match` | the server, map, mission type and game clock |
 | `std.session` | stat totals across matches, per map too |
 | `std.goals` | be told when a stat reaches a number |

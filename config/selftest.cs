@@ -3,12 +3,12 @@
 //   exec("selftest.cs");
 //   SelfTest::run();
 //
-// It tests std.list, std.map, std.set, std.queue, std.pile, std.textfit and
-// std.hook. Nothing here touches the live game: stats, session, goals, phase and
+// It tests std.list, std.map, std.set, std.queue, std.pile, std.textfit,
+// std.hook, std.once, std.mock, std.trace and std.help. Nothing here touches the live game: stats, session, goals, phase and
 // the HUD libraries are tried with their own demos instead, because they would
 // reset or draw on the real game.
 //
-// A good run ends with:  Tests: 7 run, 7 passed, 0 failed
+// A good run ends with:  Tests: 11 run, 11 passed, 0 failed
 // Send me any FAIL lines.
 
 import("std.test");
@@ -19,6 +19,10 @@ import("std.queue");
 import("std.pile");
 import("std.textfit");
 import("std.hook");
+import("std.once");
+import("std.mock");
+import("std.trace");
+import("std.help");
 
 // ---- std.list
 function SelfTest::list()
@@ -178,6 +182,69 @@ function SelfTest::hook()
     Assert::equal(Hook::count(), 0, "no hooks left");
 }
 
+// ---- std.once
+function SelfTest::onceSay(%text)
+{
+    $SelfTest::OnceCount = $SelfTest::OnceCount + 1;
+}
+
+function SelfTest::once()
+{
+    $SelfTest::OnceCount = 0;
+    Once::reset("map");
+    Assert::equal(Once::map("selftest", "SelfTest::onceSay", "x"), 1, "first call runs");
+    Assert::equal(Once::map("selftest", "SelfTest::onceSay", "x"), 0, "second call does not");
+    Assert::equal($SelfTest::OnceCount, 1, "ran exactly once");
+    Assert::equal(Once::done("map", "selftest"), 1, "done");
+    Assert::equal(Once::match("selftest", "SelfTest::onceSay", "x"), 1, "other scope is separate");
+    Once::forget("map", "selftest");
+    Assert::equal(Once::done("map", "selftest"), 0, "forget");
+    Once::reset("map");
+    Once::reset("match");
+}
+
+// ---- std.mock and std.trace (they build hook functions from text)
+function SelfTest::target(%a, %b)
+{
+    return %a + %b;
+}
+
+function SelfTest::fake(%a, %b)
+{
+    return 42;
+}
+
+function SelfTest::mock()
+{
+    Assert::equal(SelfTest::target(1, 2), 3, "target alone");
+    Mock::returns("SelfTest::target", 7, "a b");
+    Assert::equal(SelfTest::target(1, 2), 7, "mock returns a value");
+    Assert::equal(Mock::calls("SelfTest::target"), 1, "call counted");
+    Mock::with("SelfTest::target", "SelfTest::fake", "a b");
+    Assert::equal(SelfTest::target(1, 2), 42, "mock with a function");
+    Mock::restoreAll();
+    Assert::equal(SelfTest::target(1, 2), 3, "restored");
+}
+
+function SelfTest::trace()
+{
+    Assert::equal(Trace::on("SelfTest::target", "a b"), 1, "trace turns on");
+    Assert::equal(SelfTest::target(1, 2), 3, "result is not changed");
+    Assert::equal(Trace::count("SelfTest::target"), 1, "call counted");
+    Trace::off("SelfTest::target");
+    Assert::equal(SelfTest::target(2, 2), 4, "works after trace off");
+    Assert::equal(Hook::count(), 0, "no hooks left");
+}
+
+// ---- std.help
+function SelfTest::help()
+{
+    Assert::true(Help::count() > 100, "help has entries");
+    Assert::equal(Help::fn("Pile::push"), 1, "finds a function");
+    Assert::equal(Help::fn("No::suchFunction"), 0, "unknown function");
+    Assert::true(Help::find("pile") > 0, "search finds something");
+}
+
 function SelfTest::run()
 {
     Test::clear();
@@ -188,5 +255,9 @@ function SelfTest::run()
     Test::add("libs", "std.pile", "SelfTest::pile");
     Test::add("libs", "std.textfit", "SelfTest::textfit");
     Test::add("libs", "std.hook", "SelfTest::hook");
+    Test::add("libs", "std.once", "SelfTest::once");
+    Test::add("libs", "std.mock", "SelfTest::mock");
+    Test::add("libs", "std.trace", "SelfTest::trace");
+    Test::add("libs", "std.help", "SelfTest::help");
     return Test::run();
 }

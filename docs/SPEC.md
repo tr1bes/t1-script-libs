@@ -266,6 +266,24 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Once::forget](#onceforget)
 - [std.confirm: a yes or no question](#stdconfirm-a-yes-or-no-question)
   - [Confirm::ask](#confirmask)
+- [std.trace: watch a function being called](#stdtrace-watch-a-function-being-called)
+  - [Trace::on](#traceon)
+  - [Trace::off](#traceoff)
+  - [Trace::offAll](#traceoffall)
+  - [Trace::count](#tracecount)
+  - [Trace::list](#tracelist)
+- [std.mock: stand in for a function while you test](#stdmock-stand-in-for-a-function-while-you-test)
+  - [Mock::returns](#mockreturns)
+  - [Mock::with](#mockwith)
+  - [Mock::calls](#mockcalls)
+  - [Mock::restore](#mockrestore)
+  - [Mock::restoreAll](#mockrestoreall)
+  - [Mock::list](#mocklist)
+- [std.help: look up a function from inside the game](#stdhelp-look-up-a-function-from-inside-the-game)
+  - [Help::libs](#helplibs)
+  - [Help::lib](#helplib)
+  - [Help::fn](#helpfn)
+  - [Help::find](#helpfind)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -2307,7 +2325,7 @@ Print every registered test. `Test::count()` gives how many, and `Test::clear()`
 Test::list();
 ```
 
-To see it work, including a failure on purpose: `exec("test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("selftest.cs"); SelfTest::run();`. It ends with `Tests: 7 run, 7 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
+To see it work, including a failure on purpose: `exec("test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("selftest.cs"); SelfTest::run();`. It ends with `Tests: 11 run, 11 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
 
 ---
 
@@ -2666,6 +2684,201 @@ Confirm::ask("Reset all stats?", "MyMod::doReset", "MyMod::cancelled");
 To place the box, set `$Confirm::X`, `$Confirm::Y` and `$Confirm::Width` before you ask (the defaults are 200, 120 and 220).
 
 To try it: `exec("confirm_demo.cs"); ConfirmDemo::run();`.
+
+---
+
+### std.trace: watch a function being called
+
+Prints every call to a function with its arguments and its result, so you can see what your own scripts are doing. It is built on `std.hook`.
+
+```
+import("std.trace");
+```
+
+You give the names of the function's parameters (without the `%`), in order, because a hook must have the same parameters as the function it hooks. Trace builds its two hook functions from those names with `eval`, so the probe's section 12g checks that your game can define a function from text. If it cannot, Trace says so and does nothing. It works best on your own functions and on the libraries, because built-in engine functions have no parameter names.
+
+#### Trace::on
+
+`Trace::on("Target::function", "name stat")`
+
+Start tracing a function. The second part lists its parameter names and can be left out for a function with none. Every call prints `trace: -> Stats::get(Zed, kills)` and then `trace: <- Stats::get(Zed, kills) = 5`. Gives 1, or 0 if it could not be set up.
+
+```
+Trace::on("Stats::get", "name stat");
+```
+
+#### Trace::off
+
+`Trace::off("Target::function")`
+
+Stop tracing one function.
+
+```
+Trace::off("Stats::get");
+```
+
+#### Trace::offAll
+
+`Trace::offAll()`
+
+Stop tracing everything.
+
+```
+Trace::offAll();
+```
+
+#### Trace::count
+
+`Trace::count("Target::function")`
+
+How many times the function has been called while it was traced.
+
+```
+echo(Trace::count("Stats::get"));
+```
+
+#### Trace::list
+
+`Trace::list()`
+
+Print what is being traced, with the call counts.
+
+```
+Trace::list();
+```
+
+To try it: `exec("trace_demo.cs"); TraceDemo::run();`.
+
+---
+
+### std.mock: stand in for a function while you test
+
+A mock replaces a function with a fixed answer, or with a function of your own, until you put it back. It is for tests: you can make `Client::getTeam` answer 1 without a server. It is built on `std.hook` (a "before" hook that stops the call and answers for it), so the real function is never changed and restoring is always safe.
+
+```
+import("std.mock");
+```
+
+Like `std.trace`, you give the names of the target's parameters (without the `%`), in order, and the hook is built from them with `eval`. The probe's section 12g checks that your game can do this.
+
+#### Mock::returns
+
+`Mock::returns("Target::function", value, "cl")`
+
+Make the function answer with a value without running. The last part lists its parameter names.
+
+```
+Mock::returns("Client::getTeam", 1, "cl");
+```
+
+#### Mock::with
+
+`Mock::with("Target::function", "MyTest::fake", "name stat")`
+
+Make the function answer from one of your own functions, which gets the same arguments.
+
+```
+function MyTest::fake(%name, %stat)
+{
+    return 99;
+}
+
+Mock::with("Stats::get", "MyTest::fake", "name stat");
+```
+
+#### Mock::calls
+
+`Mock::calls("Target::function")`
+
+How many times the stand-in was called.
+
+```
+echo(Mock::calls("Client::getTeam"));
+```
+
+#### Mock::restore
+
+`Mock::restore("Target::function")`
+
+Put one function back.
+
+```
+Mock::restore("Client::getTeam");
+```
+
+#### Mock::restoreAll
+
+`Mock::restoreAll()`
+
+Put everything back. Call it at the end of a test.
+
+```
+Test::teardown("mysuite", "Mock::restoreAll");
+```
+
+#### Mock::list
+
+`Mock::list()`
+
+Print what is mocked.
+
+```
+Mock::list();
+```
+
+To try it: `exec("mock_demo.cs"); MockDemo::run();`.
+
+---
+
+### std.help: look up a function from inside the game
+
+Look up what a library function does without leaving the game. The text is the same description the documentation uses; the file `helpdata.cs` is made when the documentation is built.
+
+```
+import("std.help");
+```
+
+#### Help::libs
+
+`Help::libs()`
+
+List every library with a one-line title.
+
+```
+Help::libs();
+```
+
+#### Help::lib
+
+`Help::lib("std.menu")`
+
+List the functions in one library.
+
+```
+Help::lib("std.menu");
+```
+
+#### Help::fn
+
+`Help::fn("Menu::open")`
+
+Show what one function does, with its example.
+
+```
+Help::fn("Menu::open");
+```
+
+#### Help::find
+
+`Help::find("cooldown")`
+
+List every function whose name or description has the word. Letter case is ignored.
+
+```
+Help::find("cooldown");
+```
+
+To try it: `exec("help_demo.cs"); HelpDemo::run();`. To reload a library while you are editing it, use `Library::reload("std.menu");`, which is part of the import system.
 
 ---
 
@@ -3280,6 +3493,9 @@ config\
   menu_demo.cs                a menu with a sub-menu (needs the HUD manager)
   once_demo.cs                run something only one time
   confirm_demo.cs             a yes or no box (needs the HUD manager)
+  trace_demo.cs               print the calls to a function
+  mock_demo.cs                stand in for a function, then restore it
+  help_demo.cs                look up functions from inside the game
   phase_demo.cs               match phases and an event alias (no server needed)
   toast_demo.cs               stacked on-screen messages (needs the HUD manager)
   set_demo.cs                 sets demo
@@ -3357,6 +3573,16 @@ config\
     std.confirm\              a yes or no question
       library.cs
       confirm.cs
+    std.trace\                watch a function being called
+      library.cs
+      trace.cs
+    std.mock\                 stand in for a function while testing
+      library.cs
+      mock.cs
+    std.help\                 look up a function from inside the game
+      library.cs
+      help.cs
+      helpdata.cs
     std.set\                  sets (no duplicates)
       library.cs
       set.cs
@@ -3909,6 +4135,37 @@ $Confirm::X = 200;   $Confirm::Y = 120;   $Confirm::Width = 220;
 
 `Confirm::ask` keeps the two function names and the argument in globals, makes a two-row `Menu` (`Menu::create("ConfirmBox", ...)`, so asking again reuses the same box) with Yes and No items, and opens it. The items call `Confirm::yes` and `Confirm::no`, which copy the globals to locals before calling your function. Escape closes the box through `Menu::back` and calls neither. Requires `std.class` and `std.menu`.
 
+
+### `std.trace`: reference
+
+```
+import("std.trace");
+Trace::on("Stats::get", "name stat");   Trace::off("Stats::get");   Trace::offAll();
+Trace::count("Stats::get");   Trace::list();
+```
+
+`Trace::on` builds two functions from the parameter names with `eval` (`function Trace::b3(%name, %stat) { Trace::enter("Stats::get", %name @ ", " @ %stat); }` and an `after` twin that also receives `%ret`) and attaches them with `Hook::before` and `Hook::after`, so the target's result is never changed. Each target keeps a call count. If `eval` cannot define a function, `Trace::on` prints a message and gives 0. Requires `std.class` and `std.hook`.
+
+### `std.mock`: reference
+
+```
+import("std.mock");
+Mock::returns("Client::getTeam", 1, "cl");
+Mock::with("Stats::get", "MyTest::fake", "name stat");
+Mock::calls("Client::getTeam");   Mock::restore("Client::getTeam");   Mock::restoreAll();   Mock::list();
+```
+
+A mock is a generated `before` hook, `function Mock::h2(%cl) { %r = Mock::answer("Client::getTeam", %cl); halt %r; }`, so the real function is skipped and its after hooks do not run. `Mock::answer` counts the call and returns either the stored value or the result of `Fn::call` on your function (up to five arguments). Mocking a target again replaces the earlier mock. Requires `std.class` and `std.hook`.
+
+### `std.help`: reference
+
+```
+import("std.help");
+Help::libs();   Help::lib("std.menu");   Help::fn("Menu::open");   Help::find("word");
+```
+
+`helpdata.cs` holds one `Help::add(lib, name, signature, text)` line per documented function and one `Help::line` per line of its example, plus `Help::addLib` per library. The documentation build writes it from the same list that makes START-HERE.md, so the two cannot disagree. Searching ignores letter case (`String::tolower` and `String::findSubStr`). Requires `std.class`.
+
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 
 ```
@@ -4159,10 +4416,11 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 18. Hooks: `exec("hook_demo.cs"); HookDemo::run();`. A target that doubles a number prints 6, then 20 with a before hook that sets the argument to 10, then 21 with an after hook that adds one, then 7 after the before hook is removed, then `blocked` with a halting hook, then 6 again once every hook is removed. The last lines show the refusal of one function on two targets.
 
-19. Tests: `exec("test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting and hooks, and ends with `Tests: 7 run, 7 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
+19. Tests: `exec("test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting, hooks, once, mock, trace and help, and ends with `Tests: 11 run, 11 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
 
 20. Roster and menu: `exec("roster_demo.cs"); RosterDemo::run();` prints the `changed:` lines and counts in its comments and puts the real roster back at the end. With the HUD manager loaded, `exec("menu_demo.cs"); MenuDemo::run();` shows a box. Press up, down, return and escape; if Enter does nothing, run `Menu::setKey("Select", "space");` and open it again. Without keys: `Menu::keyDown(); Menu::keySelect(); Menu::keySelect();` opens the sub-menu and prints `picked Red (1)`. The probe's section 12e shows whether the action map functions are visible to `isFunction`, and 12f lists any library function name that another script of yours already defines.
 21. Once and confirm: `exec("once_demo.cs"); OnceDemo::run();` prints the lines and counts in its comments. With the HUD manager loaded, `exec("confirm_demo.cs"); ConfirmDemo::run();` shows a yes or no box; pick Yes with space and it prints `yes, 7`.
+22. Trace, mock and help: `exec("trace_demo.cs"); TraceDemo::run();`, `exec("mock_demo.cs"); MockDemo::run();` and `exec("help_demo.cs"); HelpDemo::run();` print what their comments say. The probe's section 12g must say PASS, because trace and mock build functions from text.
 
 ---
 

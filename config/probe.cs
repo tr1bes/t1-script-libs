@@ -158,6 +158,15 @@ function Probe::run()
         echo("INFO  already defined:" @ %clash @ "  (fine if the libraries are loaded already; otherwise another script uses these names)");
     }
 
+    // 12g. what std.trace and std.mock rely on: defining a function from text
+    eval("function Probe::madeFromText(%x) { return %x + 1; }");
+    if (isFunction("Probe::madeFromText") && Probe::madeFromText(1) == 2) {
+        echo("PASS  eval can define a function (std.trace and std.mock can build their hooks)");
+    }
+    else {
+        echo("FAIL  eval cannot define a function from text (std.trace and std.mock will not work)");
+    }
+
     // 13. isFile path style used by the import system
     if (isFile("config\\libs\\lib.cs")) {
         echo("PASS  isFile sees config\\libs\\lib.cs");
