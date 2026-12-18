@@ -164,6 +164,20 @@ function HudPanel::attach(%this)
     %handle = $Hud::Huds[%name];
     removeFromSet(playGui, %handle);     // so it is never in the set twice
     addToSet(playGui, %handle);
+    $HudKit::Attached[%name] = 1;
+}
+
+// Add a child (a label) to a panel. A panel that is on the play screen is found by
+// its full path (playGui\Name), the way FlappyBird adds to its container; one that
+// is not yet on the screen is found by its plain name.
+function HudKit::addChild(%panelName, %child)
+{
+    if ($HudKit::Attached[%panelName] == 1) {
+        addToSet("playGui\\" @ %panelName, %child);
+    }
+    else {
+        Hud::Add(%panelName, %child);
+    }
 }
 
 // std.hud watches the play screen so it knows whether a game screen is open.
@@ -219,7 +233,7 @@ function HudLabel::init(%this, %panel, %x, %y, %w, %h)
     if ($HudKit::LabelMade[%name] != 1) {
         $HudKit::LabelMade[%name] = 1;
         newObject(%name, FearGuiFormattedText, %x, %y, %w, %h);
-        Hud::Add(%panelName, %name);
+        HudKit::addChild(%panelName, %name);
     }
 }
 
