@@ -252,6 +252,14 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Menu::isOpen](#menuisopen)
   - [Menu::title](#menutitle)
   - [Menu::setKey](#menusetkey)
+- [std.once: run something only one time](#stdonce-run-something-only-one-time)
+  - [Once::map](#oncemap)
+  - [Once::match](#oncematch)
+  - [Once::session](#oncesession)
+  - [Once::done](#oncedone)
+  - [Once::forget](#onceforget)
+- [std.confirm: a yes or no question](#stdconfirm-a-yes-or-no-question)
+  - [Confirm::ask](#confirmask)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -2564,6 +2572,94 @@ Menu::setKey("Select", "space");
 You can also drive a menu without keys, which is handy for testing: `Menu::keyUp();`, `Menu::keyDown();` and `Menu::keySelect();`.
 
 To try it: `exec("menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
+
+---
+
+## std.once: run something only one time
+
+Run a function the first time only, and skip it after that. You choose how long "once" lasts: until you leave the map, until the match restarts, or until you quit the game.
+
+```
+import("std.once");
+```
+
+Each call gives back 1 if the function ran and 0 if it had already run. The function is called with the one optional argument you give. The `map` scope starts fresh when you leave the map or disconnect. The `match` scope starts fresh when a match starts and when you leave the map. The `session` scope is never cleared.
+
+### Once::map
+
+`Once::map("key", "Function", arg)`
+
+Run the function once per map. The key is any text you choose.
+
+```
+Once::map("welcome", "MyMod::welcome");
+```
+
+### Once::match
+
+`Once::match("key", "Function", arg)`
+
+Run the function once per match.
+
+```
+Once::match("announce", "MyMod::say", "good luck");
+```
+
+### Once::session
+
+`Once::session("key", "Function", arg)`
+
+Run the function once until you quit the game.
+
+```
+Once::session("tip", "MyMod::showTip");
+```
+
+### Once::done
+
+`Once::done("map", "key")`
+
+1 if that key has already run in that scope (`map`, `match` or `session`).
+
+```
+if (Once::done("map", "welcome")) { echo("already shown"); }
+```
+
+### Once::forget
+
+`Once::forget("map", "key")`
+
+Let one key run again.
+
+```
+Once::forget("map", "welcome");
+```
+
+To try it: `exec("once_demo.cs"); OnceDemo::run();`. It fires the map and match events by hand, and the comments in that file show what is printed.
+
+---
+
+## std.confirm: a yes or no question
+
+A small box that asks a yes or no question. It is built on `std.menu`, so it uses the same keys: up and down move, space picks and escape closes the box without calling anything. It needs your HUD manager script, like `std.menu`.
+
+```
+import("std.confirm");
+```
+
+### Confirm::ask
+
+`Confirm::ask("Question?", "YesFunction", "NoFunction", arg)`
+
+Show the question with Yes and No. The chosen function is called with the optional argument, after the box has closed, so it may ask another question. The No function and the argument can be left out. Keep the question short, because it is the box title.
+
+```
+Confirm::ask("Reset all stats?", "MyMod::doReset", "MyMod::cancelled");
+```
+
+To place the box, set `$Confirm::X`, `$Confirm::Y` and `$Confirm::Width` before you ask (the defaults are 200, 120 and 220).
+
+To try it: `exec("confirm_demo.cs"); ConfirmDemo::run();`.
 
 ---
 

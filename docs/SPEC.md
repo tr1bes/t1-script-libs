@@ -258,6 +258,14 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Menu::isOpen](#menuisopen)
   - [Menu::title](#menutitle)
   - [Menu::setKey](#menusetkey)
+- [std.once: run something only one time](#stdonce-run-something-only-one-time)
+  - [Once::map](#oncemap)
+  - [Once::match](#oncematch)
+  - [Once::session](#oncesession)
+  - [Once::done](#oncedone)
+  - [Once::forget](#onceforget)
+- [std.confirm: a yes or no question](#stdconfirm-a-yes-or-no-question)
+  - [Confirm::ask](#confirmask)
 - [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
   - [Timer::after](#timerafter)
   - [Timer::every](#timerevery)
@@ -2573,6 +2581,94 @@ To try it: `exec("menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-me
 
 ---
 
+### std.once: run something only one time
+
+Run a function the first time only, and skip it after that. You choose how long "once" lasts: until you leave the map, until the match restarts, or until you quit the game.
+
+```
+import("std.once");
+```
+
+Each call gives back 1 if the function ran and 0 if it had already run. The function is called with the one optional argument you give. The `map` scope starts fresh when you leave the map or disconnect. The `match` scope starts fresh when a match starts and when you leave the map. The `session` scope is never cleared.
+
+#### Once::map
+
+`Once::map("key", "Function", arg)`
+
+Run the function once per map. The key is any text you choose.
+
+```
+Once::map("welcome", "MyMod::welcome");
+```
+
+#### Once::match
+
+`Once::match("key", "Function", arg)`
+
+Run the function once per match.
+
+```
+Once::match("announce", "MyMod::say", "good luck");
+```
+
+#### Once::session
+
+`Once::session("key", "Function", arg)`
+
+Run the function once until you quit the game.
+
+```
+Once::session("tip", "MyMod::showTip");
+```
+
+#### Once::done
+
+`Once::done("map", "key")`
+
+1 if that key has already run in that scope (`map`, `match` or `session`).
+
+```
+if (Once::done("map", "welcome")) { echo("already shown"); }
+```
+
+#### Once::forget
+
+`Once::forget("map", "key")`
+
+Let one key run again.
+
+```
+Once::forget("map", "welcome");
+```
+
+To try it: `exec("once_demo.cs"); OnceDemo::run();`. It fires the map and match events by hand, and the comments in that file show what is printed.
+
+---
+
+### std.confirm: a yes or no question
+
+A small box that asks a yes or no question. It is built on `std.menu`, so it uses the same keys: up and down move, space picks and escape closes the box without calling anything. It needs your HUD manager script, like `std.menu`.
+
+```
+import("std.confirm");
+```
+
+#### Confirm::ask
+
+`Confirm::ask("Question?", "YesFunction", "NoFunction", arg)`
+
+Show the question with Yes and No. The chosen function is called with the optional argument, after the box has closed, so it may ask another question. The No function and the argument can be left out. Keep the question short, because it is the box title.
+
+```
+Confirm::ask("Reset all stats?", "MyMod::doReset", "MyMod::cancelled");
+```
+
+To place the box, set `$Confirm::X`, `$Confirm::Y` and `$Confirm::Width` before you ask (the defaults are 200, 120 and 220).
+
+To try it: `exec("confirm_demo.cs"); ConfirmDemo::run();`.
+
+---
+
 ### std.timer: delays and cooldowns
 
 Call a method later, repeatedly, or at most once every so often. Timers call a **method on an object**, so you give an object and a method name.
@@ -3182,6 +3278,8 @@ config\
   selftest.cs                 tests the pure-script libraries (no server needed)
   roster_demo.cs              roster demo (no server needed)
   menu_demo.cs                a menu with a sub-menu (needs the HUD manager)
+  once_demo.cs                run something only one time
+  confirm_demo.cs             a yes or no box (needs the HUD manager)
   phase_demo.cs               match phases and an event alias (no server needed)
   toast_demo.cs               stacked on-screen messages (needs the HUD manager)
   set_demo.cs                 sets demo
@@ -3253,6 +3351,12 @@ config\
     std.menu\                 a keyboard menu on screen
       library.cs
       menu.cs
+    std.once\                 run something only one time
+      library.cs
+      once.cs
+    std.confirm\              a yes or no question
+      library.cs
+      confirm.cs
     std.set\                  sets (no duplicates)
       library.cs
       set.cs
@@ -3783,6 +3887,28 @@ Menu::keyUp();   Menu::keyDown();   Menu::keySelect();
 
 A `Menu` object owns a `HudPanel` with a title label and one `HudLabel` per visible row. Items are fields on the object (`label`, `fn`, `arg`, `sub` by position); the chosen item and the first visible one are kept and scrolled together. Open menus sit in a `std.pile`, so `Menu::back` returns to the previous one. When the first menu opens, `Menu::keysOn` calls `EditActionMap("stdMenuMap.sae")` and `PushActionMap`, then binds each key with two plain calls, `bindCommand(keyboard0, make, %key, TO, %command)` and a matching `break` call that runs `Menu::nothing()` (no `eval` is needed: `bindCommand` is an ordinary engine function and takes the key and command as variables). `Menu::openKey` does the same once, in its own map `stdMenuOpen.sae`; when the last menu closes it is popped with `PopActionMap`. Defaults are `up`, `down`, `space` and `escape` (Enter's key name is unknown, `return` did not work). Picking an item closes all menus first (unless `keepOpen`), then calls the function with `(arg, label)`. Needs the HUD manager. Requires `std.class`, `std.hud`, `std.pile` and `std.textfit`.
 
+
+### `std.once`: reference
+
+```
+import("std.once");
+Once::map("welcome", "MyMod::welcome");   Once::match("announce", "MyMod::say", "arg");
+Once::session("tip", "MyMod::showTip");
+Once::done("map", "welcome");   Once::forget("map", "welcome");
+```
+
+Each scope has a generation counter, and a key counts as done when its stored value matches the current counter plus one. Starting a scope fresh just adds one to the counter, so nothing has to be walked or deleted. The key is marked before the function is called, so a function that calls `Once::run` again is safe. `OnceTracker` listens to `onMissionChange` and `onDisconnect` (map and match) and `onMatchStart` (match). Requires `std.class` and `std.events`.
+
+### `std.confirm`: reference
+
+```
+import("std.confirm");
+Confirm::ask("Reset all stats?", "MyMod::yes", "MyMod::no", arg);
+$Confirm::X = 200;   $Confirm::Y = 120;   $Confirm::Width = 220;
+```
+
+`Confirm::ask` keeps the two function names and the argument in globals, makes a two-row `Menu` (`Menu::create("ConfirmBox", ...)`, so asking again reuses the same box) with Yes and No items, and opens it. The items call `Confirm::yes` and `Confirm::no`, which copy the globals to locals before calling your function. Escape closes the box through `Menu::back` and calls neither. Requires `std.class` and `std.menu`.
+
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 
 ```
@@ -4036,6 +4162,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 19. Tests: `exec("test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting and hooks, and ends with `Tests: 7 run, 7 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
 
 20. Roster and menu: `exec("roster_demo.cs"); RosterDemo::run();` prints the `changed:` lines and counts in its comments and puts the real roster back at the end. With the HUD manager loaded, `exec("menu_demo.cs"); MenuDemo::run();` shows a box. Press up, down, return and escape; if Enter does nothing, run `Menu::setKey("Select", "space");` and open it again. Without keys: `Menu::keyDown(); Menu::keySelect(); Menu::keySelect();` opens the sub-menu and prints `picked Red (1)`. The probe's section 12e shows whether the action map functions are visible to `isFunction`, and 12f lists any library function name that another script of yours already defines.
+21. Once and confirm: `exec("once_demo.cs"); OnceDemo::run();` prints the lines and counts in its comments. With the HUD manager loaded, `exec("confirm_demo.cs"); ConfirmDemo::run();` shows a yes or no box; pick Yes with space and it prints `yes, 7`.
 
 ---
 
