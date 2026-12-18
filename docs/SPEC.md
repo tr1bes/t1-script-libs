@@ -3510,6 +3510,7 @@ config\
     hello_hud.cs              the smallest HUD (about 10 lines)
     stats_hud.cs              ranked kills/deaths panel, short version (about 45 lines)
     stats_hud_full.cs         the same with resets, a test mode and stop/run
+    StatHUD.acs.cs            your stat sheet rewritten with the libraries (same look)
   demo_classes.cs             classes, mixins and matcher demo
   libs\
     lib.cs                    the import system
@@ -4421,6 +4422,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 20. Roster and menu: `exec("roster_demo.cs"); RosterDemo::run();` prints the `changed:` lines and counts in its comments and puts the real roster back at the end. With the HUD manager loaded, `exec("menu_demo.cs"); MenuDemo::run();` shows a box. Press up, down, return and escape; if Enter does nothing, run `Menu::setKey("Select", "space");` and open it again. Without keys: `Menu::keyDown(); Menu::keySelect(); Menu::keySelect();` opens the sub-menu and prints `picked Red (1)`. The probe's section 12e shows whether the action map functions are visible to `isFunction`, and 12f lists any library function name that another script of yours already defines.
 21. Once and confirm: `exec("once_demo.cs"); OnceDemo::run();` prints the lines and counts in its comments. With the HUD manager loaded, `exec("confirm_demo.cs"); ConfirmDemo::run();` shows a yes or no box; pick Yes with space and it prints `yes, 7`.
 22. Trace, mock and help: `exec("trace_demo.cs"); TraceDemo::run();`, `exec("mock_demo.cs"); MockDemo::run();` and `exec("help_demo.cs"); HelpDemo::run();` print what their comments say. The probe's section 12g must say PASS, because trace and mock build functions from text.
+23. The rewritten stat sheet: `exec("examples\\StatHUD.acs.cs");` (with your Collector loaded, and the old `StatHUD.acs.cs` NOT loaded), then `$StatHUD::Echo = 1; StatHUD::fake(); StatHUD::Show();` prints the sheet to the console for three made-up players. Without `$StatHUD::Echo` it uses the same `remoteCP` centerprint as the original, so compare it with the original on a real server.
 
 ---
 
