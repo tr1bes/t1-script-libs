@@ -40,7 +40,7 @@
 // Binds use the device in $Menu::Device ("keyboard0", the one your config.cs uses). Enter ("return") did not work as the Select key, so space is the default;
 // change it with Menu::setKey("Select", "key") before the menu is opened. The menu needs your HUD manager script, like std.hud.
 
-$Menu::Version = "1.0.4";
+$Menu::Version = "1.0.5";
 
 Class::create("Menu");
 
@@ -220,6 +220,7 @@ function Menu::open(%m)
 // close the open menu and show the one it was opened from, if any
 function Menu::back()
 {
+    Menu::say("back");
     %st = Menu::stack();
     if (Pile::isEmpty(%st)) {
         return;
@@ -298,6 +299,9 @@ function Menu::nothing()
 // one key: a make line that runs the command and a break line that does nothing
 function Menu::bindOne(%key, %command)
 {
+    if ($Menu::Debug == 1) {
+        echo("menu: bind " @ %key @ " -> " @ %command);
+    }
     eval("bindCommand(" @ Menu::device() @ ", make, \"" @ %key @ "\", TO, \"" @ %command @ "\");");
     eval("bindCommand(" @ Menu::device() @ ", break, \"" @ %key @ "\", TO, \"Menu::nothing();\");");
 }
