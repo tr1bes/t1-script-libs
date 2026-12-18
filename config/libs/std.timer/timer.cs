@@ -8,6 +8,8 @@
 //   Timer::cancel(%id);
 //   Timer::cancelAll(%obj);
 //   Timer::isActive(%id);
+//   Timer::run("MyMod::tick", 0.1);     // a plain function, every 0.1 s, for good
+//   Timer::stop("MyMod::tick");
 //
 // The method is found with Obj::send, so it can be on the class, one of
 // its mixins or a parent class:   function MyClass::onWarn(%this, %arg)
@@ -25,6 +27,8 @@
 //     nothing when its time comes.
 //   - A timer whose instance has been destroyed stops by itself.
 //   - Shortest allowed delay is 0.1 seconds.
+//   - Timers started before you first connect are scheduled again when you connect
+//     (see Timer::rearm at the bottom), so a script can start a timer at load time.
 
 function Timer::add(%obj, %method, %seconds, %arg, %repeat)
 {
@@ -43,8 +47,9 @@ function Timer::add(%obj, %method, %seconds, %arg, %repeat)
     $Timer::Secs[%id] = %seconds;
     $Timer::Repeat[%id] = %repeat;
     $Timer::Active[%id] = 1;
+    $Timer::Gen[%id] = 0;
 
-    schedule("Timer::fire(" @ %id @ ");", %seconds);
+    schedule("Timer::fire(" @ %id @ ", 0);", %seconds);
     return %id;
 }
 
@@ -59,14 +64,15 @@ function Timer::every(%obj, %method, %seconds, %arg)
 }
 
 // Internal: runs when a scheduled time arrives.
-function Timer::fire(%id)
+function Timer::fire(%id, %gen)
 {
-    if ($Timer::Active[%id] != 1) {
+    if ($Timer::Active[%id] != 1 || %gen != $Timer::Gen[%id]) {
         return;
     }
 
+    %fn = $Timer::Fn[%id];
     %obj = $Timer::Obj[%id];
-    if (String::len(Obj::className(%obj)) == 0) {
+    if (String::len(%fn) == 0 && String::len(Obj::className(%obj)) == 0) {
         $Timer::Active[%id] = 0;       // instance destroyed: stop quietly
         return;
     }
@@ -74,13 +80,43 @@ function Timer::fire(%id)
     // Plan the next run BEFORE calling the method, so the method can
     // cancel its own timer.
     if ($Timer::Repeat[%id] == 1) {
-        schedule("Timer::fire(" @ %id @ ");", $Timer::Secs[%id]);
+        schedule("Timer::fire(" @ %id @ ", " @ %gen @ ");", $Timer::Secs[%id]);
     }
     else {
         $Timer::Active[%id] = 0;
     }
 
-    Obj::send(%obj, $Timer::Method[%id], $Timer::Arg[%id]);
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, $Timer::Arg[%id]);
+    }
+    else {
+        Obj::send(%obj, $Timer::Method[%id], $Timer::Arg[%id]);
+    }
+}
+
+// Call a plain function every so often, for as long as the game runs:
+//   Timer::run("AutoKit::tick", 0.1);
+// Running it again for the same function does nothing, so it is safe to reload a script.
+// Timer::stop("AutoKit::tick") ends it.
+function Timer::run(%fn, %seconds, %arg)
+{
+    for (%id = 1; %id <= $Timer::Next; %id++) {
+        if ($Timer::Active[%id] == 1 && Str::eq($Timer::Fn[%id], %fn)) {
+            return %id;
+        }
+    }
+    %id = Timer::add("", "", %seconds, %arg, 1);
+    $Timer::Fn[%id] = %fn;
+    return %id;
+}
+
+function Timer::stop(%fn)
+{
+    for (%id = 1; %id <= $Timer::Next; %id++) {
+        if (Str::eq($Timer::Fn[%id], %fn)) {
+            $Timer::Active[%id] = 0;
+        }
+    }
 }
 
 function Timer::cancel(%id)
@@ -150,3 +186,19 @@ function Cooldown::try(%obj, %name, %seconds)
     Cooldown::start(%obj, %name, %seconds);
     return 1;
 }
+
+// Scheduled calls made before your first connection are lost when you connect (this is
+// why old scripts start their loops from eventConnected). So on every connect each
+// timer still running is scheduled again. Its generation number goes up, which makes any
+// copy that survived do nothing, so a timer never fires twice.
+function Timer::rearm()
+{
+    for (%id = 1; %id <= $Timer::Next; %id++) {
+        if ($Timer::Active[%id] == 1) {
+            $Timer::Gen[%id] = $Timer::Gen[%id] + 1;
+            schedule("Timer::fire(" @ %id @ ", " @ $Timer::Gen[%id] @ ");", $Timer::Secs[%id]);
+        }
+    }
+}
+
+Event::Attach(eventConnected, "Timer::rearm();");
