@@ -180,29 +180,6 @@ function HudKit::addChild(%panelName, %child)
     }
 }
 
-// std.hud watches the play screen so it knows whether a game screen is open.
-// HudBox adds itself to the screen on creation only when it is open; otherwise
-// your HUD manager adds it the next time the play screen opens.
-function HudKit::guiOpen(%gui)
-{
-    if (%gui == "playGui") {
-        $HudKit::PlayOpen = 1;
-    }
-}
-
-function HudKit::guiClose(%gui)
-{
-    if (%gui == "playGui") {
-        $HudKit::PlayOpen = 0;
-    }
-}
-
-if ($HudKit::Hooked != 1) {
-    $HudKit::Hooked = 1;
-    Event::Attach(eventGuiOpen, "HudKit::guiOpen");
-    Event::Attach(eventGuiClose, "HudKit::guiClose");
-}
-
 function HudPanel::onDestroy(%this)
 {
     HudPanel::hide(%this);
@@ -389,9 +366,8 @@ function HudBox::hide(%this)
     HudPanel::hide(Obj::get(%this, "panel"));
 }
 
-// Add the box to the play screen right now. HudBox already does this when it is
-// created while the play screen is open, so you rarely need it (for example if
-// std.hud was first loaded after the play screen opened). Safe to call any time.
+// Add the box to the play screen right now. A box already does this when it is
+// created, so you rarely need it. Safe to call any time.
 function HudBox::attach(%this)
 {
     HudPanel::attach(Obj::get(%this, "panel"));

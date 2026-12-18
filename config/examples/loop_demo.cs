@@ -6,10 +6,15 @@
 // demo.a needs demo.b and demo.b needs demo.a (a loop). demo.c needs demo.d and
 // demo.d needs nothing (fine). The four tiny libraries are in examples\loop_demo\.
 
-if ($LoopDemo::PathAdded != 1) {
-    $LoopDemo::PathAdded = 1;
-    Library::path("examples\\loop_demo\\");
+function LoopDemo::addPath()
+{
+    if ($LoopDemo::PathAdded != 1) {
+        $LoopDemo::PathAdded = 1;
+        Library::path("examples\\loop_demo\\");
+    }
 }
+
+LoopDemo::addPath();
 
 function LoopDemo::run()
 {
