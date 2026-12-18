@@ -57,7 +57,7 @@ function KeyMenu::init(%this, %x, %y, %w, %rows)
         %rows = 8;
     }
     %lh = $HudKit::lineHeight;
-    %panel = Obj::named(%key @ "Panel", "HudPanel", %x, %y, %w, %rows * %lh + 22 + 14, 2);
+    %panel = Obj::named(%key @ "Panel", "HudPanel", %x, %y, %w, %rows * %lh + 28 + 14, 2);
     Obj::set(%this, "panel", %panel);
     Obj::set(%this, "rows", %rows);
     Obj::set(%this, "w", %w);
@@ -67,7 +67,7 @@ function KeyMenu::init(%this, %x, %y, %w, %rows)
     Obj::set(%this, "keep", 0);
     Obj::set(%this, "title", "");
     for (%r = 0; %r < %rows; %r++) {
-        %ry = 22 + %r * %lh;
+        %ry = 28 + %r * %lh;
         %btn = Obj::named(%key @ "R" @ %r, "HudButton", %panel, 14, %ry, %w - 28, %lh);
         Obj::set(%this, "row" @ %r, %btn);
         HudButton::onClick(%btn, "KeyMenu::clickRow", %this @ " " @ %r);

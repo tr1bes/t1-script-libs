@@ -61,7 +61,7 @@ function Settings::panel()
     if (String::len($Settings::Width) == 0) {
         $Settings::Width = 300;
     }
-    %h = 22 + $Settings::Rows * 20 + 10;
+    %h = 28 + $Settings::Rows * 20 + 10;
     %p = Obj::named("SettingsPanel", "HudPanel", $Settings::X, $Settings::Y, $Settings::Width, %h, 2);
     HudPanel::setTitle(%p, "Settings");
     return %p;
@@ -109,7 +109,7 @@ function Settings::row(%label, %var, %default)
     if (String::len(Settings::read(%var)) == 0) {
         Settings::write(%var, %default);
     }
-    %y = 22 + %i * 20;
+    %y = 28 + %i * 20;
     Settings::control("SettingsL" @ %i, FearGuiFormattedText, 14, %y, $Settings::Width - 180, 16);
     Control::SetValue("SettingsL" @ %i, "<f1>" @ HudText::escape(%label));
     return %i;
@@ -130,7 +130,7 @@ function Settings::toggleRow(%label, %var, %default)
     if (%i == -1) {
         return;
     }
-    %y = 22 + %i * 20;
+    %y = 28 + %i * 20;
     %b = Settings::control("SettingsC" @ %i, FearGui::FGUniversalButton, $Settings::Width - 40, %y, 18, 15);
     %b.bitmapRoot = "BTN_Checkbox";
     %b.isCheckbox = "True";
@@ -151,7 +151,7 @@ function Settings::slider(%label, %var, %min, %max, %default)
     if (floor(%min) == %min && floor(%max) == %max) {
         $Settings::Whole[%i] = 1;
     }
-    %y = 22 + %i * 20;
+    %y = 28 + %i * 20;
     %s = Settings::control("SettingsS" @ %i, FearGui::FGSlider, $Settings::Width - 170, %y, 110, 17);
     %s.minVal = "0";
     %s.maxVal = "1";

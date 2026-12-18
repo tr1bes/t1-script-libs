@@ -175,15 +175,14 @@ function HudPanel::attach(%this)
 }
 
 // The extra pieces of a titled frame, each a child of the panel, so the HUD manager
-// owns them all: first the outline, then the title label on top of its edge. They
-// are created once, so running again is safe.
+// owns them all: the content outline, and above it a small title box (a tab) whose
+// bottom edge sits on the outline's top line. Created once, so running again is safe.
 function HudPanel::makeFrame(%this, %w, %h)
 {
     %name = Obj::get(%this, "name");
     %outline = %name @ "Outline";
-    %tab = %name @ "Tab";
     Obj::set(%this, "outline", %outline);
-    Obj::set(%this, "tab", %tab);
+    Obj::set(%this, "tab", "");
     Obj::set(%this, "w", %w);
     if ($HudKit::LabelMade[%outline] != 1) {
         $HudKit::LabelMade[%outline] = 1;
@@ -191,29 +190,43 @@ function HudPanel::makeFrame(%this, %w, %h)
         if (String::len(%color) == 0) {
             %color = "0.172549 0.6 0.070588";
         }
-        %o = newObject(%outline, FearGui::FGControl, 8, 14, %w - 16, %h - 22);
+        $HudKit::TabColor[%name] = %color;
+        %o = newObject(%outline, FearGui::FGControl, 8, 20, %w - 16, %h - 28);
         HudKit::addChild(%name, %outline);
         %o.border = "True";
         %o.borderColor = %color;
-        %t = newObject(%tab, FearGuiFormattedText, 16, 6, 80, 16);
-        HudKit::addChild(%name, %tab);       // props after adding, as in the tested version
-        %t.opaque = "True";
-        %t.fillColor = "0 0 0";
     }
     HudPanel::setTitle(%this, "");
 }
 
-// Change the title. The label grows or shrinks to fit it, and a long title is cut
-// with "...". Needs std.textfit.
+// Set the title. The first title decides the width of the title box; a later, longer
+// one is cut with "...". Needs std.textfit.
 function HudPanel::setTitle(%this, %title)
 {
-    %tab = Obj::get(%this, "tab");
-    if (String::len(%tab) == 0) {
+    %name = Obj::get(%this, "name");
+    %tab = %name @ "Tab";
+    %text = %name @ "TabText";
+    if (String::len(%title) == 0 && $HudKit::LabelMade[%tab] != 1) {
         return;
     }
-    %shown = Text::fit(%title, Obj::get(%this, "w") - 40);
+    if ($HudKit::LabelMade[%tab] != 1) {
+        $HudKit::LabelMade[%tab] = 1;
+        %shown = Text::fit(%title, Obj::get(%this, "w") - 50);
+        %tw = Text::width(%shown) + 14;
+        %t = newObject(%tab, FearGui::FGControl, 24, 2, %tw, 18);
+        HudKit::addChild(%name, %tab);       // props after adding
+        %t.border = "True";
+        %t.borderColor = $HudKit::TabColor[%name];
+        %t.opaque = "True";
+        %t.fillColor = "0 0 0";
+        newObject(%text, FearGuiFormattedText, 6, 1, %tw - 8, 16);
+        addToSet("playGui\\" @ %name @ "\\" @ %tab, %text);
+        $HudKit::TabWidth[%name] = %tw;
+    }
+    Obj::set(%this, "tab", %text);
+    %shown = Text::fit(%title, $HudKit::TabWidth[%name] - 14);
     Obj::set(%this, "title", %title);
-    Control::SetValue(%tab, HudText::color(2) @ " " @ HudText::escape(%shown));
+    Control::SetValue(%text, HudText::color(2) @ HudText::escape(%shown));
 }
 
 // Change the color of a frame's outline: HudPanel::setColor(%panel, "0.2 0.7 1").
@@ -222,6 +235,11 @@ function HudPanel::setColor(%this, %rgb)
 {
     %o = Control::getId(Obj::get(%this, "outline"));
     %o.borderColor = %rgb;
+    $HudKit::TabColor[Obj::get(%this, "name")] = %rgb;
+    %t = Control::getId(Obj::get(%this, "name") @ "Tab");
+    if (%t != -1) {
+        %t.borderColor = %rgb;
+    }
 }
 
 // Add a child (a label) to a panel. A panel that is on the play screen is found by
