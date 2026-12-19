@@ -22,11 +22,11 @@ function WatchDemo::run()
     // Watching 1 variable(s):
     //   $WatchDemo::Mode -> WatchDemo::changed  (now: idle)
 
-    schedule("$WatchDemo::Mode = \"playing\";", 1);
-    schedule("$WatchDemo::Mode = \"ended\";", 2);
-    schedule("WatchDemo::stopIt();", 3.5);
-    schedule("$WatchDemo::Mode = \"nobody is watching\";", 4);
-    schedule("WatchDemo::done();", 5);
+    Schedule::Add("$WatchDemo::Mode = \"playing\";", 1);
+    Schedule::Add("$WatchDemo::Mode = \"ended\";", 2);
+    Schedule::Add("WatchDemo::stopIt();", 3.5);
+    Schedule::Add("$WatchDemo::Mode = \"nobody is watching\";", 4);
+    Schedule::Add("WatchDemo::done();", 5);
     // after about 1.5 seconds:  changed: $WatchDemo::Mode  idle -> playing
     // after about 2.5 seconds:  changed: $WatchDemo::Mode  playing -> ended
 }

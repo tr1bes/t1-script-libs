@@ -556,7 +556,9 @@ function HudLines::push(%this, %text)
 function HudLines::pushFading(%this, %text, %seconds)
 {
     HudLines::push(%this, %text);
-    schedule("HudLines::expire(" @ %this @ ");", %seconds);
+    // Schedule::Add drops an earlier call with the same text, so every line gets its own tag
+    $HudLines::Seq++;
+    Schedule::Add("HudLines::expire(" @ %this @ ");", %seconds, "HudLines" @ $HudLines::Seq);
 }
 
 // remove the oldest line still showing

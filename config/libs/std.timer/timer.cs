@@ -23,8 +23,8 @@
 //   Cooldown::ready(%obj, "greet");
 //
 // Notes
-//   - T1 cannot take back a schedule(), so a cancelled timer simply does
-//     nothing when its time comes.
+//   - A cancelled timer is not taken off the schedule: it does nothing when its
+//     time comes.
 //   - A timer whose instance has been destroyed stops by itself.
 //   - Shortest allowed delay is 0.1 seconds.
 //   - Timers started before you first connect are scheduled again when you connect
@@ -49,7 +49,7 @@ function Timer::add(%obj, %method, %seconds, %arg, %repeat)
     $Timer::Active[%id] = 1;
     $Timer::Gen[%id] = 0;
 
-    schedule("Timer::fire(" @ %id @ ", 0);", %seconds);
+    Schedule::Add("Timer::fire(" @ %id @ ", 0);", %seconds);
     return %id;
 }
 
@@ -80,7 +80,7 @@ function Timer::fire(%id, %gen)
     // Plan the next run BEFORE calling the method, so the method can
     // cancel its own timer.
     if ($Timer::Repeat[%id] == 1) {
-        schedule("Timer::fire(" @ %id @ ", " @ %gen @ ");", $Timer::Secs[%id]);
+        Schedule::Add("Timer::fire(" @ %id @ ", " @ %gen @ ");", $Timer::Secs[%id]);
     }
     else {
         $Timer::Active[%id] = 0;
@@ -157,7 +157,7 @@ function Cooldown::start(%obj, %name, %seconds)
     $Cooldown::On[%key] = 1;
     $Cooldown::Token[%key] = %token;     // newest start wins
     $Cooldown::Key[%token] = %key;
-    schedule("Cooldown::clear(" @ %token @ ");", %seconds);
+    Schedule::Add("Cooldown::clear(" @ %token @ ");", %seconds);
 }
 
 // Internal: runs when a cooldown ends. An older start is ignored.
@@ -196,7 +196,7 @@ function Timer::rearm()
     for (%id = 1; %id <= $Timer::Next; %id++) {
         if ($Timer::Active[%id] == 1) {
             $Timer::Gen[%id] = $Timer::Gen[%id] + 1;
-            schedule("Timer::fire(" @ %id @ ", " @ $Timer::Gen[%id] @ ");", $Timer::Secs[%id]);
+            Schedule::Add("Timer::fire(" @ %id @ ", " @ $Timer::Gen[%id] @ ");", $Timer::Secs[%id]);
         }
     }
 }

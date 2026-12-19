@@ -141,6 +141,6 @@ function Queue::step(%q)
     $Queue::Busy[%q] = 1;
     %fn = $Queue::Fn[%q];
     %item = Queue::pop(%q);
-    schedule("Queue::step(" @ %q @ ");", $Queue::Secs[%q]);
+    Schedule::Add("Queue::step(" @ %q @ ");", $Queue::Secs[%q]);
     Fn::call(%fn, %item);
 }

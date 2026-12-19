@@ -46,7 +46,7 @@ function TimerDemo::run()
 
     echo("Cooldown: first try = " @ Cooldown::try(%d, "x", 4)
          @ ", second try = " @ Cooldown::try(%d, "x", 4));
-    schedule("TimerDemo::report(" @ %d @ ");", 4.5);
+    Schedule::Add("TimerDemo::report(" @ %d @ ");", 4.5);
 }
 
 function TimerDemo::report(%d)

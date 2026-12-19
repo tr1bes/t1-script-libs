@@ -38,8 +38,8 @@ function QueueDemo::run()
     // drain: a        (straight away)
     // drain: b        (2 seconds later)
     // drain: c        (4 seconds later)
-    schedule("Queue::push($QueueDemo::Q, \"d\");", 6);
+    Schedule::Add("Queue::push($QueueDemo::Q, \"d\");", 6);
     // drain: d        (6 seconds, the line was quiet so it goes out at once)
-    schedule("Queue::destroy($QueueDemo::Q);", 9);
+    Schedule::Add("Queue::destroy($QueueDemo::Q);", 9);
     Queue::destroy(%q);
 }
