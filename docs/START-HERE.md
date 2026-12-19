@@ -332,6 +332,10 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Scripts::openKey, open, close and flip](#scriptsopenkey-open-close-and-flip)
   - [Scripts::isOff and setOff](#scriptsisoff-and-setoff)
   - [Scripts::count and name](#scriptscount-and-name)
+- [std.quiet: keep a server's sound from playing](#stdquiet-keep-a-servers-sound-from-playing)
+  - [Finding the name](#finding-the-name)
+  - [always and next](#always-and-next)
+  - [What it cannot do](#what-it-cannot-do)
 - [std.timer: running a plain function on a timer](#stdtimer-running-a-plain-function-on-a-timer)
 - [std.scoreboard: a ranked player panel](#stdscoreboard-a-ranked-player-panel)
   - [Scoreboard::create](#scoreboardcreate)
@@ -3408,6 +3412,34 @@ Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** th
 `Scripts::count()` and `Scripts::name(i)` give the sorted list of file names, after the window has been opened once. If your folder or pattern differ, set `$Scripts::Folder` and `$Scripts::Pattern` before the import.
 
 To try it: `exec("demos\\scripts_demo.cs"); ScriptsDemo::run();`.
+
+
+---
+
+## std.quiet: keep a server's sound from playing
+
+A server can tag a message with a sound, like `~wC_BuySell.wav`. The game plays that sound itself, so playing your own sound does not stop it. `std.quiet` looks at each message before the game does and drops a message that is only a sound.
+
+```
+import("std.quiet");
+Quiet::always("buysell");     // drop every server sound with "buysell" in its name
+Quiet::next("buysell");       // drop only the next one (then play your own sound)
+Quiet::off("buysell");        // let it play again
+```
+
+### Finding the name
+
+`Quiet::watch(1)` echoes every sound tag the server sends, with what is muted at that moment. Play until the sound you want to stop shows up, then use any part of its name. The word is not case sensitive and has no spaces. `Quiet::watch(0)` turns it off. `Quiet::list()` shows what is muted now.
+
+### always and next
+
+`Quiet::always` stays on until `Quiet::off`. `Quiet::next` is used up by the next matching sound, so you can call it right before you play your own sound, as `MACkillPop` does. A `next` word that no sound ever matches stays until one does.
+
+### What it cannot do
+
+A sound tag stuck to the end of a line of text (`...Link!~wc_buysell.wav` as one message) is **not** silenced. Cutting the tag off in a hook does not stop the game from playing it. Only a sound that comes as a message of its own is dropped.
+
+To try it: `exec("demos\\quiet_demo.cs"); QuietDemo::run();`.
 
 
 ---

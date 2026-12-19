@@ -13,6 +13,6 @@ function KillNotify::init(%this)
 }
 
 function KillNotify::kill(%this)     { localSound("crash"); }
-function KillNotify::teamKill(%this) { echo(3, "OOPS!"); localSound("fb.point"); }
+function KillNotify::teamKill(%this) { echo(3, "OOPS!"); localSound("laserhit.wav"); }
 
 Obj::named("KillNotifyApp", "KillNotify");
