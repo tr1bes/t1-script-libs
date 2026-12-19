@@ -6,7 +6,7 @@
 //   $MACK::Sound         played for every other mid-air of yours ("" for no sound)
 //
 // To try it without a server (the first line pretends "Dummy" holds your flag):
-//   $Match::Carrier[Team::Friendly()] = "Dummy";
+//   $Match::Last[Team::Friendly()] = "Dummy";
 //   Matcher::feed($PCFG::Name @ " lands [ 57 meter ] mid-air on Dummy!");    the carrier sound
 
 import("std.class");
@@ -28,7 +28,7 @@ function MACK::onMidAir(%this, %shooter, %meters, %victim)
     }
     %victim = String::getSubStr(%victim, 0, String::len(%victim) - 1);   // cut the "!"
     %sound = $MACK::Sound;
-    if (%victim == Match::carrier(Team::Friendly())) {
+    if (%victim == Match::lastCarrier(Team::Friendly())) {
         %sound = $MACK::CarrierSound;
     }
     if (String::len(%sound) > 0) {

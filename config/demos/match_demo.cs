@@ -35,9 +35,9 @@ function MatchDemo::run()
     GameEvents::fireFlagGrab(0, 2);
     echo(Match::carrier(0));               // Zed
     GameEvents::fireFlagDrop(0, 2);
-    echo(Match::carrier(0));               // Zed   (a dropped flag still names its last carrier)
+    echo("[" @ Match::carrier(0) @ "] " @ Match::lastCarrier(0));   // [] Zed  (dropped: nobody carries it, last was Zed)
     GameEvents::fireFlagReturn(0, 1);
-    echo("[" @ Match::carrier(0) @ "]");   // []    (returned: nobody)
+    echo("[" @ Match::lastCarrier(0) @ "]");   // []    (returned: nobody)
     $Match::NameFn = "";
 
     GameEvents::fireMissionChange("Iceland");

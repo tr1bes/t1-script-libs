@@ -9,7 +9,8 @@
 //   Match::version()    the server's version
 //   Match::info()       the server's info text
 //   Match::clock()      the game clock as "mm:ss", "" until the first second ticks
-//   Match::carrier(%flagTeam)   the name of the player carrying that team's flag, or ""
+//   Match::carrier(%flagTeam)   the name of the player carrying that team's flag right now, or ""
+//   Match::lastCarrier(%flagTeam)   the same, but a dropped flag still names who dropped it
 //
 // The values are empty until the server sends them, the map and type are cleared
 // when the mission changes, and everything is cleared when you leave the server.
@@ -20,9 +21,10 @@
 //
 // Match::carrier(Team::Friendly()) is the enemy who has YOUR flag. The number is the
 // team whose FLAG it is, like the first argument of the game's flag events. A player is
-// the carrier from the moment they grab or pick up the flag until it is returned or
-// captured, so a flag that was dropped still names the player who dropped it. It is
-// cleared when the mission changes and when you leave the server.
+// the carrier from the moment they grab or pick up the flag until they drop it or it is
+// returned or captured. Match::lastCarrier keeps the name after a drop, until the flag is
+// returned, captured or taken again. Use it when a kill and the drop can arrive in either
+// order. Both are cleared when the mission changes and when you leave the server.
 // To try it without a server, set $Match::NameFn to a function that turns a client id
 // into a name, then call the GameEvents::fire... functions by hand.
 
@@ -36,6 +38,7 @@ function MatchInfo::init(%this)
     Obj::Event(%this, "onDisconnect");
     Obj::Event(%this, "onFlagGrab", "MatchInfo::flagTaken");
     Obj::Event(%this, "onFlagPickup", "MatchInfo::flagTaken");
+    Obj::Event(%this, "onFlagDrop", "MatchInfo::flagDropped");
     Obj::Event(%this, "onFlagReturn", "MatchInfo::flagHome");
     Obj::Event(%this, "onFlagStandoffReturn", "MatchInfo::flagHome");
     Obj::Event(%this, "onFlagCap", "MatchInfo::flagHome");
@@ -78,11 +81,18 @@ function MatchInfo::onDisconnect(%this)
 function MatchInfo::flagTaken(%this, %flagTeam, %cl)
 {
     $Match::Carrier[%flagTeam] = Match::nameOf(%cl);
+    $Match::Last[%flagTeam] = $Match::Carrier[%flagTeam];
+}
+
+function MatchInfo::flagDropped(%this, %flagTeam, %cl)
+{
+    $Match::Carrier[%flagTeam] = "";
 }
 
 function MatchInfo::flagHome(%this, %flagTeam, %cl)
 {
     $Match::Carrier[%flagTeam] = "";
+    $Match::Last[%flagTeam] = "";
 }
 
 function MatchInfo::onUpdateTime(%this, %min, %sec)
@@ -105,10 +115,17 @@ function Match::carrier(%flagTeam)
     return $Match::Carrier[%flagTeam];
 }
 
+function Match::lastCarrier(%flagTeam)
+{
+    return $Match::Last[%flagTeam];
+}
+
 function Match::clearCarriers()
 {
     $Match::Carrier[0] = "";
     $Match::Carrier[1] = "";
+    $Match::Last[0] = "";
+    $Match::Last[1] = "";
 }
 
 // client id to name (set $Match::NameFn to test without a game)
