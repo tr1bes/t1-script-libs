@@ -6,7 +6,7 @@ Goal: make scripting simpler. If something looks like combobulated junk, it is w
 
 ## Layout
 - `config/` is the game's config folder. `lib.cs` is loaded once from `autoexec.cs`.
-- `config/libs/<std.name>/` holds one library each (`library.cs` manifest plus code, and a `*_demo.cs`).
+- `config/libs/<std.name>/` holds one library each (`library.cs` manifest plus code, and its demo in `config/demos/`).
 - `config/selftest.cs` (expect `Tests: 11 run, 11 passed, 0 failed`), `probe.cs`, `menu_probe.cs`, `keys_probe.cs` are in-game checks.
 - `examples/` holds rewritten user scripts (for example `StatHUD.acs.cs`).
 - `docs/SPEC.md`, `docs/START-HERE.md`, `T1-Script-Libraries.md` and the README are the docs. START-HERE and `helpdata.cs` are generated.

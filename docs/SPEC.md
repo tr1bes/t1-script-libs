@@ -760,7 +760,7 @@ function Board::onScoreChanged(%this, %name, %score)
 }
 ```
 
-`std.stats` uses it: it emits `onStatChanged` (with the player and the stat) and `onStatsReset`. As with game events, do not add or remove handlers, or destroy objects, from inside a handler. To try it: `exec("signal_demo.cs"); SignalDemo::run();`.
+`std.stats` uses it: it emits `onStatChanged` (with the player and the stat) and `onStatsReset`. As with game events, do not add or remove handlers, or destroy objects, from inside a handler. To try it: `exec("demos\\signal_demo.cs"); SignalDemo::run();`.
 
 ---
 
@@ -960,7 +960,7 @@ The smallest number, or empty for an empty list.
 echo(List::min(%n));    // 2
 ```
 
-To try them: `exec("list_demo.cs"); ListDemo::run();`. Sorting uses `ord` and `String::tolower`, which `probe.cs` checks.
+To try them: `exec("demos\\list_demo.cs"); ListDemo::run();`. Sorting uses `ord` and `String::tolower`, which `probe.cs` checks.
 
 ---
 
@@ -1249,7 +1249,7 @@ Print the whole table to the console.
 PlayerStats::dump();
 ```
 
-Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat), `onStatsResetting` (just before everything is cleared, with the numbers still there) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
+Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat), `onStatsResetting` (just before everything is cleared, with the numbers still there) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("demos\\stats_demo.cs"); StatsDemo::run();`.
 
 ---
 
@@ -1393,7 +1393,7 @@ Throw the set away completely.
 Set::destroy(%seen);
 ```
 
-To try it: `exec("set_demo.cs"); SetDemo::run();`.
+To try it: `exec("demos\\set_demo.cs"); SetDemo::run();`.
 
 ---
 
@@ -1447,7 +1447,7 @@ Choose which font to measure with. The measurement must match the font your HUD 
 Text::setFont("sf_orange214_10.pft");
 ```
 
-To try it: `exec("textfit_demo.cs"); TextFitDemo::run();`.
+To try it: `exec("demos\\textfit_demo.cs"); TextFitDemo::run();`.
 
 ---
 
@@ -1529,7 +1529,7 @@ The game clock as `mm:ss`, or empty until the first second has ticked. The once-
 echo(Match::clock());    // 4:07
 ```
 
-To try it without a server: `exec("match_demo.cs"); MatchDemo::run();`.
+To try it without a server: `exec("demos\\match_demo.cs"); MatchDemo::run();`.
 
 ---
 
@@ -1633,7 +1633,7 @@ Print the totals to the console.
 Session::dump();
 ```
 
-To try it without a server: `exec("session_demo.cs"); SessionDemo::run();`.
+To try it without a server: `exec("demos\\session_demo.cs"); SessionDemo::run();`.
 
 ---
 
@@ -1712,7 +1712,7 @@ Print every goal.
 Goal::list();
 ```
 
-To try it without a server: `exec("goals_demo.cs"); GoalsDemo::run();`.
+To try it without a server: `exec("demos\\goals_demo.cs"); GoalsDemo::run();`.
 
 ---
 
@@ -1831,7 +1831,7 @@ Throw the queue away completely.
 Queue::destroy(%q);
 ```
 
-To try it: `exec("queue_demo.cs"); QueueDemo::run();`. The second part takes about nine seconds.
+To try it: `exec("demos\\queue_demo.cs"); QueueDemo::run();`. The second part takes about nine seconds.
 
 ---
 
@@ -1883,7 +1883,7 @@ How many are showing right now, not counting ones waiting.
 echo(Toast::count());
 ```
 
-To try it: `exec("toast_demo.cs"); ToastDemo::run();` (needs the HUD manager). Six messages go in and only four lines show; the other two appear as the first ones time out.
+To try it: `exec("demos\\toast_demo.cs"); ToastDemo::run();` (needs the HUD manager). Six messages go in and only four lines show; the other two appear as the first ones time out.
 
 ---
 
@@ -1977,7 +1977,7 @@ Throw the pile away.
 Pile::destroy(%s);
 ```
 
-To try it: `exec("pile_demo.cs"); PileDemo::run();`.
+To try it: `exec("demos\\pile_demo.cs"); PileDemo::run();`.
 
 ---
 
@@ -2054,7 +2054,7 @@ function MyHud::onPhase(%this, %phase, %old)
 }
 ```
 
-To try it without a server: `exec("phase_demo.cs"); PhaseDemo::run();`.
+To try it without a server: `exec("demos\\phase_demo.cs"); PhaseDemo::run();`.
 
 ---
 
@@ -2183,7 +2183,7 @@ function MyMod::block(%n)
 Hook::before("Demo::double", "MyMod::block");
 ```
 
-To try everything without a game: `exec("hook_demo.cs"); HookDemo::run();`. The expected lines are in its comments.
+To try everything without a game: `exec("demos\\hook_demo.cs"); HookDemo::run();`. The expected lines are in its comments.
 
 ---
 
@@ -2354,7 +2354,7 @@ Print every registered test. `Test::count()` gives how many, and `Test::clear()`
 Test::list();
 ```
 
-To see it work, including a failure on purpose: `exec("test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("selftest.cs"); SelfTest::run();`. It ends with `Tests: 11 run, 11 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
+To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("selftest.cs"); SelfTest::run();`. It ends with `Tests: 11 run, 11 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
 
 ---
 
@@ -2477,7 +2477,7 @@ function MyMod::onRosterChanged(%this, %name, %what, %team)
 }
 ```
 
-To try it without a server: `exec("roster_demo.cs"); RosterDemo::run();`.
+To try it without a server: `exec("demos\\roster_demo.cs"); RosterDemo::run();`.
 
 ---
 
@@ -2624,7 +2624,7 @@ KeyMenu::setKey("Select", "space");
 
 You can also drive a menu without keys, which is handy for testing: `KeyMenu::keyUp();`, `KeyMenu::keyDown();` and `KeyMenu::keySelect();`.
 
-To try it: `exec("menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
+To try it: `exec("demos\\menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
 
 ---
 
@@ -2688,7 +2688,7 @@ Let one key run again.
 Once::forget("map", "welcome");
 ```
 
-To try it: `exec("once_demo.cs"); OnceDemo::run();`. It fires the map and match events by hand, and the comments in that file show what is printed.
+To try it: `exec("demos\\once_demo.cs"); OnceDemo::run();`. It fires the map and match events by hand, and the comments in that file show what is printed.
 
 ---
 
@@ -2712,7 +2712,7 @@ Confirm::ask("Reset all stats?", "MyMod::doReset", "MyMod::cancelled");
 
 To place the box, set `$Confirm::X`, `$Confirm::Y` and `$Confirm::Width` before you ask (the defaults are 200, 120 and 260).
 
-To try it: `exec("confirm_demo.cs"); ConfirmDemo::run();`.
+To try it: `exec("demos\\confirm_demo.cs"); ConfirmDemo::run();`.
 
 ---
 
@@ -2776,7 +2776,7 @@ Print what is being traced, with the call counts.
 Trace::list();
 ```
 
-To try it: `exec("trace_demo.cs"); TraceDemo::run();`.
+To try it: `exec("demos\\trace_demo.cs"); TraceDemo::run();`.
 
 ---
 
@@ -2855,7 +2855,7 @@ Print what is mocked.
 Mock::list();
 ```
 
-To try it: `exec("mock_demo.cs"); MockDemo::run();`.
+To try it: `exec("demos\\mock_demo.cs"); MockDemo::run();`.
 
 ---
 
@@ -2907,7 +2907,7 @@ List every function whose name or description has the word. Letter case is ignor
 Help::find("cooldown");
 ```
 
-To try it: `exec("help_demo.cs"); HelpDemo::run();`. To reload a library while you are editing it, use `Library::reload("std.menu");`, which is part of the import system.
+To try it: `exec("demos\\help_demo.cs"); HelpDemo::run();`. To reload a library while you are editing it, use `Library::reload("std.menu");`, which is part of the import system.
 
 ---
 
@@ -3075,7 +3075,7 @@ Print every watch and the value it last saw.
 Watch::list();
 ```
 
-To try it: `exec("watch_demo.cs"); WatchDemo::run();` (about five seconds).
+To try it: `exec("demos\\watch_demo.cs"); WatchDemo::run();` (about five seconds).
 
 ---
 
@@ -3309,7 +3309,7 @@ if ($Health < 40) { Item::useIf("Repair Kit"); }
 
 1 if the game knows an item by that name.
 
-To try it: `exec("item_demo.cs");`.
+To try it: `exec("demos\\item_demo.cs");`.
 
 
 ---
@@ -3346,7 +3346,7 @@ Remove a command.
 
 `Cmd::count()` gives how many are registered; `Cmd::list()` prints them with their help text.
 
-The first `Cmd::add` puts a hook on the game's `say()` function (see `std.hook`). Only one hook can sit on `say()`, so if another script already hooks it, `Cmd::add` tells you. To try it: `exec("cmd_demo.cs");`, then type `!hello` in chat.
+The first `Cmd::add` puts a hook on the game's `say()` function (see `std.hook`). Only one hook can sit on `say()`, so if another script already hooks it, `Cmd::add` tells you. To try it: `exec("demos\\cmd_demo.cs");`, then type `!hello` in chat.
 
 
 ---
@@ -3381,7 +3381,7 @@ Add a slider: label, variable, minimum, maximum and default. If both ends are wh
 
 `Settings::openKey("f9")` makes a key that opens and closes the panel. Or call `Settings::open()`, `Settings::close()` or `Settings::flip()` yourself. Adding the same variable again only changes its label, so reloading your script is safe. To move or size the panel set `$Settings::X`, `$Settings::Y` and `$Settings::Width` before the first call; `$Settings::Rows` is how many rows it has (default 8). If your setup needs the mouse turned on, set `$Settings::Cursor = 1` and open and close do it for you.
 
-To try it: `exec("settings_demo.cs"); SettingsDemo::run();`.
+To try it: `exec("demos\\settings_demo.cs"); SettingsDemo::run();`.
 
 
 ---
@@ -3413,7 +3413,7 @@ Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** th
 
 `Scripts::count()` and `Scripts::name(i)` give the sorted list of file names, after the window has been opened once. If your folder or pattern differ, set `$Scripts::Folder` and `$Scripts::Pattern` before the import.
 
-To try it: `exec("scripts_demo.cs"); ScriptsDemo::run();`.
+To try it: `exec("demos\\scripts_demo.cs"); ScriptsDemo::run();`.
 
 
 ---
@@ -3495,7 +3495,7 @@ Draw it right now. You rarely need this, because it redraws itself when a number
 Scoreboard::redraw($Board);
 ```
 
-To try it with made-up players: `exec("scoreboard_demo.cs"); ScoreboardDemo::run();`, then `ScoreboardDemo::more();` and `ScoreboardDemo::stop();`.
+To try it with made-up players: `exec("demos\\scoreboard_demo.cs"); ScoreboardDemo::run();`, then `ScoreboardDemo::more();` and `ScoreboardDemo::stop();`.
 
 ---
 
@@ -3734,42 +3734,46 @@ For `Obj::send(%obj, "name", ...)` on an instance of class `C`:
 ```
 config\
   probe.cs                    engine checks (run first)
-  import_demo.cs              example mod using libraries
-  timer_demo.cs               timers and cooldowns demo
-  map_demo.cs                 maps demo
-  stats_demo.cs               stats demo (no server needed)
-  signal_demo.cs              your own events demo (no server needed)
-  watch_demo.cs               variable watching demo (about five seconds)
-  scoreboard_demo.cs          scoreboard with made-up players (needs the HUD manager)
-  list_demo.cs                sorting, joining and splitting lists
-  queue_demo.cs               queues and one-at-a-time hand out
-  pile_demo.cs                piles demo
-  hook_demo.cs                hooks demo (no server needed)
-  test_demo.cs                how to write tests (one fails on purpose)
   selftest.cs                 tests the pure-script libraries (no server needed)
-  roster_demo.cs              roster demo (no server needed)
-  menu_demo.cs                a menu with a sub-menu (needs the HUD manager)
-  once_demo.cs                run something only one time
-  confirm_demo.cs             a yes or no box (needs the HUD manager)
-  trace_demo.cs               print the calls to a function
-  mock_demo.cs                stand in for a function, then restore it
-  help_demo.cs                look up functions from inside the game
-  phase_demo.cs               match phases and an event alias (no server needed)
-  toast_demo.cs               stacked on-screen messages (needs the HUD manager)
-  set_demo.cs                 sets demo
-  textfit_demo.cs             measuring and fitting text
-  match_demo.cs               server and map info (no server needed)
-  session_demo.cs             totals across matches (no server needed)
-  goals_demo.cs               stat goals (no server needed)
   probe_engine.cs             checks function hooking and variable reading by name
-  event_demo.cs               Obj::Event demo (no server needed)
+  demos\                     one small file per library (start with the order in README.md)
+    confirm_demo.cs             a yes or no box (needs the HUD manager)
+    demo_classes.cs             classes, mixins and matcher demo
+    event_demo.cs               Obj::Event demo (no server needed)
+    event_more_demo.cs          the GameEvents mixin
+    goals_demo.cs               stat goals (no server needed)
+    help_demo.cs                look up functions from inside the game
+    hook_demo.cs                hooks demo (no server needed)
+    import_demo.cs              example mod using libraries
+    list_demo.cs                sorting, joining and splitting lists
+    map_demo.cs                 maps demo
+    map_more_demo.cs            fast mode and a map in a class
+    match_demo.cs               server and map info (no server needed)
+    menu_demo.cs                a menu with a sub-menu (needs the HUD manager)
+    mock_demo.cs                stand in for a function, then restore it
+    once_demo.cs                run something only one time
+    phase_demo.cs               match phases and an event alias (no server needed)
+    pile_demo.cs                piles demo
+    queue_demo.cs               queues and one-at-a-time hand out
+    roster_demo.cs              roster demo (no server needed)
+    scoreboard_demo.cs          scoreboard with made-up players (needs the HUD manager)
+    session_demo.cs             totals across matches (no server needed)
+    set_demo.cs                 sets demo
+    signal_demo.cs              your own events demo (no server needed)
+    signal_more_demo.cs         signals from std.stats, and a mistake
+    stats_demo.cs               stats demo (no server needed)
+    test_demo.cs                how to write tests (one fails on purpose)
+    textfit_demo.cs             measuring and fitting text
+    timer_demo.cs               timers and cooldowns demo
+    toast_demo.cs               stacked on-screen messages (needs the HUD manager)
+    trace_demo.cs               print the calls to a function
+    watch_demo.cs               variable watching demo (about five seconds)
   examples\
     loop_demo.cs              circular import demo (with four tiny libraries in loop_demo\)
     hello_hud.cs              the smallest HUD (about 10 lines)
     stats_hud.cs              ranked kills/deaths panel, short version (about 45 lines)
     stats_hud_full.cs         the same with resets, a test mode and stop/run
     StatHUD.acs.cs            your stat sheet rewritten with the libraries (same look)
-  demo_classes.cs             classes, mixins and matcher demo
   libs\
     lib.cs                    the import system
     std.class\                classes, instances, mixins
@@ -4712,33 +4716,33 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 ## 11. Testing
 
 1. Run the probe: `exec("probe.cs"); Probe::run();`. It prints PASS, FAIL or INFO for each engine assumption. Send back anything that fails.
-2. Run the class demo: `exec("demo_classes.cs"); Demo::run();`. Expected output is in the comments at the bottom of that file.
-3. Run the import demo: `exec("import_demo.cs"); ImportDemo::run();`. It should list `std.class`, `std.events` and `std.list` (each at version 1.0.0), then print the last three chat lines (`two`, `three`, `four`) and finish with `lines after connect: 0`.
-4. Run the timer demo: `exec("timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
-5. Run the map demo: `exec("map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
-6. Run the stats demo: `exec("stats_demo.cs"); StatsDemo::run();`. It fires events by hand for three pretend players and prints their counts. For example `Ana` has 2 kills, `Bob` has 3 deaths and the ranked list is Ana, Zed, Bob. The expected lines are in the comments.
-7. Run the signal demo: `exec("signal_demo.cs"); SignalDemo::run();`. Two listeners hear a signal, one stops listening, a destroyed object stops listening, and `std.stats` announces a change. The expected lines are in the comments.
-8. Run the watch demo: `exec("watch_demo.cs"); WatchDemo::run();`. Over about five seconds it reports `idle -> playing` and `playing -> ended`, and says nothing about the change made after `Watch::stop`.
-9. Run the scoreboard demo (your HUD manager must be loaded): `exec("scoreboard_demo.cs"); ScoreboardDemo::run();`. A panel lists Ana 7/2/1, Zed 5/3/0 and [TR] Cat 1/0/0. `ScoreboardDemo::more();` changes the numbers and re-ranks it, and `ScoreboardDemo::stop();` removes it.
+2. Run the class demo: `exec("demos\\demo_classes.cs"); Demo::run();`. Expected output is in the comments at the bottom of that file.
+3. Run the import demo: `exec("demos\\import_demo.cs"); ImportDemo::run();`. It should list `std.class`, `std.events` and `std.list` (each at version 1.0.0), then print the last three chat lines (`two`, `three`, `four`) and finish with `lines after connect: 0`.
+4. Run the timer demo: `exec("demos\\timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
+5. Run the map demo: `exec("demos\\map_demo.cs"); MapDemo::run();`. The expected value of each line is in the comments next to it. It checks case-insensitive keys, `incr`, `each`, sorting, fast mode and a map held by a class.
+6. Run the stats demo: `exec("demos\\stats_demo.cs"); StatsDemo::run();`. It fires events by hand for three pretend players and prints their counts. For example `Ana` has 2 kills, `Bob` has 3 deaths and the ranked list is Ana, Zed, Bob. The expected lines are in the comments.
+7. Run the signal demo: `exec("demos\\signal_demo.cs"); SignalDemo::run();`. Two listeners hear a signal, one stops listening, a destroyed object stops listening, and `std.stats` announces a change. The expected lines are in the comments.
+8. Run the watch demo: `exec("demos\\watch_demo.cs"); WatchDemo::run();`. Over about five seconds it reports `idle -> playing` and `playing -> ended`, and says nothing about the change made after `Watch::stop`.
+9. Run the scoreboard demo (your HUD manager must be loaded): `exec("demos\\scoreboard_demo.cs"); ScoreboardDemo::run();`. A panel lists Ana 7/2/1, Zed 5/3/0 and [TR] Cat 1/0/0. `ScoreboardDemo::more();` changes the numbers and re-ranks it, and `ScoreboardDemo::stop();` removes it.
 10. Engine checks for hooking: `exec("probe_engine.cs"); ProbeEngine::run();`. Send me the PASS and FAIL lines. They show whether a function can be attached `before` or `after` another one using names built from text, which a future `std.hook` would need.
-11. Run the event demo: `exec("event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
+11. Run the event demo: `exec("demos\\event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
 12. Circular import: `exec("examples\\loop_demo.cs"); LoopDemo::run();`. The importer prints that `demo.a` and `demo.b` form a loop, neither loads, and `import` returns 0. The no-loop pair (`demo.c` needing `demo.d`) loads both and returns 1. Expected lines are in the comments.
 13. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it.
 
-14. Lists, sets and text: `exec("list_demo.cs"); ListDemo::run();` and `exec("set_demo.cs"); SetDemo::run();` print the values written in the comments. `exec("textfit_demo.cs"); TextFitDemo::run();` prints comparisons, since pixel widths depend on the font. Run `Probe::run()` first: its section 12c checks `ord`, `chr`, `String::tolower` and `Font::getStringPixelWidth`, which sorting and text fitting rely on.
-15. Match, session and goals, all without a server: `exec("match_demo.cs"); MatchDemo::run();`, `exec("session_demo.cs"); SessionDemo::run();` and `exec("goals_demo.cs"); GoalsDemo::run();`. Expected lines are in the comments. `Match::clock()` direction (up or down) is not checked, because it is unknown.
+14. Lists, sets and text: `exec("demos\\list_demo.cs"); ListDemo::run();` and `exec("demos\\set_demo.cs"); SetDemo::run();` print the values written in the comments. `exec("demos\\textfit_demo.cs"); TextFitDemo::run();` prints comparisons, since pixel widths depend on the font. Run `Probe::run()` first: its section 12c checks `ord`, `chr`, `String::tolower` and `Font::getStringPixelWidth`, which sorting and text fitting rely on.
+15. Match, session and goals, all without a server: `exec("demos\\match_demo.cs"); MatchDemo::run();`, `exec("demos\\session_demo.cs"); SessionDemo::run();` and `exec("demos\\goals_demo.cs"); GoalsDemo::run();`. Expected lines are in the comments. `Match::clock()` direction (up or down) is not checked, because it is unknown.
 
-16. Queue and toast: `exec("queue_demo.cs"); QueueDemo::run();` prints the first lines at once, then `a`, `b`, `c` two seconds apart and `d` at six seconds. With the HUD manager loaded, `exec("toast_demo.cs"); ToastDemo::run();` shows four messages stacked at the top and two more that appear as the first ones expire.
+16. Queue and toast: `exec("demos\\queue_demo.cs"); QueueDemo::run();` prints the first lines at once, then `a`, `b`, `c` two seconds apart and `d` at six seconds. With the HUD manager loaded, `exec("demos\\toast_demo.cs"); ToastDemo::run();` shows four messages stacked at the top and two more that appear as the first ones expire.
 
-17. Pile and phase: `exec("pile_demo.cs"); PileDemo::run();` prints the values in its comments. `exec("phase_demo.cs"); PhaseDemo::run();` fires events by hand and prints each phase change (offline, loading, warmup, playing, ended, offline) plus the `onMissionEnd` alias line. The alias works if "mission ending, next is Iceland" prints.
+17. Pile and phase: `exec("demos\\pile_demo.cs"); PileDemo::run();` prints the values in its comments. `exec("demos\\phase_demo.cs"); PhaseDemo::run();` fires events by hand and prints each phase change (offline, loading, warmup, playing, ended, offline) plus the `onMissionEnd` alias line. The alias works if "mission ending, next is Iceland" prints.
 
-18. Hooks: `exec("hook_demo.cs"); HookDemo::run();`. A target that doubles a number prints 6, then 20 with a before hook that sets the argument to 10, then 21 with an after hook that adds one, then 7 after the before hook is removed, then `blocked` with a halting hook, then 6 again once every hook is removed. The last lines show the refusal of one function on two targets.
+18. Hooks: `exec("demos\\hook_demo.cs"); HookDemo::run();`. A target that doubles a number prints 6, then 20 with a before hook that sets the argument to 10, then 21 with an after hook that adds one, then 7 after the before hook is removed, then `blocked` with a halting hook, then 6 again once every hook is removed. The last lines show the refusal of one function on two targets.
 
-19. Tests: `exec("test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting, hooks, once, mock, trace and help, and ends with `Tests: 11 run, 11 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
+19. Tests: `exec("demos\\test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting, hooks, once, mock, trace and help, and ends with `Tests: 11 run, 11 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
 
-20. Roster and menu: `exec("roster_demo.cs"); RosterDemo::run();` prints the `changed:` lines and counts in its comments and puts the real roster back at the end. With the HUD manager loaded, `exec("menu_demo.cs"); MenuDemo::run();` shows a box. Press up, down, return and escape; if Enter does nothing, run `KeyMenu::setKey("Select", "space");` and open it again. Without keys: `KeyMenu::keyDown(); KeyMenu::keySelect(); KeyMenu::keySelect();` opens the sub-menu and prints `picked Red (1)`. The probe's section 12e shows whether the action map functions are visible to `isFunction`, and 12f lists any library function name that another script of yours already defines.
-21. Once and confirm: `exec("once_demo.cs"); OnceDemo::run();` prints the lines and counts in its comments. With the HUD manager loaded, `exec("confirm_demo.cs"); ConfirmDemo::run();` shows a yes or no box; pick Yes with space and it prints `yes, 7`.
-22. Trace, mock and help: `exec("trace_demo.cs"); TraceDemo::run();`, `exec("mock_demo.cs"); MockDemo::run();` and `exec("help_demo.cs"); HelpDemo::run();` print what their comments say. The probe's section 12g must say PASS, because trace and mock build functions from text.
+20. Roster and menu: `exec("demos\\roster_demo.cs"); RosterDemo::run();` prints the `changed:` lines and counts in its comments and puts the real roster back at the end. With the HUD manager loaded, `exec("demos\\menu_demo.cs"); MenuDemo::run();` shows a box. Press up, down, return and escape; if Enter does nothing, run `KeyMenu::setKey("Select", "space");` and open it again. Without keys: `KeyMenu::keyDown(); KeyMenu::keySelect(); KeyMenu::keySelect();` opens the sub-menu and prints `picked Red (1)`. The probe's section 12e shows whether the action map functions are visible to `isFunction`, and 12f lists any library function name that another script of yours already defines.
+21. Once and confirm: `exec("demos\\once_demo.cs"); OnceDemo::run();` prints the lines and counts in its comments. With the HUD manager loaded, `exec("demos\\confirm_demo.cs"); ConfirmDemo::run();` shows a yes or no box; pick Yes with space and it prints `yes, 7`.
+22. Trace, mock and help: `exec("demos\\trace_demo.cs"); TraceDemo::run();`, `exec("demos\\mock_demo.cs"); MockDemo::run();` and `exec("demos\\help_demo.cs"); HelpDemo::run();` print what their comments say. The probe's section 12g must say PASS, because trace and mock build functions from text.
 23. The rewritten stat sheet: `exec("examples\\StatHUD.acs.cs");` (with your Collector loaded, and the old `StatHUD.acs.cs` NOT loaded), then `$StatHUD::Echo = 1; StatHUD::fake(); StatHUD::Show();` prints the sheet to the console for three made-up players. Without `$StatHUD::Echo` it uses the same `remoteCP` centerprint as the original, so compare it with the original on a real server.
 
 ---

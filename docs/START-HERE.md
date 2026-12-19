@@ -754,7 +754,7 @@ function Board::onScoreChanged(%this, %name, %score)
 }
 ```
 
-`std.stats` uses it: it emits `onStatChanged` (with the player and the stat) and `onStatsReset`. As with game events, do not add or remove handlers, or destroy objects, from inside a handler. To try it: `exec("signal_demo.cs"); SignalDemo::run();`.
+`std.stats` uses it: it emits `onStatChanged` (with the player and the stat) and `onStatsReset`. As with game events, do not add or remove handlers, or destroy objects, from inside a handler. To try it: `exec("demos\\signal_demo.cs"); SignalDemo::run();`.
 
 ---
 
@@ -954,7 +954,7 @@ The smallest number, or empty for an empty list.
 echo(List::min(%n));    // 2
 ```
 
-To try them: `exec("list_demo.cs"); ListDemo::run();`. Sorting uses `ord` and `String::tolower`, which `probe.cs` checks.
+To try them: `exec("demos\\list_demo.cs"); ListDemo::run();`. Sorting uses `ord` and `String::tolower`, which `probe.cs` checks.
 
 ---
 
@@ -1243,7 +1243,7 @@ Print the whole table to the console.
 PlayerStats::dump();
 ```
 
-Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat), `onStatsResetting` (just before everything is cleared, with the numbers still there) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("stats_demo.cs"); StatsDemo::run();`.
+Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat), `onStatsResetting` (just before everything is cleared, with the numbers still there) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("demos\\stats_demo.cs"); StatsDemo::run();`.
 
 ---
 
@@ -1387,7 +1387,7 @@ Throw the set away completely.
 Set::destroy(%seen);
 ```
 
-To try it: `exec("set_demo.cs"); SetDemo::run();`.
+To try it: `exec("demos\\set_demo.cs"); SetDemo::run();`.
 
 ---
 
@@ -1441,7 +1441,7 @@ Choose which font to measure with. The measurement must match the font your HUD 
 Text::setFont("sf_orange214_10.pft");
 ```
 
-To try it: `exec("textfit_demo.cs"); TextFitDemo::run();`.
+To try it: `exec("demos\\textfit_demo.cs"); TextFitDemo::run();`.
 
 ---
 
@@ -1523,7 +1523,7 @@ The game clock as `mm:ss`, or empty until the first second has ticked. The once-
 echo(Match::clock());    // 4:07
 ```
 
-To try it without a server: `exec("match_demo.cs"); MatchDemo::run();`.
+To try it without a server: `exec("demos\\match_demo.cs"); MatchDemo::run();`.
 
 ---
 
@@ -1627,7 +1627,7 @@ Print the totals to the console.
 Session::dump();
 ```
 
-To try it without a server: `exec("session_demo.cs"); SessionDemo::run();`.
+To try it without a server: `exec("demos\\session_demo.cs"); SessionDemo::run();`.
 
 ---
 
@@ -1706,7 +1706,7 @@ Print every goal.
 Goal::list();
 ```
 
-To try it without a server: `exec("goals_demo.cs"); GoalsDemo::run();`.
+To try it without a server: `exec("demos\\goals_demo.cs"); GoalsDemo::run();`.
 
 ---
 
@@ -1825,7 +1825,7 @@ Throw the queue away completely.
 Queue::destroy(%q);
 ```
 
-To try it: `exec("queue_demo.cs"); QueueDemo::run();`. The second part takes about nine seconds.
+To try it: `exec("demos\\queue_demo.cs"); QueueDemo::run();`. The second part takes about nine seconds.
 
 ---
 
@@ -1877,7 +1877,7 @@ How many are showing right now, not counting ones waiting.
 echo(Toast::count());
 ```
 
-To try it: `exec("toast_demo.cs"); ToastDemo::run();` (needs the HUD manager). Six messages go in and only four lines show; the other two appear as the first ones time out.
+To try it: `exec("demos\\toast_demo.cs"); ToastDemo::run();` (needs the HUD manager). Six messages go in and only four lines show; the other two appear as the first ones time out.
 
 ---
 
@@ -1971,7 +1971,7 @@ Throw the pile away.
 Pile::destroy(%s);
 ```
 
-To try it: `exec("pile_demo.cs"); PileDemo::run();`.
+To try it: `exec("demos\\pile_demo.cs"); PileDemo::run();`.
 
 ---
 
@@ -2048,7 +2048,7 @@ function MyHud::onPhase(%this, %phase, %old)
 }
 ```
 
-To try it without a server: `exec("phase_demo.cs"); PhaseDemo::run();`.
+To try it without a server: `exec("demos\\phase_demo.cs"); PhaseDemo::run();`.
 
 ---
 
@@ -2177,7 +2177,7 @@ function MyMod::block(%n)
 Hook::before("Demo::double", "MyMod::block");
 ```
 
-To try everything without a game: `exec("hook_demo.cs"); HookDemo::run();`. The expected lines are in its comments.
+To try everything without a game: `exec("demos\\hook_demo.cs"); HookDemo::run();`. The expected lines are in its comments.
 
 ---
 
@@ -2348,7 +2348,7 @@ Print every registered test. `Test::count()` gives how many, and `Test::clear()`
 Test::list();
 ```
 
-To see it work, including a failure on purpose: `exec("test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("selftest.cs"); SelfTest::run();`. It ends with `Tests: 11 run, 11 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
+To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("selftest.cs"); SelfTest::run();`. It ends with `Tests: 11 run, 11 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
 
 ---
 
@@ -2471,7 +2471,7 @@ function MyMod::onRosterChanged(%this, %name, %what, %team)
 }
 ```
 
-To try it without a server: `exec("roster_demo.cs"); RosterDemo::run();`.
+To try it without a server: `exec("demos\\roster_demo.cs"); RosterDemo::run();`.
 
 ---
 
@@ -2618,7 +2618,7 @@ KeyMenu::setKey("Select", "space");
 
 You can also drive a menu without keys, which is handy for testing: `KeyMenu::keyUp();`, `KeyMenu::keyDown();` and `KeyMenu::keySelect();`.
 
-To try it: `exec("menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
+To try it: `exec("demos\\menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
 
 ---
 
@@ -2682,7 +2682,7 @@ Let one key run again.
 Once::forget("map", "welcome");
 ```
 
-To try it: `exec("once_demo.cs"); OnceDemo::run();`. It fires the map and match events by hand, and the comments in that file show what is printed.
+To try it: `exec("demos\\once_demo.cs"); OnceDemo::run();`. It fires the map and match events by hand, and the comments in that file show what is printed.
 
 ---
 
@@ -2706,7 +2706,7 @@ Confirm::ask("Reset all stats?", "MyMod::doReset", "MyMod::cancelled");
 
 To place the box, set `$Confirm::X`, `$Confirm::Y` and `$Confirm::Width` before you ask (the defaults are 200, 120 and 260).
 
-To try it: `exec("confirm_demo.cs"); ConfirmDemo::run();`.
+To try it: `exec("demos\\confirm_demo.cs"); ConfirmDemo::run();`.
 
 ---
 
@@ -2770,7 +2770,7 @@ Print what is being traced, with the call counts.
 Trace::list();
 ```
 
-To try it: `exec("trace_demo.cs"); TraceDemo::run();`.
+To try it: `exec("demos\\trace_demo.cs"); TraceDemo::run();`.
 
 ---
 
@@ -2849,7 +2849,7 @@ Print what is mocked.
 Mock::list();
 ```
 
-To try it: `exec("mock_demo.cs"); MockDemo::run();`.
+To try it: `exec("demos\\mock_demo.cs"); MockDemo::run();`.
 
 ---
 
@@ -2901,7 +2901,7 @@ List every function whose name or description has the word. Letter case is ignor
 Help::find("cooldown");
 ```
 
-To try it: `exec("help_demo.cs"); HelpDemo::run();`. To reload a library while you are editing it, use `Library::reload("std.menu");`, which is part of the import system.
+To try it: `exec("demos\\help_demo.cs"); HelpDemo::run();`. To reload a library while you are editing it, use `Library::reload("std.menu");`, which is part of the import system.
 
 ---
 
@@ -3069,7 +3069,7 @@ Print every watch and the value it last saw.
 Watch::list();
 ```
 
-To try it: `exec("watch_demo.cs"); WatchDemo::run();` (about five seconds).
+To try it: `exec("demos\\watch_demo.cs"); WatchDemo::run();` (about five seconds).
 
 ---
 
@@ -3303,7 +3303,7 @@ if ($Health < 40) { Item::useIf("Repair Kit"); }
 
 1 if the game knows an item by that name.
 
-To try it: `exec("item_demo.cs");`.
+To try it: `exec("demos\\item_demo.cs");`.
 
 
 ---
@@ -3340,7 +3340,7 @@ Remove a command.
 
 `Cmd::count()` gives how many are registered; `Cmd::list()` prints them with their help text.
 
-The first `Cmd::add` puts a hook on the game's `say()` function (see `std.hook`). Only one hook can sit on `say()`, so if another script already hooks it, `Cmd::add` tells you. To try it: `exec("cmd_demo.cs");`, then type `!hello` in chat.
+The first `Cmd::add` puts a hook on the game's `say()` function (see `std.hook`). Only one hook can sit on `say()`, so if another script already hooks it, `Cmd::add` tells you. To try it: `exec("demos\\cmd_demo.cs");`, then type `!hello` in chat.
 
 
 ---
@@ -3375,7 +3375,7 @@ Add a slider: label, variable, minimum, maximum and default. If both ends are wh
 
 `Settings::openKey("f9")` makes a key that opens and closes the panel. Or call `Settings::open()`, `Settings::close()` or `Settings::flip()` yourself. Adding the same variable again only changes its label, so reloading your script is safe. To move or size the panel set `$Settings::X`, `$Settings::Y` and `$Settings::Width` before the first call; `$Settings::Rows` is how many rows it has (default 8). If your setup needs the mouse turned on, set `$Settings::Cursor = 1` and open and close do it for you.
 
-To try it: `exec("settings_demo.cs"); SettingsDemo::run();`.
+To try it: `exec("demos\\settings_demo.cs"); SettingsDemo::run();`.
 
 
 ---
@@ -3407,7 +3407,7 @@ Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** th
 
 `Scripts::count()` and `Scripts::name(i)` give the sorted list of file names, after the window has been opened once. If your folder or pattern differ, set `$Scripts::Folder` and `$Scripts::Pattern` before the import.
 
-To try it: `exec("scripts_demo.cs"); ScriptsDemo::run();`.
+To try it: `exec("demos\\scripts_demo.cs"); ScriptsDemo::run();`.
 
 
 ---
@@ -3489,7 +3489,7 @@ Draw it right now. You rarely need this, because it redraws itself when a number
 Scoreboard::redraw($Board);
 ```
 
-To try it with made-up players: `exec("scoreboard_demo.cs"); ScoreboardDemo::run();`, then `ScoreboardDemo::more();` and `ScoreboardDemo::stop();`.
+To try it with made-up players: `exec("demos\\scoreboard_demo.cs"); ScoreboardDemo::run();`, then `ScoreboardDemo::more();` and `ScoreboardDemo::stop();`.
 
 ---
 

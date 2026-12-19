@@ -32,7 +32,7 @@
 //
 // To try it without a server, set $Roster::NameFn and $Roster::TeamFn to functions
 // that turn a client id into a name and a team, and fire events by hand, as
-// roster_demo.cs does.
+// demos\roster_demo.cs does.
 
 function Roster::map()
 {

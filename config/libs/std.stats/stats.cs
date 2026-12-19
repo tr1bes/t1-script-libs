@@ -48,7 +48,7 @@
 //
 // Testing without a game: set $PlayerStats::NameFn to the name of a function that turns
 // a client id into a name, then call the GameEvents::fire... functions by hand.
-// See stats_demo.cs.
+// See demos\stats_demo.cs.
 
 // ------------------------------------------------------------
 // Looking things up
