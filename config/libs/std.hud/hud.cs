@@ -6,7 +6,7 @@
 //
 // Start with HudBox: a box on screen with text in it. Most HUDs need nothing else.
 //
-//   %box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
+//   %box = Obj::named("MyHud", "HudBox", 400, 8, 260, 80);
 //   HudBox::setText(%box, "hello");
 //
 //   HudBox::setText(%box, text)    change the text (HudText:: tags work)
@@ -34,7 +34,7 @@
 //   copy of a HUD to playGui. Give each piece a key with Obj::named (from
 //   std.class) and the library keeps track of what is already loaded:
 //
-//       %box   = Obj::named("MyHud", "HudBox", 440, 8, 200, 130);
+//       %box   = Obj::named("MyHud", "HudBox", 400, 8, 260, 160);
 //       %panel = Obj::named("MyPanel", "HudPanel", 440, 150, 200, 130, 1);
 //       %label = Obj::named("MyPanelText", "HudLabel", %panel, 6, 4, 188, 124);
 //
@@ -200,8 +200,8 @@ function HudPanel::makeFrame(%this, %w, %h)
     HudPanel::setTitle(%this, "");
 }
 
-// Set the title. The first title decides the width of the title box; a later, longer
-// one is cut with "...". Needs std.textfit.
+// Set the title. The title box grows or shrinks to fit it; a title too long for the panel
+// is cut with "...". Panels need a width of at least 150. Needs std.textfit.
 function HudPanel::setTitle(%this, %title)
 {
     %name = Obj::get(%this, "name");
@@ -212,40 +212,67 @@ function HudPanel::setTitle(%this, %title)
     }
     if ($HudKit::LabelMade[%tab] != 1) {
         $HudKit::LabelMade[%tab] = 1;
-        %shown = Text::fit(%title, Obj::get(%this, "w") - 72);
-        %tw = Text::width(%shown) + 14 + 22;      // room for the close mark on the right
+        %w = Obj::get(%this, "w");
+        %shown = Text::fit(%title, %w - 96);
+        %tw = Text::width(%shown) + 14;
         %path = "playGui\\" @ %name;
-        // The tab and what is on it are added straight to the panel (not through
-        // HudKit::addChild), so a minimize never hides them.
+        // The tab, the close box and what is on them are added straight to the panel (not
+        // through HudKit::addChild), so a minimize never hides them.
         %t = newObject(%tab, FearGui::FGControl, 24, 2, %tw, 18);
         addToSet(%path, %tab);               // props after adding
         %t.border = "True";
         %t.borderColor = $HudKit::TabColor[%name];
         %t.opaque = "True";
         %t.fillColor = "0 0 0";
-        newObject(%text, FearGuiFormattedText, 30, 3, %tw - 30, 16);
+        newObject(%text, FearGuiFormattedText, 30, 3, %tw - 8, 16);
         addToSet(%path, %text);
-        newObject(%name @ "TabX", FearGuiFormattedText, 24 + %tw - 18, 3, 14, 16);
-        addToSet(%path, %name @ "TabX");
-        Control::SetValue(%name @ "TabX", HudText::color(2) @ "x");
-        // the click layers go on top: the title (minimize) and the x (close)
-        %b = newObject(%name @ "TabBtn", FearGui::FGUniversalButton, 26, 3, %tw - 26 - 22, 16);
+        // the close box: top right, bottom edge on the outline's top line, right edge
+        // lined up with the outline's right edge
+        %cx = %w - 8 - 22;
+        %x = newObject(%name @ "CloseBox", FearGui::FGControl, %cx, 2, 22, 18);
+        addToSet(%path, %name @ "CloseBox");
+        %x.border = "True";
+        %x.borderColor = $HudKit::TabColor[%name];
+        %x.opaque = "True";
+        %x.fillColor = "0 0 0";
+        newObject(%name @ "CloseX", FearGuiFormattedText, %cx + 8, 3, 12, 16);
+        addToSet(%path, %name @ "CloseX");
+        Control::SetValue(%name @ "CloseX", HudText::color(2) @ "x");
+        // the minimize box (-), just left of the close box
+        %mx = %cx - 22;
+        %m = newObject(%name @ "MinBox", FearGui::FGControl, %mx, 2, 22, 18);
+        addToSet(%path, %name @ "MinBox");
+        %m.border = "True";
+        %m.borderColor = $HudKit::TabColor[%name];
+        %m.opaque = "True";
+        %m.fillColor = "0 0 0";
+        newObject(%name @ "MinText", FearGuiFormattedText, %mx + 8, 3, 12, 16);
+        addToSet(%path, %name @ "MinText");
+        Control::SetValue(%name @ "MinText", HudText::color(2) @ "-");
+        // the click layers go on top: - (minimize) and x (close)
+        %b = newObject(%name @ "TabBtn", FearGui::FGUniversalButton, %mx + 1, 3, 20, 16);
         addToSet(%path, %name @ "TabBtn");
         %b.active = "True";
         %b.consoleCommand = "HudPanel::toggle(" @ %this @ ");";
-        %c = newObject(%name @ "TabClose", FearGui::FGUniversalButton, 24 + %tw - 20, 3, 18, 16);
+        %c = newObject(%name @ "TabClose", FearGui::FGUniversalButton, %cx + 1, 3, 20, 16);
         addToSet(%path, %name @ "TabClose");
         %c.active = "True";
         %c.consoleCommand = "HudPanel::close(" @ %this @ ");";
         $HudKit::TabWidth[%name] = %tw;
     }
     Obj::set(%this, "tab", %text);
-    %shown = Text::fit(%title, $HudKit::TabWidth[%name] - 36);
     Obj::set(%this, "title", %title);
+    // fit the title box to the text, every time the title changes
+    %shown = Text::fit(%title, Obj::get(%this, "w") - 96);
+    %tw = Text::width(%shown) + 14;
+    %t = Control::getId(%tab);
+    %t.extent = %tw @ " 18";
+    %x = Control::getId(%text);
+    %x.extent = (%tw - 8) @ " 16";
     Control::SetValue(%text, HudText::color(2) @ HudText::escape(%shown));
 }
 
-// Minimize: hide everything in the panel but the title tab. Click the title to toggle,
+// Minimize: hide everything in the panel but the title tab. Click the - box to toggle,
 // or call these yourself. A panel that is shown again with HudPanel::show keeps its state.
 function HudPanel::collapse(%this)
 {
@@ -286,7 +313,7 @@ function HudPanel::setOpen(%this, %open)
     }
 }
 
-// The x on the tab. It hides the panel, then calls your function if you set one with
+// The x in the top right corner. It hides the panel, then calls your function if you set one with
 // HudPanel::onClose(%panel, "Function", arg); the function gets (arg).
 function HudPanel::onClose(%this, %fn, %arg)
 {
@@ -313,6 +340,14 @@ function HudPanel::setColor(%this, %rgb)
     %t = Control::getId(Obj::get(%this, "name") @ "Tab");
     if (%t != -1) {
         %t.borderColor = %rgb;
+    }
+    %m = Control::getId(Obj::get(%this, "name") @ "MinBox");
+    if (%m != -1) {
+        %m.borderColor = %rgb;
+    }
+    %x = Control::getId(Obj::get(%this, "name") @ "CloseBox");
+    if (%x != -1) {
+        %x.borderColor = %rgb;
     }
 }
 
@@ -569,7 +604,10 @@ function HudLines::onDestroy(%this)
 Class::create("HudBox");
 
 // Obj::named("MyHud", "HudBox", x, y, width, height, shaded)
-// shaded is 1 (dark background) unless you pass 0.
+// shaded is 2 (the framed look: outline, title, - and x) unless you pass 1 (a plain dark
+// box) or 0 (no background). Width and height are the size of the whole window; the text
+// area is inside the frame, 28 pixels down and 14 in from each side. Framed boxes need a
+// width of at least 150. The title starts as the key; change it with HudBox::setTitle.
 // The GUI objects are named after the key: MyHudPanel and MyHudText.
 function HudBox::init(%this, %x, %y, %w, %h, %shaded)
 {
@@ -578,12 +616,24 @@ function HudBox::init(%this, %x, %y, %w, %h, %shaded)
         %key = "HudKitBox" @ %this;
     }
     if (String::len(%shaded) == 0) {
-        %shaded = 1;
+        %shaded = 2;
     }
     %panel = Obj::named(%key @ "Panel", "HudPanel", %x, %y, %w, %h, %shaded);
-    %label = Obj::named(%key @ "Text", "HudLabel", %panel, 4, 3, %w - 8, %h - 6);
+    if (%shaded == 2) {
+        HudPanel::setTitle(%panel, %key);
+        %label = Obj::named(%key @ "Text", "HudLabel", %panel, 14, 28, %w - 28, %h - 42);
+    }
+    else {
+        %label = Obj::named(%key @ "Text", "HudLabel", %panel, 4, 3, %w - 8, %h - 6);
+    }
     Obj::set(%this, "panel", %panel);
     Obj::set(%this, "label", %label);
+}
+
+// the text on the title tab (framed boxes only)
+function HudBox::setTitle(%this, %title)
+{
+    HudPanel::setTitle(Obj::get(%this, "panel"), %title);
 }
 
 function HudBox::setText(%this, %text)

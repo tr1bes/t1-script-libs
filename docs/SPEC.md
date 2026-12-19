@@ -50,7 +50,7 @@ echo(Map::get(%kills, "Ana"));     // 2
 
 ```
 import("std.hud");
-$Box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
+$Box = Obj::named("MyHud", "HudBox", 400, 8, 260, 80);
 HudBox::setText($Box, "hello");
 ```
 
@@ -301,6 +301,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Watch::list](#watchlist)
 - [std.hud: boxes on screen](#stdhud-boxes-on-screen)
   - [Obj::named HudBox](#objnamed-hudbox)
+  - [HudBox::setTitle](#hudboxsettitle)
   - [HudBox::setText](#hudboxsettext)
   - [HudBox::getText](#hudboxgettext)
   - [HudBox::clear](#hudboxclear)
@@ -476,7 +477,7 @@ echo(Obj::className(%v));       // Vehicle
 Make one object per key. The first call creates it like `Obj::new`. Later calls, even after you run your script again, give back the same object without running `init` again. This is how you avoid creating a HUD twice.
 
 ```
-$Box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
+$Box = Obj::named("MyHud", "HudBox", 400, 8, 260, 80);
 ```
 
 #### Obj::isLoaded
@@ -2709,7 +2710,7 @@ Show the question with Yes and No. The chosen function is called with the option
 Confirm::ask("Reset all stats?", "MyMod::doReset", "MyMod::cancelled");
 ```
 
-To place the box, set `$Confirm::X`, `$Confirm::Y` and `$Confirm::Width` before you ask (the defaults are 200, 120 and 220).
+To place the box, set `$Confirm::X`, `$Confirm::Y` and `$Confirm::Width` before you ask (the defaults are 200, 120 and 260).
 
 To try it: `exec("confirm_demo.cs"); ConfirmDemo::run();`.
 
@@ -3090,10 +3091,20 @@ import("std.hud");
 
 `Obj::named("MyHud", "HudBox", x, y, width, height, shaded)`
 
-Make the box. The key (`MyHud`) must be unique and use letters and digits only. `shaded` is 1 for a dark background (the default) or 0 for none. Running your script again gives back the same box instead of making a second one.
+Make the box. The key (`MyHud`) must be unique and use letters and digits only. `shaded` is 2 for the framed look (the default: green outline, title tab, and `-` and `x` boxes), 1 for a plain dark background or 0 for none. The width and height are those of the whole window; the text area is inside the frame, so the height needs 42 pixels more than the text. A framed box needs a width of at least 150. Running your script again gives back the same box instead of making a second one.
 
 ```
-$Box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
+$Box = Obj::named("MyHud", "HudBox", 400, 8, 260, 80);
+```
+
+#### HudBox::setTitle
+
+`HudBox::setTitle(%box, text)`
+
+Set the text on the title tab (framed boxes). The tab fits itself to the title; the box also has a `-` button that minimizes it and an `x` that closes it. A title too long for the box is cut with "...".
+
+```
+HudBox::setTitle($Box, "My HUD");
 ```
 
 #### HudBox::setText
@@ -3189,7 +3200,7 @@ HudBox::setText($Box, HudText::image("flag.bmp", 3, 3) @ " Red");
 Keep the box in a field when you build a bigger HUD with a class (see `examples\stats_hud.cs`):
 
 ```
-Obj::set(%this, "box", Obj::named("MyHud", "HudBox", 440, 8, 200, 130));
+Obj::set(%this, "box", Obj::named("MyHud", "HudBox", 400, 8, 260, 160));
 ```
 
 Smaller pieces for more control are under Advanced in the full spec.
@@ -3198,7 +3209,7 @@ Smaller pieces for more control are under Advanced in the full spec.
 
 ### std.hud panels: a titled frame with buttons
 
-`HudPanel` is a box with a green outline and a title tab on top, like a folder tab. Its title tab can be clicked to minimize the box, and has an `x` to close it. `HudButton` is a clickable text line inside it. The confirm box, the keyboard menus, the settings panel and the script manager are all built from these. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+`HudPanel` is a box with a green outline and a title tab on top, like a folder tab. A small `-` box in the top right corner minimizes it, and the `x` box next to it closes it. `HudButton` is a clickable text line inside it. The confirm box, the keyboard menus, the settings panel and the script manager are all built from these. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
 
 ```
 import("std.hud");
@@ -3221,7 +3232,7 @@ HudPanel::setTitle($P, "My panel");
 
 `HudPanel::setTitle(%panel, "text")`
 
-Set the title on the tab. The first title decides how wide the tab is; a longer one later is cut with "...". The content area starts 28 pixels from the top of the panel, below the tab.
+Set the title on the tab. The tab fits itself to the title each time you change it; a title too long for the panel is cut with "...". A framed panel needs a width of at least 150. The content area starts 28 pixels from the top of the panel, below the tab.
 
 #### HudPanel::setColor
 
@@ -3233,7 +3244,7 @@ Change the color of the outline and the tab border. The three numbers are red, g
 
 `HudPanel::collapse(%panel)`  `HudPanel::expand(%panel)`  `HudPanel::toggle(%panel)`
 
-Minimize shrinks the panel to its title tab and hides everything else; expand brings it back at its original height. Clicking the title does `toggle` for you.
+Minimize shrinks the panel to its title tab and hides everything else; expand brings it back at its original height. Clicking the `-` box does `toggle` for you.
 
 #### HudPanel::onClose
 
@@ -3388,7 +3399,7 @@ Scripts::openKey("f10");
 
 #### The window
 
-Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(off at restart)` until the next start. A script that is on but was skipped at startup says `(loads at restart)` only if the load failed. If you have more scripts than fit, use the arrows at the bottom. The title tab minimizes and the `x` closes, like any framed panel. The mouse is turned on while the window is open; set `$Scripts::Cursor = 0` if you manage the mouse yourself.
+Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(off at restart)` until the next start. A script that is on but was skipped at startup says `(loads at restart)` only if the load failed. If you have more scripts than fit, use the arrows at the bottom. The `-` box minimizes and the `x` box in the top right corner closes, like any framed panel. The mouse is turned on while the window is open; set `$Scripts::Cursor = 0` if you manage the mouse yourself.
 
 #### Scripts::openKey, open, close and flip
 
@@ -4378,7 +4389,7 @@ Each scope has a generation counter, and a key counts as done when its stored va
 ```
 import("std.confirm");
 Confirm::ask("Reset all stats?", "MyMod::yes", "MyMod::no", arg);
-$Confirm::X = 200;   $Confirm::Y = 120;   $Confirm::Width = 220;
+$Confirm::X = 200;   $Confirm::Y = 120;   $Confirm::Width = 260;
 ```
 
 `Confirm::ask` keeps the two function names and the argument in globals, makes a two-row `Menu` (`KeyMenu::create("ConfirmBox", ...)`, so asking again reuses the same box) with Yes and No items, and opens it. The items call `Confirm::yes` and `Confirm::no`, which copy the globals to locals before calling your function. Escape closes the box through `KeyMenu::back` and calls neither. Requires `std.class` and `std.menu`.
@@ -4469,13 +4480,13 @@ Sits on top of the HUD manager script most T1 setups already load (the one provi
 
 ```
 import("std.hud");
-%box = Obj::named("MyHud", "HudBox", 440, 8, 200, 40);
+%box = Obj::named("MyHud", "HudBox", 400, 8, 260, 80);
 HudBox::setText(%box, "hello");
 ```
 
 | Function | Purpose |
 |---|---|
-| `Obj::named("MyHud", "HudBox", x, y, w, h, shaded)` | make the box. `shaded` is 1 (dark background) unless you pass 0. The GUI objects are named `MyHudPanel` and `MyHudText` |
+| `Obj::named("MyHud", "HudBox", x, y, w, h, shaded)` | make the box. `shaded` is 2 (framed: outline, title, `-` and `x`) unless you pass 1 (plain dark) or 0 (none). Width and height are the whole window The GUI objects are named `MyHudPanel` and `MyHudText` |
 | `HudBox::setText(%box, text)` | change the text (`HudText::` tags work). Also `getText`, `clear` |
 | `HudBox::show(%box)`, `HudBox::hide(%box)` | show and hide |
 | `HudBox::attach(%box)` | add it to the play screen right now. Rarely needed: every panel and box adds itself to the play screen when it is created, and your HUD manager adds it again whenever the play screen opens. Never adds it twice from here |
@@ -4530,7 +4541,7 @@ Examples (in the `examples\` folder): `hello_hud.cs` is the smallest HUD, `stats
 import("std.hud");
 import("std.events");
 
-$HelloHud = Obj::named("HelloHud", "HudBox", 440, 8, 200, 40);
+$HelloHud = Obj::named("HelloHud", "HudBox", 400, 8, 260, 80);
 Obj::Event($HelloHud, "onClientKilled", "HelloHud::kill");
 
 function HelloHud::kill(%this, %killer, %victim)
@@ -4564,14 +4575,14 @@ Map::incr(%f, "Zed");
 
 ### `std.hud` additions: `HudPanel` frames and `HudButton`
 
-`Obj::named("Key", "HudPanel", x, y, w, h, 2)` makes a framed panel (`shaded` 2). It builds one container with `Hud::New(..., "shaded")`, registered with the HUD manager so everything inside is cleaned up on exit; every child (the outline, rows, buttons) is added with `HudKit::addChild`, which records it so a minimize can hide it. The outline is an `FGControl` at (8, 20); the title is a separate bordered, black-filled `FGControl` tab at (24, 2) whose bottom edge sits on the outline's top line. Content starts 28 pixels down. Set control properties after adding the control to the panel. A path to a child is built as `"playGui\\" @ name`; one string with the name inside it loses its backslash.
+`Obj::named("Key", "HudPanel", x, y, w, h, 2)` makes a framed panel (`shaded` 2). It builds one container with `Hud::New(..., "shaded")`, registered with the HUD manager so everything inside is cleaned up on exit; every child (the outline, rows, buttons) is added with `HudKit::addChild`, which records it so a minimize can hide it. The outline is an `FGControl` at (8, 20); the title is a separate bordered, black-filled `FGControl` tab at (24, 2), and the close `x` is a second such box at the top right, both with their bottom edges on the outline's top line. Content starts 28 pixels down. Set control properties after adding the control to the panel. A path to a child is built as `"playGui\\" @ name`; one string with the name inside it loses its backslash.
 
 | Function | Purpose |
 |---|---|
-| `HudPanel::setTitle(%p, "text")` | title on the tab; the first title sets the tab width |
+| `HudPanel::setTitle(%p, "text")` | title on the tab; the tab resizes to fit it each time |
 | `HudPanel::setColor(%p, "r g b")` | outline and tab border color |
-| `HudPanel::collapse(%p)`, `expand`, `toggle` | minimize to the tab (the container is resized with `.extent`) and restore; clicking the title toggles |
-| `HudPanel::onClose(%p, "Fn", arg)`, `HudPanel::close(%p)` | the tab's `x` hides the panel, then calls `Fn(arg)` |
+| `HudPanel::collapse(%p)`, `expand`, `toggle` | minimize to the tab (the container is resized with `.extent`) and restore; clicking the `-` box toggles |
+| `HudPanel::onClose(%p, "Fn", arg)`, `HudPanel::close(%p)` | the `x` box in the top right corner hides the panel, then calls `Fn(arg)` |
 | `Obj::named("Key", "HudButton", %p, x, y, w, h)` | a clickable text line |
 | `HudButton::setLabel(%b, text)`, `onClick(%b, "Fn", arg)`, `align(%b, "left")` | text, click function (called with `(arg, label)`), alignment |
 

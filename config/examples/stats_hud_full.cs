@@ -39,7 +39,8 @@ function StatsHudFull::init(%this, %x, %y)
     Obj::set(%this, "kills", Map::create());
     Obj::set(%this, "deaths", Map::create());
 
-    Obj::set(%this, "box", Obj::named("StatsHudFullBox", "HudBox", %x, %y, 200, 130));
+    Obj::set(%this, "box", Obj::named("StatsHudFullBox", "HudBox", %x, %y, 240, 160));
+    HudBox::setTitle(Obj::get(%this, "box"), "Kills / deaths");
 
     // Hook the game events. With no function named, the method that is named after
     // the event is called; reset is named explicitly and used for three events.

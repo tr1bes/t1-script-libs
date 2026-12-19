@@ -5,7 +5,7 @@
 //
 // The window lists every Modules/*.acs.cs file, sorted A to Z, in two columns. Click a
 // script to turn it on or off. Use the arrows at the bottom for more than one page, the
-// x on the title tab to close it, and the title to minimize it. Your choices are saved in
+// x in the top right corner to close it, and the - next to it to minimize it. Your choices are saved in
 // scripts_off.cs in your config folder, so the game keeps them. The mouse is turned on
 // while the window is open (set $Scripts::Cursor = 0 to leave that to you).
 //
@@ -171,7 +171,7 @@ function Scripts::name(%i)
 // ------------------------------------------------------------
 
 $Scripts::RowsPerCol = 16;
-$Scripts::ColWidth = 270;
+$Scripts::ColWidth = 290;
 $Scripts::PerPage = 32;
 
 function Scripts::label(%i)
@@ -181,14 +181,14 @@ function Scripts::label(%i)
     %loaded = $Autoload::ran[%file] == true;
     if (Scripts::isOff(%name)) {
         if (%loaded) {
-            return "[ ] " @ %name @ "  (off at restart)";
+            return "[ ] " @ %name @ "  (restart)";
         }
-        return "[ ] " @ %name;
+        return "[ ] " @ %name @ "  (off)";
     }
     if (%loaded) {
         return "[x] " @ %name;
     }
-    return "[x] " @ %name @ "  (loads at restart)";
+    return "[x] " @ %name @ "  (restart)";
 }
 
 // the window is built once; Scripts::draw fills it for the current page
@@ -196,7 +196,7 @@ function Scripts::panel()
 {
     %w = 2 * $Scripts::ColWidth + 28;
     %lh = 16;
-    %h = 28 + $Scripts::RowsPerCol * %lh + 30;
+    %h = 28 + $Scripts::RowsPerCol * %lh + 38;
     if (String::len($Scripts::X) == 0) {
         $Scripts::X = 40;
     }
@@ -215,15 +215,19 @@ function Scripts::panel()
             HudButton::onClick(%b, "Scripts::pick", %s);
         }
         %fy = 28 + $Scripts::RowsPerCol * %lh + 6;
-        %prev = Obj::named("ScriptsPrev", "HudButton", %p, 14, %fy, 90, 18);
+        %prev = Obj::named("ScriptsPrev", "HudButton", %p, 14, %fy, 100, 18);
         HudButton::setLabel(%prev, "<< previous");
         HudButton::onClick(%prev, "Scripts::turn", -1);
-        %info = Obj::named("ScriptsInfo", "HudButton", %p, %w / 2 - 80, %fy, 160, 18);
-        HudButton::align(%info, "center");
-        %next = Obj::named("ScriptsNext", "HudButton", %p, %w - 104, %fy, 90, 18);
-        HudButton::align(%next, "right");
+        %next = Obj::named("ScriptsNext", "HudButton", %p, %w - 114, %fy, 100, 18);
         HudButton::setLabel(%next, "next >>");
         HudButton::onClick(%next, "Scripts::turn", 1);
+        // the text sits at the right edge of its button, placed by measured width
+        Scripts::place("ScriptsNextT", %w - 16 - Text::width("next >>"), %fy + 2);
+        // the middle note is plain text (not clickable)
+        newObject("ScriptsInfoT", FearGuiFormattedText, 120, %fy + 2, %w - 240, 16);
+        HudKit::addChild("ScriptsPanel", "ScriptsInfoT");
+        $Scripts::FooterY = %fy + 2;
+        $Scripts::PanelW = %w;
     }
     return %p;
 }
@@ -247,17 +251,37 @@ function Scripts::draw()
         }
         HudButton::setLabel(Obj::named("ScriptsR" @ %s), %line);
     }
-    %info = Obj::named("ScriptsInfo");
     if (Scripts::pages() > 1) {
-        HudButton::setLabel(%info, "page " @ ($Scripts::Page + 1) @ " of " @ Scripts::pages());
+        Scripts::info("page " @ ($Scripts::Page + 1) @ " of " @ Scripts::pages() @ "    (restart) = next start");
     }
     else {
-        HudButton::setLabel(%info, $Scripts::N @ " scripts");
+        Scripts::info($Scripts::N @ " scripts    (restart) = next start");
     }
+}
+
+// move a control: Scripts::place("ControlName", x, y)
+function Scripts::place(%name, %x, %y)
+{
+    %c = Control::getId(%name);
+    %c.position = %x @ " " @ %y;
+}
+
+// the centered note in the footer
+function Scripts::info(%text)
+{
+    %tw = Text::width(%text);
+    Control::SetValue("ScriptsInfoT", HudText::color(1) @ HudText::escape(%text));
+    // the box is only as wide as the text, so it never covers a button
+    %c = Control::getId("ScriptsInfoT");
+    %c.extent = (%tw + 10) @ " 16";
+    Scripts::place("ScriptsInfoT", floor(($Scripts::PanelW - %tw) / 2), $Scripts::FooterY);
 }
 
 function Scripts::turn(%by, %label)
 {
+    if ($Scripts::Debug == 1) {
+        echo("scripts: turn " @ %by @ " from page " @ $Scripts::Page @ " of " @ Scripts::pages());
+    }
     %p = $Scripts::Page + %by;
     if (%p < 0 || %p >= Scripts::pages()) {
         return;

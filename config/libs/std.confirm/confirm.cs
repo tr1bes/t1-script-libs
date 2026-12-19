@@ -15,7 +15,7 @@
 // function may ask another question.
 //
 // Where it appears: set $Confirm::X, $Confirm::Y and $Confirm::Width (defaults
-// 200, 120 and 220) before you ask. Keep the question short; it is the box title.
+// 200, 120 and 260) before you ask. Keep the question short; it is the box title.
 // Needs your HUD manager script, like std.menu.
 
 function Confirm::x()
@@ -39,7 +39,7 @@ function Confirm::width()
     if (String::len($Confirm::Width) > 0) {
         return $Confirm::Width;
     }
-    return 220;
+    return 260;
 }
 
 function Confirm::ask(%text, %yesFn, %noFn, %arg)

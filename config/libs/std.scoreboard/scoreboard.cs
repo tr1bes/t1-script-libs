@@ -40,20 +40,21 @@ function Scoreboard::init(%this, %x, %y, %columns)
         %columns = "kills deaths";
     }
     %n = Str::wordCount(%columns);
-    %w = 110 + %n * 40;
-    %h = 14 * 9 + 8;                           // a header and eight players
+    %w = 28 + 106 + %n * 40;                   // frame margins, the names, the columns
+    %h = 28 + 14 * 9 + 14;                     // the frame, a header and eight players
 
-    %panel = Obj::named(%key @ "Panel", "HudPanel", %x, %y, %w, %h, 1);
+    %panel = Obj::named(%key @ "Panel", "HudPanel", %x, %y, %w, %h, 2);
+    HudPanel::setTitle(%panel, "Scoreboard");
     Obj::set(%this, "panel", %panel);
     Obj::set(%this, "columns", %columns);
     Obj::set(%this, "sort", getWord(%columns, 0));
     Obj::set(%this, "rows", 8);
     Obj::set(%this, "pending", 0);
 
-    Obj::set(%this, "nameLabel", Obj::named(%key @ "Name", "HudLabel", %panel, 4, 3, 106, %h - 6));
+    Obj::set(%this, "nameLabel", Obj::named(%key @ "Name", "HudLabel", %panel, 14, 28, 106, 14 * 9));
     for (%i = 0; %i < %n; %i++) {
-        %cx = 110 + %i * 40;
-        Obj::set(%this, "col" @ %i, Obj::named(%key @ "C" @ %i, "HudLabel", %panel, %cx, 3, 40, %h - 6));
+        %cx = 14 + 106 + %i * 40 + 10;
+        Obj::set(%this, "col" @ %i, Obj::named(%key @ "C" @ %i, "HudLabel", %panel, %cx, 28, 30, 14 * 9));
     }
 
     Obj::Event(%this, "onStatChanged", "Scoreboard::dirty");
@@ -105,10 +106,10 @@ function Scoreboard::redraw(%this)
     }
     HudLabel::setText(Obj::get(%this, "nameLabel"), %text);
 
-    // one column per stat, centered
+    // one column per stat, left aligned inside its column
     for (%c = 0; %c < %n; %c++) {
         %stat = getWord(%columns, %c);
-        %text = "<jc>" @ HudText::color(3) @ Scoreboard::title(%stat) @ "\n";
+        %text = HudText::color(3) @ Scoreboard::title(%stat) @ "\n";
         for (%i = 0; %i < %shown; %i++) {
             %name = PlayerStats::nameAt(%i);
             %text = %text @ Scoreboard::color(%name, %me) @ PlayerStats::valueAt(%stat, %i) @ "\n";

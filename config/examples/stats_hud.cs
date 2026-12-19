@@ -19,7 +19,8 @@ function StatsHud::init(%this)
 {
     Obj::set(%this, "kills", Map::create());
     Obj::set(%this, "deaths", Map::create());
-    Obj::set(%this, "box", Obj::named("StatsHudBox", "HudBox", 440, 8, 200, 130));
+    Obj::set(%this, "box", Obj::named("StatsHudBox", "HudBox", 420, 8, 240, 160));
+    HudBox::setTitle(Obj::get(%this, "box"), "Kills / deaths");
     Obj::Event(%this, "onClientKilled");
     Obj::Event(%this, "onClientDied");
 }

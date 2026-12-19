@@ -10,7 +10,8 @@
 import("std.hud");
 import("std.events");
 
-$HelloHud = Obj::named("HelloHud", "HudBox", 440, 8, 200, 40);
+$HelloHud = Obj::named("HelloHud", "HudBox", 400, 8, 260, 80);
+HudBox::setTitle($HelloHud, "Last kill");
 Obj::Event($HelloHud, "onClientKilled", "HelloHud::kill");
 
 function HelloHud::kill(%this, %killer, %victim)

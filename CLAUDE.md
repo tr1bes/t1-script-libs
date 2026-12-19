@@ -41,7 +41,7 @@ In `md_build` (outside the repo, if present): `python3 build.py` rewrites `T1-Sc
 - Whether the `$Collector::*` stats and the event scripts disagree (flag assists, teamkill damage type).
 - Name clashes with user scripts (probe 12f); hook ordering with several hooks on one target.
 - Confirmed in game by the user: std.timer (Timer::run from load time), std.item, std.cmd (normal and team chat), std.settings saving to ClientPrefs.cs, AutoKit on Timer::run and Item::useIf, and the native controls tried in dev.cs and dev2.cs (a menu item with hover and click, checkbox, slider, a titled outline with a black-filled label). HudButton (label under an unskinned FGUniversalButton), a clicked confirm box (Yes passes its argument) and the title-tab minimize and close work in game. The std.hud title-tab frame (a bordered black-filled box whose bottom edge sits on the content box) works in game. std.scripts saves its off-list to config/scripts_off.cs with export() (a $pref:: value was empty after the next start) and the startup line `scripts: skipping Modules/<name>` shows in the console; a skipped script (FlappyBird) really stays unloaded.
-- Untested by the user: the scripts list F10 key, `<jc>`/`<jr>` alignment, the settings panel look and its key, once, trace, mock, help, `StatHUD.acs.cs`, roster id lookups.
+- Untested by the user: <jc>/<jr> text tags do not line up the scoreboard (columns are left aligned instead), the scripts list F10 key, the settings panel look and its key, once, trace, mock, help, `StatHUD.acs.cs`, roster id lookups.
 
 ## Deferred ideas
 `std.binds`, `std.bridge` (needs a real server script), standalone `std.pile`, and a license before the repo goes public.
