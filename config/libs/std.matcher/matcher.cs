@@ -3,10 +3,10 @@
 //
 //   Matcher::add("FlagWatch", "{player} took the {team} flag", "onTaken");
 //
-// Something has to hand it each incoming line of server text:
-//   Matcher::feed(%message);
-// Wire that one call to whatever hook your scripts already use to see
-// messages (a before/after hook on the message function works).
+// It hears the server's text by itself: the first Matcher::add puts a hook on
+// onClientMessage (std.hook) and passes it every normal message. You do not wire
+// anything. You can still hand it a line by hand to test:
+//   Matcher::feed("Zed took the Red flag");
 //
 // Pattern rules:
 //   * words are split on spaces; literal words must match, any letter case
@@ -19,6 +19,8 @@ Mixin::create("Matcher");
 
 function Matcher::add(%class, %pattern, %method)
 {
+    Matcher::wire();
+
     if (Str::isEmpty($Matcher::Count)) {
         $Matcher::Count = 0;
     }
@@ -129,4 +131,25 @@ function Matcher::feed(%msg)
             }
         }
     }
+}
+
+// ------------------------------------------------------------
+// Hearing the server's text: hooked by the first Matcher::add
+// ------------------------------------------------------------
+
+// every message from the server passes here first (the parameters match onClientMessage)
+function Matcher::message(%cl, %msg, %type)
+{
+    if (%type == 0) {
+        Matcher::feed(%msg);
+    }
+}
+
+function Matcher::wire()
+{
+    if ($Matcher::wired == 1) {
+        return;
+    }
+    $Matcher::wired = 1;
+    Hook::before("onClientMessage", "Matcher::message");
 }

@@ -7,6 +7,13 @@
 
 import("std.match");
 
+// turns a client id into a name, so the flag part can run without a server
+function MatchDemo::name(%cl)
+{
+    if (%cl == 2) { return "Zed"; }
+    return "Ana";
+}
+
 function MatchDemo::run()
 {
     GameEvents::fireServerInfo(7, "1.40", "Demo Server", "base", "Welcome", "");
@@ -22,6 +29,16 @@ function MatchDemo::run()
     echo("[" @ Match::clock() @ "]");      // []   (nothing yet)
     GameEvents::fireUpdateTime(4, 7);
     echo(Match::clock());                  // 4:07
+
+    // who carries a flag (the number is the team whose FLAG it is)
+    $Match::NameFn = "MatchDemo::name";
+    GameEvents::fireFlagGrab(0, 2);
+    echo(Match::carrier(0));               // Zed
+    GameEvents::fireFlagDrop(0, 2);
+    echo(Match::carrier(0));               // Zed   (a dropped flag still names its last carrier)
+    GameEvents::fireFlagReturn(0, 1);
+    echo("[" @ Match::carrier(0) @ "]");   // []    (returned: nobody)
+    $Match::NameFn = "";
 
     GameEvents::fireMissionChange("Iceland");
     echo("[" @ Match::map() @ "]");        // []
