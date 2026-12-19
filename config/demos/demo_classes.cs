@@ -1,11 +1,11 @@
-// demo_classes.cs  -  classes, inheritance, mixins and the matcher, loaded through import().
+// demo_classes.cs  -  classes, inheritance, mixins and std.listen, loaded through import().
 // Run:   exec("demos\\demo_classes.cs");   Demo::run();
 // Everything prints with echo, so you can watch it work in the console.
 // Adjust the exec paths if you keep these files in a subfolder.
 
 import("std.class");
 import("std.events");
-import("std.matcher");
+import("std.listen");
 
 // ------------------------------------------------------------
 // Plain classes and inheritance
@@ -49,11 +49,11 @@ function Logger::log(%this, %msg)
 Class::use("Hoverbike", "Logger");
 
 // ------------------------------------------------------------
-// A class driven by the GameEvents and Matcher mixins
+// A class driven by the GameEvents and Listen mixins
 // ------------------------------------------------------------
 Class::create("FlagWatch");
 Class::use("FlagWatch", "GameEvents");
-Class::use("FlagWatch", "Matcher");
+Class::use("FlagWatch", "Listen");
 
 function FlagWatch::onConnect(%this)
 {
@@ -99,9 +99,9 @@ function FlagWatch::show(%this)
     echo("  Red: " @ FlagWatch::who(%this, "Red") @ "   Blue: " @ FlagWatch::who(%this, "Blue"));
 }
 
-Matcher::add("FlagWatch", "{player} took the {team} flag",     "onTaken");
-Matcher::add("FlagWatch", "{player} dropped the {team} flag",  "onLost");
-Matcher::add("FlagWatch", "{player} captured the {team} flag", "onLost");
+Listen::on("FlagWatch", "{player} took the {team} flag",     "onTaken");
+Listen::on("FlagWatch", "{player} dropped the {team} flag",  "onLost");
+Listen::on("FlagWatch", "{player} captured the {team} flag", "onLost");
 
 // ------------------------------------------------------------
 // Run it
@@ -116,11 +116,11 @@ function Demo::run()
     echo("--- mixin on a class ---");
     Obj::send(%b, "log", "hello from a mixin");   // expect: [Hoverbike] hello ...
 
-    echo("--- events + matcher ---");
+    echo("--- events + listen ---");
     %w = Obj::new("FlagWatch");
     GameEvents::fireConnect();                     // expect: FlagWatch: connected ...
-    Matcher::feed("Zed took the Red flag");       // expect: Red: Zed   Blue: at base
-    Matcher::feed("Zed captured the Red flag");   // expect: both at base
+    Listen::feed("Zed took the Red flag");       // expect: Red: Zed   Blue: at base
+    Listen::feed("Zed captured the Red flag");   // expect: both at base
 
     echo("--- cleanup ---");
     Obj::destroy(%b);

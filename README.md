@@ -66,7 +66,7 @@ Obj::new("Greeter");
 | `std.trace` | print every call to a function with its arguments and result |
 | `std.mock` | stand in for a function while testing, then put it back |
 | `std.help` | look up a library function from inside the game |
-| `std.match` | the server, map, mission type and game clock |
+| `std.match` | the server, map, mission type, game clock, and who carries each flag |
 | `std.session` | stat totals across matches, per map too |
 | `std.goals` | be told when a stat reaches a number |
 | `std.signal` | your own events, hooked with `Obj::Event` |
@@ -75,7 +75,7 @@ Obj::new("Greeter");
 | `std.timer` | delayed and repeating calls, cooldowns |
 | `std.map` | key/value maps: `incr`, `sortByValue`, `each` (a fast mode is in the Advanced section) |
 | `std.hud` | `HudBox`, a box with text on screen (needs a `Hud::New` manager script) |
-| `std.matcher` | advanced: turn server text into method calls |
+| `std.listen` | advanced: turn server text into method calls |
 
 ## Try it
 

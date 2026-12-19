@@ -1,12 +1,12 @@
-// matcher.cs  -  mixin that turns server text into method calls.
+// listen.cs  -  mixin that turns server text into method calls.
 // Load after tclass.cs.
 //
-//   Matcher::add("FlagWatch", "{player} took the {team} flag", "onTaken");
+//   Listen::on("FlagWatch", "{player} took the {team} flag", "onTaken");
 //
-// It hears the server's text by itself: the first Matcher::add puts a hook on
+// It hears the server's text by itself: the first Listen::on puts a hook on
 // onClientMessage (std.hook) and passes it every normal message. You do not wire
 // anything. You can still hand it a line by hand to test:
-//   Matcher::feed("Zed took the Red flag");
+//   Listen::feed("Zed took the Red flag");
 //
 // Pattern rules:
 //   * words are split on spaces; literal words must match, any letter case
@@ -15,42 +15,42 @@
 //   * two {names} in a row are not supported
 //   * up to 4 captures are passed to the method, in order
 
-Mixin::create("Matcher");
+Mixin::create("Listen");
 
-function Matcher::add(%class, %pattern, %method)
+function Listen::on(%class, %pattern, %method)
 {
-    Matcher::wire();
+    Listen::wire();
 
-    if (Str::isEmpty($Matcher::Count)) {
-        $Matcher::Count = 0;
+    if (Str::isEmpty($Listen::Count)) {
+        $Listen::Count = 0;
     }
 
     // adding the same rule again (hot reload) replaces it
-    for (%i = 0; %i < $Matcher::Count; %i++) {
-        if ($Matcher::Class[%i] == %class && $Matcher::Pat[%i] == %pattern) {
-            $Matcher::Method[%i] = %method;
+    for (%i = 0; %i < $Listen::Count; %i++) {
+        if ($Listen::Class[%i] == %class && $Listen::Pat[%i] == %pattern) {
+            $Listen::Method[%i] = %method;
             return;
         }
     }
 
-    %n = $Matcher::Count;
-    $Matcher::Class[%n]  = %class;
-    $Matcher::Pat[%n]    = %pattern;
-    $Matcher::Method[%n] = %method;
-    $Matcher::Count = %n + 1;
+    %n = $Listen::Count;
+    $Listen::Class[%n]  = %class;
+    $Listen::Pat[%n]    = %pattern;
+    $Listen::Method[%n] = %method;
+    $Listen::Count = %n + 1;
 }
 
-// Does %msg fit %pat? On success the captures are in $Matcher::Cap[0..3].
-function Matcher::match(%pat, %msg)
+// Does %msg fit %pat? On success the captures are in $Listen::Cap[0..3].
+function Listen::match(%pat, %msg)
 {
     %pn = Str::wordCount(%pat);
     %mn = Str::wordCount(%msg);
     %mi = 0;
     %caps = 0;
-    $Matcher::Cap[0] = "";
-    $Matcher::Cap[1] = "";
-    $Matcher::Cap[2] = "";
-    $Matcher::Cap[3] = "";
+    $Listen::Cap[0] = "";
+    $Listen::Cap[1] = "";
+    $Listen::Cap[2] = "";
+    $Listen::Cap[3] = "";
 
     for (%p = 0; %p < %pn; %p++) {
         %w = getWord(%pat, %p);
@@ -85,7 +85,7 @@ function Matcher::match(%pat, %msg)
             }
 
             if (%caps < 4) {
-                $Matcher::Cap[%caps] = %cap;
+                $Listen::Cap[%caps] = %cap;
             }
             %caps++;
         }
@@ -109,18 +109,18 @@ function Matcher::match(%pat, %msg)
 }
 
 // Hand every incoming line of server text to this.
-function Matcher::feed(%msg)
+function Listen::feed(%msg)
 {
-    for (%r = 0; %r < $Matcher::Count; %r++) {
-        if (Matcher::match($Matcher::Pat[%r], %msg)) {
+    for (%r = 0; %r < $Listen::Count; %r++) {
+        if (Listen::match($Listen::Pat[%r], %msg)) {
             // copy captures now; a handler may trigger another feed
-            %c0 = $Matcher::Cap[0];
-            %c1 = $Matcher::Cap[1];
-            %c2 = $Matcher::Cap[2];
-            %c3 = $Matcher::Cap[3];
+            %c0 = $Listen::Cap[0];
+            %c1 = $Listen::Cap[1];
+            %c2 = $Listen::Cap[2];
+            %c3 = $Listen::Cap[3];
 
-            %target = $Matcher::Class[%r];
-            %method = $Matcher::Method[%r];
+            %target = $Listen::Class[%r];
+            %method = $Listen::Method[%r];
 
             %n = $Obj::Count;
             for (%i = 0; %i < %n; %i++) {
@@ -134,22 +134,22 @@ function Matcher::feed(%msg)
 }
 
 // ------------------------------------------------------------
-// Hearing the server's text: hooked by the first Matcher::add
+// Hearing the server's text: hooked by the first Listen::on
 // ------------------------------------------------------------
 
 // every message from the server passes here first (the parameters match onClientMessage)
-function Matcher::message(%cl, %msg, %type)
+function Listen::message(%cl, %msg, %type)
 {
     if (%type == 0) {
-        Matcher::feed(%msg);
+        Listen::feed(%msg);
     }
 }
 
-function Matcher::wire()
+function Listen::wire()
 {
-    if ($Matcher::wired == 1) {
+    if ($Listen::wired == 1) {
         return;
     }
-    $Matcher::wired = 1;
-    Hook::before("onClientMessage", "Matcher::message");
+    $Listen::wired = 1;
+    Hook::before("onClientMessage", "Listen::message");
 }

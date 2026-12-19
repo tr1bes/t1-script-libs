@@ -7,11 +7,11 @@
 //
 // To try it without a server (the first line pretends "Dummy" holds your flag):
 //   $Match::Last[Team::Friendly()] = "Dummy";
-//   Matcher::feed($PCFG::Name @ " lands [ 57 meter ] mid-air on Dummy!");    the carrier sound
+//   Listen::feed($PCFG::Name @ " lands [ 57 meter ] mid-air on Dummy!");    the carrier sound
 
 import("std.class");
 import("std.match");
-import("std.matcher");
+import("std.listen");
 
 $MACK::CarrierSound = "MACkill";
 $MACK::Sound = "mk.getoverhere";
@@ -19,7 +19,7 @@ $MACK::Sound = "mk.getoverhere";
 Class::create("MACK");
 
 // the server says:   NAME lands [ 57 meter ] mid-air on VICTIM!
-Matcher::add("MACK", "{shooter} lands [ {meters} meter ] mid-air on {victim}", "onMidAir");
+Listen::on("MACK", "{shooter} lands [ {meters} meter ] mid-air on {victim}", "onMidAir");
 
 function MACK::onMidAir(%this, %shooter, %meters, %victim)
 {

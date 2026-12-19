@@ -102,7 +102,7 @@ function Probe::run()
     Probe::check("String::findSubStr finds", String::findSubStr("1.2.3", ".") == 1);
     Probe::check("String::findSubStr gives -1 when absent", String::findSubStr("123", ".") == -1);
 
-    // 12b. the other String functions (from the 1.40 test files). std.matcher uses
+    // 12b. the other String functions (from the 1.40 test files). std.listen uses
     // String::starts; the rest are here so a run shows which ones your build has.
     Probe::check("String::starts true", String::starts("abcdefghi", "abcd") == 1);
     Probe::check("String::starts false", String::starts("abcdefghi", "bcd") != 1);
