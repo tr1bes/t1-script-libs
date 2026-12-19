@@ -3002,7 +3002,7 @@ To try it: `exec("demos\\mock_demo.cs"); MockDemo::run();`.
 
 ### std.help: look up a function from inside the game
 
-Look up what a library function does without leaving the game. The text is the same description the documentation uses; the file `helpdata.cs` is made when the documentation is built.
+Look up what a library function does without leaving the game. The text is the same description the documentation uses; each library folder holds its own `helpdoc.cs`, made when the documentation is built. A library folder with no `helpdoc.cs` is listed as `(no help yet)`, so a missing description is easy to spot.
 
 ```
 import("std.help");
@@ -4355,7 +4355,6 @@ config\
     std.help\                 look up a function from inside the game
       library.cs
       help.cs
-      helpdata.cs
     std.set\                  sets (no duplicates)
       library.cs
       set.cs
@@ -4937,7 +4936,7 @@ import("std.help");
 Help::libs();   Help::lib("std.menu");   Help::fn("KeyMenu::open");   Help::find("word");
 ```
 
-`helpdata.cs` holds one `Help::add(lib, name, signature, text)` line per documented function and one `Help::line` per line of its example, plus `Help::addLib` per library. The documentation build writes it from the same list that makes START-HERE.md, so the two cannot disagree. Searching ignores letter case (`String::tolower` and `String::findSubStr`). Requires `std.class`.
+Each library folder holds a `helpdoc.cs` (the import system's is beside `lib.cs`) with one `Help::add(lib, name, signature, text)` line per documented function, one `Help::line` per line of its example, and one `Help::addLib` for the library. The documentation build writes every one of them from the same sections that make START-HERE.md, so the two cannot disagree. When `std.help` loads, `Help::loadAll` searches each library root with `File::findFirst(root @ "*/library.cs")` (this also works inside a mounted zip, checked in the game) and runs the folder's `helpdoc.cs`. A folder without one gets `Help::addLib(id, "id (no help yet)")` and is remembered in `$Help::NoHelp[id]`, which `Help::lib` uses to say so. A library written by someone else, in a root added with `Library::path`, is found the same way. The library list is sorted A to Z with `List::sort` once everything is loaded, and a library with two sections in START-HERE (such as `std.timer`) is listed once. Searching ignores letter case (`String::tolower` and `String::findSubStr`). Requires `std.class` and `std.list`.
 
 ### `std.timer`: delayed calls, repeating calls and cooldowns
 

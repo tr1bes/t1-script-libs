@@ -1,0 +1,43 @@
+// helpdoc.cs  -  the function descriptions std.help shows for std.map.
+// Made by tools/docs/build.py from the function sections of docs/START-HERE.md. Do not edit by hand.
+
+Help::addLib("std.map", "std.map: names and numbers");
+Help::add("std.map", "Map::create", "Map::create()", "Make an empty map. Returns its number.");
+Help::line("%kills = Map::create();");
+Help::add("std.map", "Map::set", "Map::set(%map, key, value)", "Store a value. Replaces the old value for that key.");
+Help::line("Map::set(%kills, \"Ana\", 3);");
+Help::add("std.map", "Map::get", "Map::get(%map, key)", "Read a value, or empty if the key is missing.");
+Help::line("echo(Map::get(%kills, \"Ana\"));    // 3");
+Help::add("std.map", "Map::getOr", "Map::getOr(%map, key, default)", "Read a value, or your default if the key is missing.");
+Help::line("echo(Map::getOr(%kills, \"Bob\", 0));    // 0");
+Help::add("std.map", "Map::incr", "Map::incr(%map, key, by)", "Add to a value, starting from 0 when the key is new. by is optional and defaults to 1. Returns the new value. Map::incr(%m, key, 0) adds the key without changing anything.");
+Help::line("Map::incr(%kills, \"Ana\");        // 4");
+Help::line("Map::incr(%kills, \"Zed\", 5);      // Zed has 5");
+Help::add("std.map", "Map::has", "Map::has(%map, key)", "1 if the key exists, otherwise 0.");
+Help::line("if (Map::has(%kills, \"Zed\")) { echo(\"yes\"); }");
+Help::add("std.map", "Map::remove", "Map::remove(%map, key)", "Delete a key. Returns 1, or 0 if it was not there. The last entry moves into the gap, so do not rely on order afterwards.");
+Help::line("Map::remove(%kills, \"Zed\");");
+Help::add("std.map", "Map::size", "Map::size(%map)", "How many keys.");
+Help::line("echo(Map::size(%kills));");
+Help::add("std.map", "Map::keyAt", "Map::keyAt(%map, position)", "The key at a position, counted from 0. Together with valueAt this lets you loop over a map.");
+Help::line("echo(Map::keyAt(%kills, 0));");
+Help::add("std.map", "Map::valueAt", "Map::valueAt(%map, position)", "The value at a position.");
+Help::line("echo(Map::valueAt(%kills, 0));");
+Help::add("std.map", "Map::sortByValue", "Map::sortByValue(%map, ascending)", "Reorder by value, highest first. Pass 1 to put the lowest first.");
+Help::line("Map::sortByValue(%kills);");
+Help::line("for (%i = 0; %i < Map::size(%kills); %i++) {");
+Help::line("    echo(Map::keyAt(%kills, %i) @ \": \" @ Map::valueAt(%kills, %i));");
+Help::line("}");
+Help::add("std.map", "Map::each", "Map::each(%map, \"Function\", extra)", "Call Function(key, value, extra) for every entry. Do not add or remove keys inside it.");
+Help::line("function Demo::line(%key, %value, %extra)");
+Help::line("{");
+Help::line("    echo(%key @ \" = \" @ %value);");
+Help::line("}");
+Help::line("");
+Help::line("Map::each(%kills, \"Demo::line\");");
+Help::add("std.map", "Map::dump", "Map::dump(%map)", "Print every entry to the console. Handy for checking.");
+Help::line("Map::dump(%kills);");
+Help::add("std.map", "Map::clear", "Map::clear(%map)", "Remove every entry.");
+Help::line("Map::clear(%kills);");
+Help::add("std.map", "Map::destroy", "Map::destroy(%map)", "Throw the map away completely.");
+Help::line("Map::destroy(%kills);");

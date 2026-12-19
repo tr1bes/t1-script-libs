@@ -1,0 +1,48 @@
+// helpdoc.cs  -  the function descriptions std.help shows for std.list.
+// Made by tools/docs/build.py from the function sections of docs/START-HERE.md. Do not edit by hand.
+
+Help::addLib("std.list", "std.list: using lists");
+Help::add("std.list", "List::create", "List::create()", "Make an empty list. Returns its number.");
+Help::line("%l = List::create();");
+Help::add("std.list", "List::add", "List::add(%list, value)", "Add to the end. Returns the new item's position.");
+Help::line("List::add(%l, \"apple\");");
+Help::add("std.list", "List::get", "List::get(%list, position)", "Read an item. Empty if the position does not exist.");
+Help::line("echo(List::get(%l, 0));    // apple");
+Help::add("std.list", "List::set", "List::set(%list, position, value)", "Replace an item. Returns 1, or 0 if the position does not exist.");
+Help::line("List::set(%l, 0, \"pear\");");
+Help::add("std.list", "List::size", "List::size(%list)", "How many items.");
+Help::line("echo(List::size(%l));");
+Help::add("std.list", "List::indexOf", "List::indexOf(%list, value)", "Position of the first matching item, or -1.");
+Help::line("if (List::indexOf(%l, \"pear\") >= 0) { echo(\"found\"); }");
+Help::add("std.list", "List::removeAt", "List::removeAt(%list, position)", "Remove an item. The items after it move up. Returns 1, or 0 if the position does not exist.");
+Help::line("List::removeAt(%l, 0);");
+Help::add("std.list", "List::each", "List::each(%list, \"Function\", extra)", "Call Function(item, position, extra) for every item.");
+Help::line("function Demo::show(%item, %i, %extra)");
+Help::line("{");
+Help::line("    echo(%i @ \": \" @ %item);");
+Help::line("}");
+Help::line("");
+Help::line("List::each(%l, \"Demo::show\");");
+Help::add("std.list", "List::clear", "List::clear(%list)", "Remove every item.");
+Help::line("List::clear(%l);");
+Help::add("std.list", "List::destroy", "List::destroy(%list)", "Throw the list away completely.");
+Help::line("List::destroy(%l);");
+Help::add("std.list", "List::sort", "List::sort(%list)", "Put the items in text order, ignoring upper and lower case. Equal items keep their order.");
+Help::line("List::sort(%l);");
+Help::line("echo(List::join(%l, \", \"));    // Apple, apple pie, banana");
+Help::add("std.list", "List::sortNum", "List::sortNum(%list, ascending)", "Put number items in order, highest first. Pass 1 to put the lowest first.");
+Help::line("List::sortNum(%n);        // 100 10 9 2");
+Help::line("List::sortNum(%n, 1);     // 2 9 10 100");
+Help::add("std.list", "List::reverse", "List::reverse(%list)", "Turn the list around.");
+Help::line("List::reverse(%l);");
+Help::add("std.list", "List::join", "List::join(%list, separator)", "All the items as one text. The separator is optional and defaults to a space.");
+Help::line("echo(List::join(%l, \", \"));    // Ana, Zed, Bob");
+Help::add("std.list", "List::split", "List::split(text, separator)", "Cut a text into pieces and give back a new list of them. The separator is optional and defaults to a space.");
+Help::line("%parts = List::split(\"red,green,blue\", \",\");");
+Help::line("echo(List::size(%parts));    // 3");
+Help::add("std.list", "List::sum", "List::sum(%list)", "Add up the items, which must be numbers.");
+Help::line("echo(List::sum(%n));    // 121");
+Help::add("std.list", "List::max", "List::max(%list)", "The biggest number, or empty for an empty list.");
+Help::line("echo(List::max(%n));    // 100");
+Help::add("std.list", "List::min", "List::min(%list)", "The smallest number, or empty for an empty list.");
+Help::line("echo(List::min(%n));    // 2");

@@ -6,9 +6,10 @@ docs/START-HERE.md and docs/SPEC.md are written by hand. Edit them directly. Thi
 can be made from them and from the code, and checks the rest:
 
   1. The contents lists of both docs are rewritten from their headings.
-  2. config/libs/std.help/helpdata.cs  -  what std.help shows in the game. Every "### Function"
-     section of START-HERE.md becomes one Help::add line (name, the `signature`, the first
-     paragraph) and its first code block becomes Help::line lines.
+  2. config/libs/<library>/helpdoc.cs  -  what std.help shows in the game, one file in each
+     library folder. Every "### Function" section of START-HERE.md becomes one Help::add line
+     (name, the `signature`, the first paragraph) and its first code block becomes Help::line
+     lines. The import system's help goes in config/libs/helpdoc.cs, beside lib.cs.
   3. tools/docs/T1-Script-Libraries.md  -  SPEC.md followed by every file under config/ (not
      committed; see .gitignore in this folder).
   4. Checks. It prints PROBLEM lines and exits with 1 if:
@@ -94,7 +95,7 @@ def fix_toc(path, first_heading, last_before, top_level):
     return True
 
 
-# ---------------------------------------------------------------- helpdata.cs
+# ---------------------------------------------------------------- helpdoc.cs
 
 def esc(t):
     t = re.sub(r"`", "", t).replace("**", "")
@@ -159,11 +160,12 @@ def parse_start(start):
     return libs
 
 
-def make_helpdata(libs):
-    out = ["// helpdata.cs  -  the function descriptions for std.help.",
+def make_helpdoc(lid, entries):
+    """The helpdoc.cs text for one library. entries is a list of (title, functions) sections."""
+    out = ["// helpdoc.cs  -  the function descriptions std.help shows for %s." % lid,
            "// Made by tools/docs/build.py from the function sections of docs/START-HERE.md. Do not edit by hand.",
            ""]
-    for lid, title, funcs in libs:
+    for title, funcs in entries:
         out.append('Help::addLib("%s", "%s");' % (lid, esc(title)))
         for name, sig, text, ex in funcs:
             out.append('Help::add("%s", "%s", "%s", "%s");' % (lid, name, esc(sig), esc(text)))
@@ -171,6 +173,35 @@ def make_helpdata(libs):
                 ind = len(l) - len(l.lstrip(" \t"))
                 out.append('Help::line("%s%s");' % (" " * ind, esc(l.replace("\t", "    "))))
     return "\n".join(out) + "\n"
+
+
+def helpdoc_path(lid):
+    if lid == "lib":
+        return ROOT + "config/libs/helpdoc.cs"
+    return ROOT + "config/libs/%s/helpdoc.cs" % lid
+
+
+def write_helpdocs(libs, problems):
+    """One helpdoc.cs per library folder. A library listed twice in START-HERE is one file."""
+    grouped = {}
+    for lid, title, funcs in libs:
+        grouped.setdefault(lid, []).append((title, funcs))
+    total = 0
+    for lid, entries in grouped.items():
+        if lid != "lib" and not os.path.isdir(ROOT + "config/libs/" + lid):
+            problems.append("START-HERE.md has a section for %s, but there is no folder config/libs/%s" % (lid, lid))
+            continue
+        with open(helpdoc_path(lid), "w", newline="") as f:
+            f.write(make_helpdoc(lid, entries))
+        total += 1
+    # a library folder with no section has no help: say so, and remove a stale file
+    for lib in sorted(os.listdir(ROOT + "config/libs")):
+        if lib.startswith("std.") and lib not in grouped:
+            problems.append("%s has no section in START-HERE.md, so std.help has nothing to show for it" % lib)
+            stale = helpdoc_path(lib)
+            if os.path.exists(stale):
+                os.remove(stale)
+    return total
 
 
 # ------------------------------------------------------- everything in one file
@@ -205,7 +236,7 @@ def make_everything(spec):
     app = ""
     for f in config_files():
         shown = f.replace("/", "\\")
-        if f.endswith("helpdata.cs"):
+        if f.endswith("helpdoc.cs"):
             app += ("\n### `%s`\n\nMade by tools/docs/build.py from the function sections of START-HERE.md "
                     "(one `Help::add` line per function, one `Help::line` per example line). It is in the "
                     "repository and not repeated here.\n" % shown)
@@ -261,7 +292,7 @@ def lib_sources():
         if not os.path.isdir(d):
             continue
         for f in sorted(os.listdir(d)):
-            if f.endswith(".cs") and f not in ("library.cs", "helpdata.cs"):
+            if f.endswith(".cs") and f not in ("library.cs", "helpdoc.cs"):
                 yield lib, f, read(d + "/" + f)
 
 
@@ -365,15 +396,17 @@ def main():
     spec = read(ROOT + "docs/SPEC.md")
 
     libs = parse_start(start)
-    with open(ROOT + "config/libs/std.help/helpdata.cs", "w", newline="") as f:
-        f.write(make_helpdata(libs))
-    print("helpdata.cs: %d libraries, %d functions" % (len(libs), sum(len(l[2]) for l in libs)))
+    problems = []
+    files = write_helpdocs(libs, problems)
+    print("helpdoc.cs: %d files, %d functions" % (files, sum(len(l[2]) for l in libs)))
+    old = ROOT + "config/libs/std.help/helpdata.cs"
+    if os.path.exists(old):
+        os.remove(old)
 
     with open(os.path.join(HERE, "T1-Script-Libraries.md"), "w", newline="") as f:
         f.write(make_everything(spec))
     print("T1-Script-Libraries.md written")
 
-    problems = []
     check_doc("START-HERE.md", start, problems)
     check_doc("SPEC.md", spec, problems)
     check_libs(start, spec, problems)

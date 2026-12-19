@@ -7,8 +7,10 @@
 //   Help::fn("KeyMenu::open");       what one function does, with an example
 //   Help::find("cooldown");       every function whose name or description has that word
 //
-// The text comes from the same description the documentation uses (helpdata.cs is
-// made when the documentation is built). Letter case is ignored.
+// Each library folder holds its own help in helpdoc.cs, made from the documentation when
+// it is built (tools/docs/build.py). When std.help loads it looks at every library folder
+// it can find and runs that file. A library with no helpdoc.cs is listed as "(no help yet)".
+// Letter case is ignored.
 
 function Help::count()
 {
@@ -26,10 +28,15 @@ function Help::libCount()
     return $Help::NL;
 }
 
-// used by helpdata.cs
+// used by the helpdoc.cs files
 function Help::addLib(%id, %title)
 {
     %i = Help::libCount();
+    for (%k = 0; %k < %i; %k++) {
+        if (Str::eq($Help::LibId[%k], %id)) {
+            return;                       // a library with two sections is listed once
+        }
+    }
     $Help::LibId[%i] = %id;
     $Help::LibTitle[%i] = %title;
     $Help::NL = %i + 1;
@@ -83,7 +90,12 @@ function Help::lib(%id)
         }
     }
     if (%found == 0) {
-        echo("Help: no library called '" @ %id @ "'. Help::libs() lists them.");
+        if ($Help::NoHelp[%id] == 1) {
+            echo("Help: " @ %id @ " has no help yet (it has no helpdoc.cs).");
+        }
+        else {
+            echo("Help: no library called '" @ %id @ "'. Help::libs() lists them.");
+        }
     }
     return %found;
 }
@@ -129,3 +141,79 @@ function Help::find(%word)
     }
     return %found;
 }
+
+// ------------------------------------------------------------
+// Loading each library's help
+// ------------------------------------------------------------
+
+// "libs/std.list/library.cs" -> "std.list"
+function Help::idOf(%path, %root)
+{
+    %rest = String::getSubStr(%path, String::len(%root), 1000);
+    %slash = String::findSubStr(%rest, "/");
+    return String::getSubStr(%rest, 0, %slash);
+}
+
+function Help::loadLib(%root, %id)
+{
+    if ($Help::Loaded[%id] == 1) {
+        return;
+    }
+    $Help::Loaded[%id] = 1;
+    %rel = %root @ %id @ "/helpdoc.cs";
+    if (Lib::fileExists(%rel)) {
+        exec(%rel);
+    }
+    else {
+        $Help::NoHelp[%id] = 1;
+        Help::addLib(%id, %id @ " (no help yet)");
+    }
+}
+
+// every folder with a library.cs in every library root, the way import looks for them
+function Help::loadAll()
+{
+    %pattern = "";
+    for (%r = 0; %r < $Lib::PathNum; %r++) {
+        %root = Lib::slashes($Lib::PathDir[%r]);
+        %f = File::findFirst(%root @ "*/library.cs");
+        %guard = 0;
+        while (%f != "" && %guard < 500) {
+            Help::loadLib(%root, Help::idOf(%f, %root));
+            %guard++;
+            %f = File::findNext(%root @ "*/library.cs");
+        }
+    }
+    // the import system's own help sits beside lib.cs
+    if (Lib::fileExists("libs\\helpdoc.cs")) {
+        exec("libs/helpdoc.cs");
+    }
+}
+
+// A to Z, so the list does not depend on the order the folders were found in
+function Help::sortLibs()
+{
+    %n = Help::libCount();
+    %l = List::create();
+    for (%i = 0; %i < %n; %i++) {
+        List::add(%l, $Help::LibId[%i]);
+    }
+    List::sort(%l);
+    for (%i = 0; %i < %n; %i++) {
+        %id = List::get(%l, %i);
+        for (%k = 0; %k < %n; %k++) {
+            if (Str::eq($Help::LibId[%k], %id)) {
+                $Help::SortTitle[%i] = $Help::LibTitle[%k];
+            }
+        }
+        $Help::SortId[%i] = %id;
+    }
+    for (%i = 0; %i < %n; %i++) {
+        $Help::LibId[%i] = $Help::SortId[%i];
+        $Help::LibTitle[%i] = $Help::SortTitle[%i];
+    }
+    List::destroy(%l);
+}
+
+Help::loadAll();
+Help::sortLibs();

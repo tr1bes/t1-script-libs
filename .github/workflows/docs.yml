@@ -1,0 +1,30 @@
+name: docs
+
+# Runs the documentation build. It fails if the build reports a problem (a library with no
+# section in START-HERE.md, a documented function that does not exist, a broken link, ...)
+# or if the generated files in the repository are out of date: the contents lists and the
+# helpdoc.cs in each library folder. Fix it by running  python tools/docs/build.py  and
+# committing the result.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build the docs and help data
+        run: |
+          python tools/docs/build.py | tee build.log
+          if grep -q "^PROBLEM:" build.log; then exit 1; fi
+      - name: Generated files are up to date
+        run: |
+          git status --short
+          git diff --exit-code -- config docs
+          test -z "$(git ls-files --others --exclude-standard -- config docs)"

@@ -1010,7 +1010,7 @@ To try it without a server: `exec("demos\\goals_demo.cs"); GoalsDemo::run();`.
 
 ## std.help: look up a function from inside the game
 
-Look up what a library function does without leaving the game. The text is the same description the documentation uses; the file `helpdata.cs` is made when the documentation is built.
+Look up what a library function does without leaving the game. The text is the same description the documentation uses; each library folder holds its own `helpdoc.cs`, made when the documentation is built. A library folder with no `helpdoc.cs` is listed as `(no help yet)`, so a missing description is easy to spot.
 
 ```
 import("std.help");

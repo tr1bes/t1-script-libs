@@ -1,0 +1,41 @@
+// helpdoc.cs  -  the function descriptions std.help shows for std.test.
+// Made by tools/docs/build.py from the function sections of docs/START-HERE.md. Do not edit by hand.
+
+Help::addLib("std.test", "std.test: checks and tests for your scripts");
+Help::add("std.test", "Assert::equal", "Assert::equal(actual, expected, \"label\")", "Pass when the two values are equal (case ignored). A failure prints what was expected and what you got.");
+Help::line("Assert::equal(Maths::add(2, 3), 5, \"2 + 3\");");
+Help::add("std.test", "Assert::exact", "Assert::exact(actual, expected, \"label\")", "Pass when the two texts are the same, letter case included.");
+Help::line("Assert::exact(List::join(%l, \", \"), \"Apple, banana\", \"sorted\");");
+Help::add("std.test", "Assert::notEqual", "Assert::notEqual(actual, other, \"label\")", "Pass when the values differ.");
+Help::line("Assert::notEqual(%a, %b, \"different\");");
+Help::add("std.test", "Assert::true", "Assert::true(value, \"label\")", "Pass for anything except empty and 0.");
+Help::line("Assert::true(Set::has(%s, \"Ana\"), \"Ana is in\");");
+Help::add("std.test", "Assert::false", "Assert::false(value, \"label\")", "Pass for empty or 0.");
+Help::line("Assert::false(Set::has(%s, \"Bob\"), \"Bob is not in\");");
+Help::add("std.test", "Assert::greater", "Assert::greater(a, b, \"label\")", "Pass when a is bigger than b. Assert::less is the other way round.");
+Help::line("Assert::greater(Text::width(\"abcdef\"), Text::width(\"abc\"), \"wider\");");
+Help::add("std.test", "Assert::near", "Assert::near(a, b, tolerance, \"label\")", "Pass when two numbers are within a tolerance of each other.");
+Help::line("Assert::near(%seconds, 10, 0.5, \"about ten seconds\");");
+Help::add("std.test", "Assert::contains", "Assert::contains(text, part, \"label\")", "Pass when the text includes the part.");
+Help::line("Assert::contains(%msg, \"flag\", \"mentions the flag\");");
+Help::add("std.test", "Assert::fail", "Assert::fail(\"label\")", "A check that always fails, for a spot that should never be reached.");
+Help::line("Assert::fail(\"should not get here\");");
+Help::add("std.test", "Assert::report", "Assert::report()", "Print the totals so far. Assert::reset() starts the count again. Use these for checks typed at the console.");
+Help::line("Assert::report();    // Checks: 5, passed 5, failed 0");
+Help::add("std.test", "Test::add", "Test::add(\"Suite\", \"name\", \"Function\")", "Register a test. The function takes no arguments and makes checks. Registering the same suite and name again replaces it, so running your script again is safe.");
+Help::line("function Maths::testAdd()");
+Help::line("{");
+Help::line("    Assert::equal(Maths::add(2, 3), 5, \"2 + 3\");");
+Help::line("}");
+Help::line("");
+Help::line("Test::add(\"Maths\", \"adding\", \"Maths::testAdd\");");
+Help::add("std.test", "Test::run", "Test::run(\"Suite\")", "Run every test, or just one suite, and print a summary. Gives back how many tests failed, so if (Test::run() == 0) { ... } works.");
+Help::line("Test::run();");
+Help::line("// FAIL  [Maths/adding] 2 + 3: expected [5] got [6]");
+Help::line("// Tests: 1 run, 0 passed, 1 failed  (1 checks, 1 failed)");
+Help::add("std.test", "Test::setup", "Test::setup(\"Suite\", \"Function\")", "Run a function before each test in the suite. Test::teardown runs one after each.");
+Help::line("Test::setup(\"Maths\", \"Maths::reset\");");
+Help::add("std.test", "Test::verbose", "Test::verbose(1)", "Also print every check that passes. Use 0 to go quiet again.");
+Help::line("Test::verbose(1);");
+Help::add("std.test", "Test::list", "Test::list()", "Print every registered test. Test::count() gives how many, and Test::clear() forgets them all.");
+Help::line("Test::list();");

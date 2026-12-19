@@ -1,0 +1,43 @@
+// helpdoc.cs  -  the function descriptions std.help shows for std.hud.
+// Made by tools/docs/build.py from the function sections of docs/START-HERE.md. Do not edit by hand.
+
+Help::addLib("std.hud", "std.hud: boxes on screen");
+Help::add("std.hud", "Obj::named HudBox", "Obj::named(\"MyHud\", \"HudBox\", x, y, width, height, shaded)", "Make the box. The key (MyHud) must be unique and use letters and digits only. shaded is 2 for the framed look (the default: green outline, title tab, and - and x boxes), 1 for a plain dark background or 0 for none. The width and height are those of the whole window; the text area is inside the frame, so the height needs 42 pixels more than the text. A framed box needs a width of at least 150. Running your script again gives back the same box instead of making a second one.");
+Help::line("$Box = Obj::named(\"MyHud\", \"HudBox\", 400, 8, 260, 80);");
+Help::add("std.hud", "HudBox::setTitle", "HudBox::setTitle(%box, text)", "Set the text on the title tab (framed boxes). The tab fits itself to the title; the box also has a - button that minimizes it and an x that closes it. A title too long for the box is cut with \"...\".");
+Help::line("HudBox::setTitle($Box, \"My HUD\");");
+Help::add("std.hud", "HudBox::setText", "HudBox::setText(%box, text)", "Change the text. Color tags such as HudText::color(2) work.");
+Help::line("HudBox::setText($Box, \"hello\");");
+Help::add("std.hud", "HudBox::getText", "HudBox::getText(%box)", "Read the text back.");
+Help::line("echo(HudBox::getText($Box));");
+Help::add("std.hud", "HudBox::clear", "HudBox::clear(%box)", "Blank the text.");
+Help::line("HudBox::clear($Box);");
+Help::add("std.hud", "HudBox::show", "HudBox::show(%box)", "Show the box.");
+Help::line("HudBox::show($Box);");
+Help::add("std.hud", "HudBox::hide", "HudBox::hide(%box)", "Hide the box.");
+Help::line("HudBox::hide($Box);");
+Help::add("std.hud", "HudBox::attach", "HudBox::attach(%box)", "Add the box to the play screen right now. You rarely need this, because a new box adds itself to the play screen when it is created. Safe to call any time.");
+Help::line("HudBox::attach($Box);");
+Help::add("std.hud", "HudText::color", "HudText::color(number)", "A color tag to put in your text.");
+Help::line("HudBox::setText($Box, HudText::color(2) @ \"green text\");");
+Help::add("std.hud", "HudText::escape", "HudText::escape(text)", "Make player-supplied text safe to show, so a name cannot break the formatting. Use it on player names.");
+Help::line("HudBox::setText($Box, HudText::escape(Client::getName(%cl)));");
+Help::add("std.hud", "HudText::image", "HudText::image(\"path\", x, y)", "A picture inside the text.");
+Help::line("HudBox::setText($Box, HudText::image(\"flag.bmp\", 3, 3) @ \" Red\");");
+Help::add("std.hud", "Obj::named HudPanel", "Obj::named(\"MyPanel\", \"HudPanel\", x, y, width, height, 2)", "Make a framed panel. The last number is 2 for the framed look (1 is a plain dark box, 0 has no background). Running your script again gives back the same panel.");
+Help::line("$P = Obj::named(\"MyPanel\", \"HudPanel\", 200, 100, 240, 90, 2);");
+Help::line("HudPanel::setTitle($P, \"My panel\");");
+Help::add("std.hud", "HudPanel::setTitle", "HudPanel::setTitle(%panel, \"text\")", "Set the title on the tab. The tab fits itself to the title each time you change it; a title too long for the panel is cut with \"...\". A framed panel needs a width of at least 150. The content area starts 28 pixels from the top of the panel, below the tab.");
+Help::add("std.hud", "HudPanel::setColor", "HudPanel::setColor(%panel, \"0.2 0.7 1\")", "Change the color of the outline and the tab border. The three numbers are red, green and blue, each 0 to 1.");
+Help::add("std.hud", "HudPanel::collapse, expand and toggle", "HudPanel::toggle(%panel)", "HudPanel::collapse(%panel) and HudPanel::expand(%panel) do each half. Minimize shrinks the panel to its title tab and hides everything else; expand brings it back at its original height. Clicking the - box does toggle for you.");
+Help::add("std.hud", "HudPanel::onClose", "HudPanel::onClose(%panel, \"Function\", arg)", "The x on the tab hides the panel. If you set a function with onClose, it is called afterward with (arg), so you can free keys or turn the mouse off. HudPanel::close(%panel) does the same from your own code.");
+Help::add("std.hud", "Obj::named HudButton", "Obj::named(\"MyButton\", \"HudButton\", %panel, x, y, width, height)", "A line of text that can be clicked. Then:");
+Help::line("HudButton::setLabel(%b, \"Click me\");");
+Help::line("HudButton::onClick(%b, \"MyMod::clicked\", \"some arg\");     // MyMod::clicked(%arg, %label)");
+Help::line("HudButton::align(%b, \"left\");                              // or \"center\" or \"right\"");
+Help::add("std.hud", "HudButton::setLabel", "HudButton::setLabel(%button, \"text\")", "Set the text of the button.");
+Help::line("HudButton::setLabel(%b, \"Click me\");");
+Help::add("std.hud", "HudButton::onClick", "HudButton::onClick(%button, \"Function\", arg)", "A click calls Function(arg, label): the argument you gave and the label text. The mouse must be on (cursorOn(MainWindow)).");
+Help::line("HudButton::onClick(%b, \"MyMod::clicked\", \"some arg\");     // MyMod::clicked(%arg, %label)");
+Help::add("std.hud", "HudButton::align", "HudButton::align(%button, \"left\")", "Where the text sits in the button: left, center or right.");
+Help::line("HudButton::align(%b, \"left\");");
