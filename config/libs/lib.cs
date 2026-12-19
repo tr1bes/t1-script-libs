@@ -28,13 +28,39 @@
 // Paths
 // ------------------------------------------------------------
 // exec paths are relative to the config folder; isFile needs "config\\" added.
-// CHECK: probe.cs and a first import will tell you if this is right.
+// Libraries can also live inside a zip mounted with newObject(Name, SimVolume, "x.zip")
+// (see tools\package.ps1). Files inside a mounted zip are not seen by isFile, are found
+// by File::findFirst, and only run with forward slashes in the path, so paths are
+// converted to forward slashes before exec and before the search.
 
 $Lib::Verbose = 0;
 
+// "libs\std.list\list.cs" -> "libs/std.list/list.cs"
+function Lib::slashes(%s)
+{
+    %out = "";
+    %n = String::len(%s);
+    for (%i = 0; %i < %n; %i++) {
+        %c = String::getSubStr(%s, %i, 1);
+        if (%c == "\\") {
+            %c = "/";
+        }
+        %out = %out @ %c;
+    }
+    return %out;
+}
+
 function Lib::fileExists(%rel)
 {
-    return isFile("config\\" @ %rel);
+    if (isFile("config\\" @ %rel)) {
+        return 1;
+    }
+    // inside a mounted zip
+    %f = Lib::slashes(%rel);
+    if (File::findFirst(%f) == %f) {
+        return 1;
+    }
+    return 0;
 }
 
 function Lib::run(%rel)
@@ -42,7 +68,7 @@ function Lib::run(%rel)
     if ($Lib::Verbose == 1) {
         echo("import: running " @ %rel);
     }
-    exec(%rel);
+    exec(Lib::slashes(%rel));
 }
 
 // Library::path("mods\\mymod\\libs");   adds another folder to search

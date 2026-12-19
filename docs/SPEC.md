@@ -310,6 +310,34 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudText::color](#hudtextcolor)
   - [HudText::escape](#hudtextescape)
   - [HudText::image](#hudtextimage)
+- [std.hud panels: a titled frame with buttons](#stdhud-panels-a-titled-frame-with-buttons)
+  - [Obj::named HudPanel](#objnamed-hudpanel)
+  - [HudPanel::setTitle](#hudpanelsettitle)
+  - [HudPanel::setColor](#hudpanelsetcolor)
+  - [HudPanel::collapse, expand and toggle](#hudpanelcollapse-expand-and-toggle)
+  - [HudPanel::onClose](#hudpanelonclose)
+  - [Obj::named HudButton](#objnamed-hudbutton)
+  - [Adding your own controls to a panel](#adding-your-own-controls-to-a-panel)
+- [std.item: the items you carry](#stditem-the-items-you-carry)
+  - [Item::count](#itemcount)
+  - [Item::has](#itemhas)
+  - [Item::useIf](#itemuseif)
+  - [Item::known](#itemknown)
+- [std.cmd: chat commands](#stdcmd-chat-commands)
+  - [Cmd::add](#cmdadd)
+  - [Cmd::remove](#cmdremove)
+  - [Cmd::count and Cmd::list](#cmdcount-and-cmdlist)
+- [std.settings: a panel of checkboxes and sliders](#stdsettings-a-panel-of-checkboxes-and-sliders)
+  - [Settings::toggle](#settingstoggle)
+  - [Settings::slider](#settingsslider)
+  - [Settings::on](#settingson)
+  - [Settings::openKey, open, close and flip](#settingsopenkey-open-close-and-flip)
+- [std.scripts: switch your scripts on or off](#stdscripts-switch-your-scripts-on-or-off)
+  - [The window](#the-window)
+  - [Scripts::openKey, open, close and flip](#scriptsopenkey-open-close-and-flip)
+  - [Scripts::isOff and setOff](#scriptsisoff-and-setoff)
+  - [Scripts::count and name](#scriptscount-and-name)
+- [std.timer: running a plain function on a timer](#stdtimer-running-a-plain-function-on-a-timer)
 - [std.scoreboard: a ranked player panel](#stdscoreboard-a-ranked-player-panel)
   - [Scoreboard::create](#scoreboardcreate)
   - [Scoreboard::sortBy](#scoreboardsortby)
@@ -3168,6 +3196,225 @@ Smaller pieces for more control are under Advanced in the full spec.
 
 ---
 
+### std.hud panels: a titled frame with buttons
+
+`HudPanel` is a box with a green outline and a title tab on top, like a folder tab. Its title tab can be clicked to minimize the box, and has an `x` to close it. `HudButton` is a clickable text line inside it. The confirm box, the keyboard menus, the settings panel and the script manager are all built from these. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+
+```
+import("std.hud");
+```
+
+Clicks need the mouse on the screen: run `cursorOn(MainWindow);` first (and `cursorOff(MainWindow);` to give the mouse back). Hover does not change the look of a button; the game has no hover for a plain control.
+
+#### Obj::named HudPanel
+
+`Obj::named("MyPanel", "HudPanel", x, y, width, height, 2)`
+
+Make a framed panel. The last number is 2 for the framed look (1 is a plain dark box, 0 has no background). Running your script again gives back the same panel.
+
+```
+$P = Obj::named("MyPanel", "HudPanel", 200, 100, 240, 90, 2);
+HudPanel::setTitle($P, "My panel");
+```
+
+#### HudPanel::setTitle
+
+`HudPanel::setTitle(%panel, "text")`
+
+Set the title on the tab. The first title decides how wide the tab is; a longer one later is cut with "...". The content area starts 28 pixels from the top of the panel, below the tab.
+
+#### HudPanel::setColor
+
+`HudPanel::setColor(%panel, "0.2 0.7 1")`
+
+Change the color of the outline and the tab border. The three numbers are red, green and blue, each 0 to 1.
+
+#### HudPanel::collapse, expand and toggle
+
+`HudPanel::collapse(%panel)`  `HudPanel::expand(%panel)`  `HudPanel::toggle(%panel)`
+
+Minimize shrinks the panel to its title tab and hides everything else; expand brings it back at its original height. Clicking the title does `toggle` for you.
+
+#### HudPanel::onClose
+
+`HudPanel::onClose(%panel, "Function", arg)`
+
+The `x` on the tab hides the panel. If you set a function with `onClose`, it is called afterward with `(arg)`, so you can free keys or turn the mouse off. `HudPanel::close(%panel)` does the same from your own code.
+
+#### Obj::named HudButton
+
+`Obj::named("MyButton", "HudButton", %panel, x, y, width, height)`
+
+A line of text that can be clicked. Then:
+
+```
+HudButton::setLabel(%b, "Click me");
+HudButton::onClick(%b, "MyMod::clicked", "some arg");     // MyMod::clicked(%arg, %label)
+HudButton::align(%b, "left");                              // or "center" or "right"
+```
+
+A click calls your function with the argument you gave and the label text.
+
+#### Adding your own controls to a panel
+
+Everything in a panel is a child of one container, so the game cleans it all up on exit. Add your own with `HudKit::addChild("MyPanelName", "ControlName")`. A minimized panel hides every child added this way. The panel's name is `Obj::get(%panel, "name")`.
+
+
+---
+
+### std.item: the items you carry
+
+Ask about and use the items you carry. The names are the ones the inventory station shows.
+
+```
+import("std.item");
+```
+
+#### Item::count
+
+`Item::count("Repair Kit")`
+
+How many you carry. An unknown name counts as 0.
+
+#### Item::has
+
+`Item::has("Repair Kit")`
+
+1 if you carry at least one.
+
+#### Item::useIf
+
+`Item::useIf("Repair Kit")`
+
+Use one if you have one. Gives 1 if it did, 0 if not.
+
+```
+if ($Health < 40) { Item::useIf("Repair Kit"); }
+```
+
+#### Item::known
+
+`Item::known("Repair Kit")`
+
+1 if the game knows an item by that name.
+
+To try it: `exec("item_demo.cs");`.
+
+
+---
+
+### std.cmd: chat commands
+
+Type `!kit now` in chat and a function runs. The command is kept out of chat, so nobody else sees it. Words you have not registered are sent as normal chat.
+
+```
+import("std.cmd");
+```
+
+#### Cmd::add
+
+`Cmd::add("!kit", "MyMod::kit", "use a repair kit")`
+
+Register a command. The word includes its `!` or `/`, so you choose the style. Case does not matter. Your function gets `(args, channel)`: everything after the command word, and the chat channel (0 is normal chat). Registering the same word again replaces it, so reloading is safe.
+
+```
+function MyMod::kit(%args, %channel)
+{
+    echo("kit command, args: " @ %args);
+}
+Cmd::add("!kit", "MyMod::kit", "use a repair kit");
+```
+
+#### Cmd::remove
+
+`Cmd::remove("!kit")`
+
+Remove a command.
+
+#### Cmd::count and Cmd::list
+
+`Cmd::count()` gives how many are registered; `Cmd::list()` prints them with their help text.
+
+The first `Cmd::add` puts a hook on the game's `say()` function (see `std.hook`). Only one hook can sit on `say()`, so if another script already hooks it, `Cmd::add` tells you. To try it: `exec("cmd_demo.cs");`, then type `!hello` in chat.
+
+
+---
+
+### std.settings: a panel of checkboxes and sliders
+
+A settings panel built from the game's own checkboxes and sliders. The values are `$pref::` variables, which the game saves to `ClientPrefs.cs` when you exit, so they are remembered with no extra code. It needs your HUD manager script, like `std.hud`.
+
+```
+import("std.settings");
+```
+
+#### Settings::toggle
+
+`Settings::toggle("Auto kit", "$pref::MyMod::AutoKit", 1)`
+
+Add a checkbox. The arguments are the label, the variable name and the default (1 or 0). The default is only used the first time: a variable that is already set keeps its value.
+
+#### Settings::slider
+
+`Settings::slider("Kit below", "$pref::MyMod::Below", 20, 90, 65)`
+
+Add a slider: label, variable, minimum, maximum and default. If both ends are whole numbers, the slider gives whole numbers.
+
+#### Settings::on
+
+`Settings::on("$pref::MyMod::AutoKit")`
+
+1 if a toggle is on. A checkbox stores the text `True` or `False`, so read toggles with this and not a plain `if`. Read a slider as the plain variable: `if ($Health < $pref::MyMod::Below) { ... }`.
+
+#### Settings::openKey, open, close and flip
+
+`Settings::openKey("f9")` makes a key that opens and closes the panel. Or call `Settings::open()`, `Settings::close()` or `Settings::flip()` yourself. Adding the same variable again only changes its label, so reloading your script is safe. To move or size the panel set `$Settings::X`, `$Settings::Y` and `$Settings::Width` before the first call; `$Settings::Rows` is how many rows it has (default 8). If your setup needs the mouse turned on, set `$Settings::Cursor = 1` and open and close do it for you.
+
+To try it: `exec("settings_demo.cs"); SettingsDemo::run();`.
+
+
+---
+
+### std.scripts: switch your scripts on or off
+
+A window that lists every script in your `Modules` folder (the `*.acs.cs` files), sorted A to Z in two columns. Click a script to turn it on or off. A script you turn off stays off after a restart. It needs your HUD manager script, like `std.hud`.
+
+```
+import("std.scripts");
+Scripts::openKey("f10");
+```
+
+**Put the import in `autoexec.cs`, above the line that loads your modules** (`Autoload("Modules/*.acs.cs");`). The game's autoload runs each file once and skips files it has already run. Importing `std.scripts` first marks every script you turned off as already run, so autoload skips it.
+
+#### The window
+
+Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(off at restart)` until the next start. A script that is on but was skipped at startup says `(loads at restart)` only if the load failed. If you have more scripts than fit, use the arrows at the bottom. The title tab minimizes and the `x` closes, like any framed panel. The mouse is turned on while the window is open; set `$Scripts::Cursor = 0` if you manage the mouse yourself.
+
+#### Scripts::openKey, open, close and flip
+
+`Scripts::openKey("f10")` makes a key that opens and closes the window. `Scripts::open()`, `Scripts::close()` and `Scripts::flip()` do the same from your own code.
+
+#### Scripts::isOff and setOff
+
+`Scripts::isOff("ZoomReset.acs.cs")` is 1 if the script is saved as off. `Scripts::setOff("ZoomReset.acs.cs", 1)` saves it as off (0 to turn it back on). The list is saved in `scripts_off.cs` in your config folder.
+
+#### Scripts::count and name
+
+`Scripts::count()` and `Scripts::name(i)` give the sorted list of file names, after the window has been opened once. If your folder or pattern differ, set `$Scripts::Folder` and `$Scripts::Pattern` before the import.
+
+To try it: `exec("scripts_demo.cs"); ScriptsDemo::run();`.
+
+
+---
+
+### std.timer: running a plain function on a timer
+
+The timers above call a method on an object. For a plain function there is a shorter way:
+
+`Timer::run("MyMod::tick", 0.1)` calls `MyMod::tick()` every 0.1 seconds, starting at load time, and keeps going across map changes. A timer set before you first join a server is started again when you connect. `Timer::stop("MyMod::tick")` ends it. An optional third argument is passed to the function.
+
+---
+
 ### std.scoreboard: a ranked player panel
 
 A panel that lists players best first and keeps itself up to date. It is built on `std.stats`, so every number comes from there, and it redraws shortly after any number changes. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
@@ -4314,6 +4561,65 @@ Map::incr(%f, "Zed");
 | `HudPanel` | `Obj::named("MyHud", "HudPanel", x, y, w, h, shaded)` | `shaded = 1` for a dark background. Methods: `show`, `hide`, `attach` (adds to playGui, never twice), `name` |
 | `HudLabel` | `Obj::named("MyHudText", "HudLabel", panel, x, y, w, h)` | `HudLabel::setText(%label, %text)`, `getText`, `clear` |
 | `HudLines` | `Obj::named("MyHudFeed", "HudLines", panel, x, y, w, count)` | `push(%text)`, `pushFading(%text, %seconds)`, `clear`. Newest line at the bottom |
+
+### `std.hud` additions: `HudPanel` frames and `HudButton`
+
+`Obj::named("Key", "HudPanel", x, y, w, h, 2)` makes a framed panel (`shaded` 2). It builds one container with `Hud::New(..., "shaded")`, registered with the HUD manager so everything inside is cleaned up on exit; every child (the outline, rows, buttons) is added with `HudKit::addChild`, which records it so a minimize can hide it. The outline is an `FGControl` at (8, 20); the title is a separate bordered, black-filled `FGControl` tab at (24, 2) whose bottom edge sits on the outline's top line. Content starts 28 pixels down. Set control properties after adding the control to the panel. A path to a child is built as `"playGui\\" @ name`; one string with the name inside it loses its backslash.
+
+| Function | Purpose |
+|---|---|
+| `HudPanel::setTitle(%p, "text")` | title on the tab; the first title sets the tab width |
+| `HudPanel::setColor(%p, "r g b")` | outline and tab border color |
+| `HudPanel::collapse(%p)`, `expand`, `toggle` | minimize to the tab (the container is resized with `.extent`) and restore; clicking the title toggles |
+| `HudPanel::onClose(%p, "Fn", arg)`, `HudPanel::close(%p)` | the tab's `x` hides the panel, then calls `Fn(arg)` |
+| `Obj::named("Key", "HudButton", %p, x, y, w, h)` | a clickable text line |
+| `HudButton::setLabel(%b, text)`, `onClick(%b, "Fn", arg)`, `align(%b, "left")` | text, click function (called with `(arg, label)`), alignment |
+
+`HudButton` is a `FearGuiFormattedText` label with an unskinned `FearGui::FGUniversalButton` added after it. Only `FGUniversalButton` runs its `consoleCommand` on a click: `FGMenuItem` highlights but never runs it. A label added after the button would swallow the click. There is no hover look. The mouse must be on (`cursorOn(MainWindow)`). `<jc>` and `<jr>` are used for center and right alignment and have not been checked in game.
+
+### `std.timer` addition: plain functions
+
+`Timer::run("Fn", seconds, arg)` calls a plain function every `seconds`, starting at load time, and `Timer::stop("Fn")` ends it. Scheduled calls made before the first connect are lost by the game, so every active timer is scheduled again on `eventConnected`; a generation number stops a timer from firing twice.
+
+### `std.item`: reference
+
+```
+import("std.item");
+Item::count("Repair Kit");   Item::has("Repair Kit");   Item::useIf("Repair Kit");   Item::known("Repair Kit");
+```
+
+Thin helpers over `getItemCount`, `getItemType` (-1 means unknown) and `use`. `useIf` gives 1 if it used one. Names are the ones the inventory station shows.
+
+### `std.cmd`: reference
+
+```
+import("std.cmd");
+Cmd::add("!kit", "MyMod::kit", "help text");     // MyMod::kit(%args, %channel)
+Cmd::remove("!kit");   Cmd::count();   Cmd::list();
+```
+
+The first `Cmd::add` puts a `Hook::before` on `say()` (`std.hook`), which runs for typed chat in every channel (0 is normal, team chat also works). A registered word halts the call (`halt ""`), so it never reaches chat; other text passes through. The word is matched without regard to case. Only one hook can sit on `say()`; `Cmd::add` reports it if another script has it.
+
+### `std.settings`: reference
+
+```
+import("std.settings");
+Settings::toggle("Label", "$pref::MyMod::On", 1);                 // label, variable, default
+Settings::slider("Label", "$pref::MyMod::Below", 20, 90, 65);     // label, variable, min, max, default
+Settings::on("$pref::MyMod::On");   Settings::openKey("f9");   Settings::open();   Settings::close();   Settings::flip();
+```
+
+A `HudPanel` (frame 2) whose rows start 28 pixels down, 20 pixels apart. A checkbox is an `FGUniversalButton` with `bitmapRoot "BTN_Checkbox"`, `isCheckbox`, `consoleVariable` and `mirrorConsoleVar`; it stores `True` or `False`. A slider is an `FGSlider` set to 0..1 whose command (`Settings::onSlide`) maps the value to the range and writes it. Variables named `$pref::` are saved by the game to `ClientPrefs.cs`. Variables are read and written with `eval`. `$Settings::X`, `Y`, `Width`, `Rows` and `Cursor` change the panel.
+
+### `std.scripts`: reference
+
+```
+import("std.scripts");        // in autoexec.cs, above Autoload("Modules/*.acs.cs")
+Scripts::openKey("f10");   Scripts::open();   Scripts::close();   Scripts::flip();
+Scripts::isOff("Name.acs.cs");   Scripts::setOff("Name.acs.cs", 1);   Scripts::count();   Scripts::name(i);
+```
+
+`Autoload` (in `base/scripts/Autoload.cs`) runs each matching file once and skips any file with `$Autoload::ran["Modules/Name.acs.cs"]` set. Importing the library reads `scripts_off.cs` (written by `export("$Scripts::OffList", ...)` on each change) and sets that flag for every listed file, so `Autoload` skips them; each skip prints `scripts: skipping Modules/<name>`. A `$pref::` variable was not used because its value was empty after the next start. The window is a two-column `HudPanel` of `HudButton` rows, sorted with a small character-rank function (the return value of `String::ICompare` was not checked), with page buttons for more than 32 scripts. Turning a script on loads it with `exec`; turning one off cannot unload it. `$Scripts::Folder`, `Pattern`, `X`, `Y` and `Cursor` change the defaults. Names with a space are not offered.
 
 #### Mixins for events
 

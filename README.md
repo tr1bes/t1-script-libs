@@ -32,6 +32,13 @@ Obj::new("Greeter");
    exec("libs\\lib.cs");
    ```
 
+   **Or keep all the libraries in one zip.** Build it with `powershell -File tools\package.ps1`, put `std-libs.zip` in `config\`, remove the loose `libs\` folder, and use these two lines instead:
+   ```
+   newObject(StdLibsVolume, SimVolume, "std-libs.zip");
+   exec("libs/lib.cs");
+   ```
+   (Use the plain zip name and a forward slash: the game does not find a zip given with a folder in front, and cannot run a file inside a zip by a backslash path.)
+
 ## Libraries
 
 | Library | What it does |

@@ -3,8 +3,8 @@
 //   exec("scripts_demo.cs");
 //   ScriptsDemo::run();
 //
-// A list of your Modules scripts opens. Up and down move, space or a click turns one on
-// or off, escape closes it. F10 opens and closes it again. A script you turn off stays
+// A window of your Modules scripts opens, sorted A to Z in two columns. Click one to turn
+// it on or off. F10 opens and closes it again. A script you turn off stays
 // off from the next start, if autoexec.cs has  import("std.scripts");  above its
 // Autoload("Modules/*.acs.cs") line. Run ScriptsDemo::show(); to see the saved list.
 
