@@ -11,6 +11,7 @@ import("std.hud");
 import("std.events");
 
 $HelloHud = Obj::named("HelloHud", "HudBox", 400, 8, 260, 80);
+HudBox::show($HelloHud);        // running the script again brings back a box you closed with the x
 HudBox::setTitle($HelloHud, "Last kill");
 Obj::Event($HelloHud, "onClientKilled", "HelloHud::kill");
 

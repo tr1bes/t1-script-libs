@@ -1137,7 +1137,7 @@ Keeps a tally for every player, with nothing to set up. As soon as you import it
 import("std.stats");
 ```
 
-The stats it keeps are `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps` and `returns`. `deaths` counts every death, including suicides and team kills. Numbers start again on a new connection, match or mission. If you join a match that is already running, they start from when you joined.
+The stats it keeps are `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps`, `returns`, `assists`, `pickups`, `carrierkills` (flag carriers you killed) and `score` (the game's own score points, added up). `deaths` counts every death, including suicides and team kills. Numbers start again on a new connection, match or mission. If you join a match that is already running, they start from when you joined.
 
 ### PlayerStats::get
 

@@ -41,6 +41,8 @@ function StatsHudFull::init(%this, %x, %y)
 
     Obj::set(%this, "box", Obj::named("StatsHudFullBox", "HudBox", %x, %y, 240, 160));
     HudBox::setTitle(Obj::get(%this, "box"), "Kills / deaths");
+    // a second column of text, so the numbers line up (spaces do not: the font is not fixed width)
+    Obj::set(%this, "kd", Obj::named("StatsHudFullKD", "HudLabel", Obj::get(Obj::get(%this, "box"), "panel"), 170, 28, 56, 118));
 
     // Hook the game events. With no function named, the method that is named after
     // the event is called; reset is named explicitly and used for three events.
@@ -97,7 +99,8 @@ function StatsHudFull::refresh(%this)
 
     Map::sortByValue(%kills);
 
-    %text = HudText::color(2) @ "Player    K/D\n";
+    %text = HudText::color(2) @ "Player\n";
+    %kd = HudText::color(2) @ "K/D\n";
     %n = Map::size(%kills);
     if (%n > $StatsHudFull::Rows) {
         %n = $StatsHudFull::Rows;
@@ -113,9 +116,11 @@ function StatsHudFull::refresh(%this)
         else {
             %color = 1;
         }
-        %text = %text @ HudText::color(%color) @ HudText::escape(%name) @ "  " @ %k @ "/" @ %d @ "\n";
+        %text = %text @ HudText::color(%color) @ HudText::escape(%name) @ "\n";
+        %kd = %kd @ HudText::color(%color) @ %k @ "/" @ %d @ "\n";
     }
     HudBox::setText(Obj::get(%this, "box"), %text);
+    HudLabel::setText(Obj::get(%this, "kd"), %kd);
 }
 
 // ---- events -------------------------------------------------------------
@@ -145,7 +150,12 @@ function StatsHudFull::onClientDied(%this, %victim)
 function StatsHudFullDemo::run()
 {
     if (Obj::isLoaded("StatsHudFullApp")) {
-        return Obj::find("StatsHudFullApp");
+        // running it again starts over: clear the list (then add the players who are
+        // connected now) and bring back a box closed with the x
+        %s = Obj::find("StatsHudFullApp");
+        StatsHudFull::reset(%s);
+        HudBox::show(Obj::get(%s, "box"));
+        return %s;
     }
     %s = Obj::named("StatsHudFullApp", "StatsHudFull", 440, 8);
     StatsHudFull::attach(%s);

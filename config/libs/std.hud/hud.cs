@@ -653,6 +653,7 @@ function HudBox::clear(%this)
 
 function HudBox::show(%this)
 {
+    HudPanel::expand(Obj::get(%this, "panel"));      // a minimized box comes back open
     HudPanel::show(Obj::get(%this, "panel"));
 }
 

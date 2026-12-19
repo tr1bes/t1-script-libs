@@ -21,6 +21,8 @@ function StatsHud::init(%this)
     Obj::set(%this, "deaths", Map::create());
     Obj::set(%this, "box", Obj::named("StatsHudBox", "HudBox", 420, 8, 240, 160));
     HudBox::setTitle(Obj::get(%this, "box"), "Kills / deaths");
+    // a second column of text, so the numbers line up (spaces do not: the font is not fixed width)
+    Obj::set(%this, "kd", Obj::named("StatsHudKD", "HudLabel", Obj::get(Obj::get(%this, "box"), "panel"), 170, 28, 56, 118));
     Obj::Event(%this, "onClientKilled");
     Obj::Event(%this, "onClientDied");
 }
@@ -45,11 +47,15 @@ function StatsHud::draw(%this)
     Map::sortByValue(%kills);
 
     %text = "";
+    %kd = "";
     for (%i = 0; %i < Map::size(%kills) && %i < 8; %i++) {
         %name = Map::keyAt(%kills, %i);
-        %text = %text @ HudText::escape(%name) @ "  " @ Map::valueAt(%kills, %i) @ "/" @ Map::getOr(%deaths, %name, 0) @ "\n";
+        %text = %text @ HudText::escape(%name) @ "\n";
+        %kd = %kd @ Map::valueAt(%kills, %i) @ "/" @ Map::getOr(%deaths, %name, 0) @ "\n";
     }
     HudBox::setText(Obj::get(%this, "box"), %text);
+    HudLabel::setText(Obj::get(%this, "kd"), %kd);
 }
 
-Obj::named("StatsHudApp", "StatsHud");
+// running the script again brings back a box you closed with the x
+HudBox::show(Obj::get(Obj::named("StatsHudApp", "StatsHud"), "box"));

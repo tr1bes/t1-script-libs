@@ -30,6 +30,10 @@
 //   grabs       onFlagGrab       credited to the player who took the flag
 //   caps        onFlagCap
 //   returns     onFlagReturn     (an automatic return has no player and is skipped)
+//   assists     onFlagAssist     credited to the player who got the assist
+//   pickups     onFlagPickup     credited to the player who picked up a flag
+//   carrierkills onFlagCarrierKill  credited to the killer of a flag carrier
+//   score       onClientScoreAdd  the game's own score points, added up
 //
 // Everyone already on the server is added, with zeros, when a match, mission or
 // connection starts (and when this library loads), so a player who has not done
@@ -199,6 +203,10 @@ function StatsTracker::init(%this)
     Obj::Event(%this, "onFlagGrab");
     Obj::Event(%this, "onFlagCap");
     Obj::Event(%this, "onFlagReturn");
+    Obj::Event(%this, "onFlagAssist");
+    Obj::Event(%this, "onFlagPickup");
+    Obj::Event(%this, "onFlagCarrierKill");
+    Obj::Event(%this, "onClientScoreAdd");
 
     Obj::Event(%this, "onConnect", "StatsTracker::reset");
     Obj::Event(%this, "onMatchStart", "StatsTracker::reset");
@@ -247,6 +255,28 @@ function StatsTracker::onFlagReturn(%this, %flagTeam, %cl)
     PlayerStats::add(PlayerStats::nameOf(%cl), "returns");
 }
 
+
+function StatsTracker::onFlagAssist(%this, %flagTeam, %cl)
+{
+    PlayerStats::add(PlayerStats::nameOf(%cl), "assists");
+}
+
+function StatsTracker::onFlagPickup(%this, %flagTeam, %cl)
+{
+    PlayerStats::add(PlayerStats::nameOf(%cl), "pickups");
+}
+
+// the carrier-kill event passes only the killer
+function StatsTracker::onFlagCarrierKill(%this, %killer)
+{
+    PlayerStats::add(PlayerStats::nameOf(%killer), "carrierkills");
+}
+
+// the game's own score points, added up
+function StatsTracker::onClientScoreAdd(%this, %cl, %scoreAdd)
+{
+    PlayerStats::add(PlayerStats::nameOf(%cl), "score", %scoreAdd);
+}
 // ------------------------------------------------------------
 // Start-up (safe to run again)
 // ------------------------------------------------------------
@@ -261,6 +291,10 @@ PlayerStats::map("suicides");
 PlayerStats::map("grabs");
 PlayerStats::map("caps");
 PlayerStats::map("returns");
+PlayerStats::map("assists");
+PlayerStats::map("pickups");
+PlayerStats::map("carrierkills");
+PlayerStats::map("score");
 PlayerStats::playerMap();
 PlayerStats::seed();
 

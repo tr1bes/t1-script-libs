@@ -1143,7 +1143,7 @@ Keeps a tally for every player, with nothing to set up. As soon as you import it
 import("std.stats");
 ```
 
-The stats it keeps are `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps` and `returns`. `deaths` counts every death, including suicides and team kills. Numbers start again on a new connection, match or mission. If you join a match that is already running, they start from when you joined.
+The stats it keeps are `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps`, `returns`, `assists`, `pickups`, `carrierkills` (flag carriers you killed) and `score` (the game's own score points, added up). `deaths` counts every death, including suicides and team kills. Numbers start again on a new connection, match or mission. If you join a match that is already running, they start from when you joined.
 
 #### PlayerStats::get
 
@@ -4170,7 +4170,7 @@ Importing it is all it takes. It listens to the game's events and keeps a tally 
 | `PlayerStats::seed()` | add everyone on the server right now, with zeros (runs by itself when a match, mission or connection starts) |
 | `PlayerStats::dump()` | print the whole table to the console |
 
-The stats it keeps: `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps` and `returns`. `deaths` counts every death, including suicides and team kills. Flag events credit the player who did it, and an automatic flag return (no player) is skipped. Numbers start again on a new connection, match or mission. If you join a match already running, they start from when you joined.
+The stats it keeps: `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps`, `returns`, `assists`, `pickups`, `carrierkills` and `score` (from `onClientScoreAdd`, added up). `deaths` counts every death, including suicides and team kills. Flag events credit the player who did it, and an automatic flag return (no player) is skipped. Numbers start again on a new connection, match or mission. If you join a match already running, they start from when you joined.
 
 ```
 PlayerStats::sort("kills");
