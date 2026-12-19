@@ -79,19 +79,31 @@ Obj::new("Greeter");
 
 ## Try it
 
-```
-exec("probe.cs");        Probe::run();         // checks engine assumptions
-exec("demo_classes.cs"); Demo::run();
-exec("import_demo.cs");  ImportDemo::run();
-exec("timer_demo.cs");   TimerDemo::run();
-exec("map_demo.cs");     MapDemo::run();
-exec("stats_demo.cs");   StatsDemo::run();
-exec("signal_demo.cs");  SignalDemo::run();
-exec("watch_demo.cs");   WatchDemo::run();
-exec("probe_engine.cs"); ProbeEngine::run();   // checks function hooking
-exec("event_demo.cs");   EventDemo::run();
+Start here, in this order. Every demo says in its first lines what it shows and what to expect, and most print the expected output in comments beside each line.
 
-// HUD examples (need your HUD manager, Hud.cs, loaded):
+```
+exec("list_demo.cs");    ListDemo::run();      // lists: sort, join, split
+exec("map_demo.cs");     MapDemo::run();       // maps: names to numbers
+exec("demo_classes.cs"); Demo::run();          // classes and objects
+exec("event_demo.cs");   EventDemo::run();     // hearing game events
+exec("timer_demo.cs");   TimerDemo::run();     // delayed and repeating calls
+exec("stats_demo.cs");   StatsDemo::run();     // kills, deaths and flags per player
+exec("import_demo.cs");  ImportDemo::run();    // a small mod built from libraries
+```
+
+Then, in any order: `signal_demo.cs` (your own events), `watch_demo.cs`, `hook_demo.cs`, `queue_demo.cs`, `roster_demo.cs`, `session_demo.cs`, `goals_demo.cs`, `once_demo.cs`, `test_demo.cs`. The longer follow-ups are `map_more_demo.cs`, `event_more_demo.cs` and `signal_more_demo.cs`. The demos for windows and menus (`menu_demo.cs`, `confirm_demo.cs`, `toast_demo.cs`, `scoreboard_demo.cs`, `settings_demo.cs`, `scripts_demo.cs`) need a running game.
+
+Checks that your build behaves the way the libraries expect:
+
+```
+exec("probe.cs");        Probe::run();
+exec("probe_engine.cs"); ProbeEngine::run();   // function hooking
+exec("selftest.cs");     SelfTest::run();
+```
+
+HUD examples (need your HUD manager, Hud.cs, loaded):
+
+```
 exec("examples\\hello_hud.cs");       // the smallest HUD, about 10 lines
 exec("examples\\stats_hud.cs");       // ranked kills/deaths panel, about 45 lines
 ```

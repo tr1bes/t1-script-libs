@@ -4,7 +4,7 @@
 //   EventDemo::run();
 //
 // The events are fired by hand, so no server is needed. Expected output is in
-// the comments.
+// the comments. More (the GameEvents mixin): event_more_demo.cs
 
 import("std.class");
 import("std.events");
@@ -39,20 +39,6 @@ function EventDemo::killed(%this, %killer, %victim, %type)
     echo("kill " @ %killer @ " " @ %victim @ " " @ %type);
 }
 
-// A class that uses the mixin AND asks for the same event: called once, not twice.
-Class::create("EventDemoBoth");
-Class::use("EventDemoBoth", "GameEvents");
-
-function EventDemoBoth::init(%this)
-{
-    Obj::Event(%this, "onConnect");
-}
-
-function EventDemoBoth::onConnect(%this)
-{
-    echo("both connected");
-}
-
 function EventDemo::run()
 {
     %e = Obj::new("EventDemo");
@@ -72,15 +58,8 @@ function EventDemo::run()
     Obj::EventOff(%e, "onMatchStart", "EventDemo::logger");
     GameEvents::fireMatchStart();                 // match started
 
-    echo("--- 4: mixin and Obj::Event together ---");
-    %b = Obj::new("EventDemoBoth");
-    GameEvents::fireConnect();                    // connected
-                                                 // both connected   (once)
-
-    echo("--- 5: destroy removes the handlers ---");
+    echo("--- 4: destroy removes the handlers ---");
     Obj::destroy(%e);
-    GameEvents::fireConnect();                    // both connected
-    Obj::destroy(%b);
     GameEvents::fireConnect();                    // (nothing)
     echo("done");
 }
