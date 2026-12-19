@@ -1,4 +1,4 @@
-// confirm_demo.cs  -  a yes / no box. Needs your HUD manager script.
+// confirm_demo.cs  -  a yes / no box. Run it in a game.
 //
 //   exec("confirm_demo.cs");
 //   ConfirmDemo::run();

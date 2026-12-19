@@ -62,9 +62,9 @@ function StatsDemo::run()
     echo("--- 4: the whole table ---");
     PlayerStats::dump();
     // Stats (3 players)
-    //   Ana: kills=2 deaths=1 teamkills=1 suicides=0 grabs=1 caps=1 returns=0 headshots=0
-    //   Zed: kills=1 deaths=1 teamkills=0 suicides=0 grabs=0 caps=0 returns=1 headshots=5
-    //   Bob: kills=0 deaths=3 teamkills=0 suicides=1 grabs=0 caps=0 returns=0 headshots=0
+    //   Ana: kills=2 deaths=1 teamkills=1 suicides=0 grabs=1 caps=1 returns=0 assists=0 pickups=0 carrierkills=0 score=0 headshots=0
+    //   Zed: kills=1 deaths=1 teamkills=0 suicides=0 grabs=0 caps=0 returns=1 assists=0 pickups=0 carrierkills=0 score=0 headshots=5
+    //   Bob: kills=0 deaths=3 teamkills=0 suicides=1 grabs=0 caps=0 returns=0 assists=0 pickups=0 carrierkills=0 score=0 headshots=0
     // (players keep the order they were first seen, unless you sorted)
 
     echo("--- 5: reset ---");

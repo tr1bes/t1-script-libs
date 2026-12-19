@@ -5,8 +5,8 @@
 //   ScoreboardDemo::more();       // change the numbers and watch it update
 //   ScoreboardDemo::stop();       // remove it
 //
-// Needs your HUD manager script (the one with Hud::New) to be loaded. The panel
-// appears straight away if the play screen is open, otherwise when it next opens.
+// Run it in a game. The panel appears straight away if the play screen is open,
+// otherwise when it next opens.
 
 import("std.scoreboard");
 

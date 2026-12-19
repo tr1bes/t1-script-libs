@@ -18,9 +18,9 @@
 //         function MyMod::loud(%msg) { %msg = "!! " @ %msg; }
 //   * A BEFORE hook can stop the call, and make it return a value of your choice:
 //         function MyMod::block(%msg) { halt "blocked"; }
-//   * An AFTER hook sees the result in %ret and can change it:
-//         function MyMod::plusOne(%n) { return_chained %ret + 1; }
 //   * Functions marked noextend cannot be hooked.
+//   * Advanced: an AFTER hook (Hook::after) runs once the target is done. Inside it,
+//     %ret is the result, and the game's own  return_chained %ret + 1;  changes it.
 //
 // What Hook adds:
 //   * It checks that your function exists, and says so if it does not.

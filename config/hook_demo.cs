@@ -1,9 +1,14 @@
-// hook_demo.cs  -  run your function before or after another one.
+// hook_demo.cs  -  run your function before another one.
 //
 //   exec("hook_demo.cs");
 //   HookDemo::run();
 //
-// The target doubles a number. The hooks all take the same parameter (%n).
+// The target doubles a number. A hook is your own function with the same parameter
+// (%n) as the target. Two things a before hook can do:
+//   %n = 10;           change what the target receives
+//   halt "blocked";    stop the call and answer for it
+// (Hook::after runs a function after the target. It is for more advanced uses and
+// is described in the std.hook notes.)
 
 import("std.hook");
 
@@ -12,17 +17,12 @@ function HookDemo::double(%n)
     return %n * 2;
 }
 
-function HookDemo::ten(%n)               // BEFORE: change what the target receives
+function HookDemo::ten(%n)               // change what the target receives
 {
     %n = 10;
 }
 
-function HookDemo::plusOne(%n)           // AFTER: change what the target returns
-{
-    return_chained %ret + 1;
-}
-
-function HookDemo::stop(%n)              // BEFORE: stop the call and answer for it
+function HookDemo::stop(%n)              // stop the call and answer for it
 {
     halt "blocked";
 }
@@ -38,22 +38,18 @@ function HookDemo::run()
 
     Hook::before("HookDemo::double", "HookDemo::ten");
     echo(HookDemo::double(3));                       // 20   (the target got 10)
-
-    Hook::after("HookDemo::double", "HookDemo::plusOne");
-    echo(HookDemo::double(3));                       // 21   (20, plus one)
     Hook::list();
-    // Hooks (2):
+    // Hooks (1):
     //   before HookDemo::double: HookDemo::ten
-    //   after HookDemo::double: HookDemo::plusOne
 
     echo(Hook::remove("HookDemo::ten"));             // 1
-    echo(HookDemo::double(3));                       // 7    (6, plus one)
+    echo(HookDemo::double(3));                       // 6    (back to normal)
 
     Hook::before("HookDemo::double", "HookDemo::stop");
     echo(HookDemo::double(3));                       // blocked
 
-    echo(Hook::removeAll("HookDemo::double"));       // 2
-    echo(HookDemo::double(3));                       // 6    (back to normal)
+    echo(Hook::removeAll("HookDemo::double"));       // 1
+    echo(HookDemo::double(3));                       // 6
     echo(Hook::count());                             // 0
 
     // the same function cannot hook two targets

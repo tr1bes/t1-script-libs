@@ -2,6 +2,9 @@
 //
 //   exec("phase_demo.cs");
 //   PhaseDemo::run();
+//
+// No server needed: it fires the game's events by hand, walking through a whole match.
+// A phase is where the game is right now: offline, loading, warmup, playing or ended.
 
 import("std.phase");
 

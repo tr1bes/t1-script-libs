@@ -3,7 +3,9 @@
 //   exec("queue_demo.cs");
 //   QueueDemo::run();
 //
-// The first part prints straight away. The second part takes about five seconds.
+// A queue hands items out in the order they came in (first in, first out). "Drain"
+// means hand them out one at a time, with a pause between. The first part prints
+// straight away. The second part takes about nine seconds.
 
 import("std.queue");
 

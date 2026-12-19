@@ -3,7 +3,7 @@
 //   exec("toast_demo.cs");
 //   ToastDemo::run();
 //
-// Needs your HUD manager script. Six messages are sent at once but there are only
+// Run it in a game. Six messages are sent at once but there are only
 // four lines, so the last two wait their turn:
 //   0 s    Ana captured the flag, Zed took a kill, Bob was returned, Cat joined (4 lines)
 //   2 s    "Ana captured the flag" ends, the others move up, "Wait for it" appears

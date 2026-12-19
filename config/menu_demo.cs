@@ -1,4 +1,4 @@
-// menu_demo.cs  -  a menu with a sub-menu. Needs your HUD manager script.
+// menu_demo.cs  -  a menu with a sub-menu. Run it in a game.
 //
 //   exec("menu_demo.cs");
 //   MenuDemo::run();

@@ -2,6 +2,8 @@
 //
 //   exec("match_demo.cs");
 //   MatchDemo::run();
+//
+// No server needed: it fires the game's events by hand, as if a server and map loaded.
 
 import("std.match");
 

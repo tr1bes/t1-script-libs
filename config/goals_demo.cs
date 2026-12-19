@@ -2,6 +2,8 @@
 //
 //   exec("goals_demo.cs");
 //   GoalsDemo::run();
+//
+// No server needed: it fires the game's events by hand, as if kills were happening.
 
 import("std.goals");
 
