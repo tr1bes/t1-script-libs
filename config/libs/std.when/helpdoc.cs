@@ -1,0 +1,47 @@
+// helpdoc.cs  -  the function descriptions std.help shows for std.when.
+// Made by tools/docs/build.py from the function sections of docs/START-HERE.md. Do not edit by hand.
+
+Help::addLib("std.when", "std.when: do something when something happens");
+Help::add("std.when", "When::onMyKill", "When::onMyKill(\"action\", \"text\")", "When you kill an enemy. The values are {victim} and {weapon}.");
+Help::line("When::onMyKill(\"sound\", \"crash\");");
+Help::line("When::onMyKill(\"toast\", \"{victim} down with the {weapon}\");");
+Help::add("std.when", "When::onMyDeath", "When::onMyDeath(\"action\", \"text\")", "When someone kills you. The values are {killer} and {weapon}.");
+Help::line("When::onMyDeath(\"toast\", \"{killer} got you with {weapon}\");");
+Help::add("std.when", "When::onMyTeamKill", "When::onMyTeamKill(\"action\", \"text\")", "When you kill a teammate. The value is {victim}.");
+Help::line("When::onMyTeamKill(\"toast\", \"Oops, that was {victim}!\");");
+Help::add("std.when", "When::onMySuicide", "When::onMySuicide(\"action\", \"text\")", "When you kill yourself.");
+Help::line("When::onMySuicide(\"toast\", \"Careful!\");");
+Help::add("std.when", "When::onFlagTaken", "When::onFlagTaken(\"action\", \"text\")", "When a flag is taken from its base. The values are {player} and {team}.");
+Help::line("When::onFlagTaken(\"toast\", \"{player} took the {team} flag\");");
+Help::add("std.when", "When::onFlagCap", "When::onFlagCap(\"action\", \"text\")", "When a flag is captured. The values are {player} and {team}.");
+Help::line("When::onFlagCap(\"sound\", \"fb.wing\");");
+Help::add("std.when", "When::onFlagReturn", "When::onFlagReturn(\"action\", \"text\")", "When a flag is returned. The values are {player} and {team}. {player} is \"no one\" when it returns by itself.");
+Help::line("When::onFlagReturn(\"toast\", \"{team} flag returned\");");
+Help::add("std.when", "When::onFlagDrop", "When::onFlagDrop(\"action\", \"text\")", "When a flag is dropped. The values are {player} and {team}.");
+Help::line("When::onFlagDrop(\"toast\", \"{player} dropped the {team} flag\");");
+Help::add("std.when", "When::onMatchStart", "When::onMatchStart(\"action\", \"text\")", "When a match starts.");
+Help::line("When::onMatchStart(\"toast\", \"Good luck\");");
+Help::add("std.when", "When::onJoin", "When::onJoin(\"action\", \"text\")", "When a player joins. The value is {player}.");
+Help::line("When::onJoin(\"toast\", \"{player} joined\");");
+Help::add("std.when", "When::onLeave", "When::onLeave(\"action\", \"text\")", "When a player leaves. The value is {player}.");
+Help::line("When::onLeave(\"toast\", \"{player} left\");");
+Help::add("std.when", "When::onMap", "When::onMap(\"MapName\", \"action\", \"text\")", "When a map loads. Use \"*\" for any map. The values are {map} and {type}.");
+Help::line("When::onMap(\"Raindance\", \"run\", \"MyMod::sniper\");");
+Help::add("std.when", "When::onMessage", "When::onMessage(\"pattern\", \"action\", \"text\")", "When the server sends a line that fits the pattern. The pattern works as in Listen::on: {name} captures words, and up to four captures are given.");
+Help::line("When::onMessage(\"{shooter} lands [ {meters} meter ] mid-air on {victim}\", \"toast\", \"{shooter}: {meters}m\");");
+Help::add("std.when", "When::onChange", "When::onChange(\"$variable\", \"action\", \"text\")", "When a variable changes (checked twice a second, with std.watch). The values are {name}, {old} and {new}.");
+Help::line("When::onChange(\"$pref::AutoKit::On\", \"toast\", \"Auto kit is now {new}\");");
+Help::add("std.when", "When::every", "When::every(seconds, \"action\", \"text\")", "Over and over, every so many seconds. The shortest is 0.1.");
+Help::line("When::every(120, \"toast\", \"Press F10 for scripts\");");
+Help::add("std.when", "When::list", "When::list()", "Print every rule with its number, its action and whether it is off.");
+Help::line("When::list();");
+Help::add("std.when", "When::off", "When::off(3)", "Switch rule 3 off. It stays in the list. Returns 1, or 0 if there is no such rule.");
+Help::line("When::off(3);");
+Help::add("std.when", "When::on", "When::on(3)", "Switch rule 3 on again.");
+Help::line("When::on(3);");
+Help::add("std.when", "When::remove", "When::remove(3)", "Delete rule 3. The other rules keep their numbers.");
+Help::line("When::remove(3);");
+Help::add("std.when", "When::clear", "When::clear()", "Delete every rule.");
+Help::line("When::clear();");
+Help::add("std.when", "When::count", "When::count()", "How many rules there are.");
+Help::line("echo(When::count());");

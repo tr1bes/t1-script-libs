@@ -4,11 +4,11 @@
 //   SelfTest::run();
 //
 // It tests std.list, std.map, std.set, std.queue, std.pile, std.textfit,
-// std.hook, std.once, std.mock, std.trace, std.help, std.cycle and std.profile. Nothing here touches the live game: stats, session, goals, phase and
+// std.hook, std.once, std.mock, std.trace, std.help, std.cycle, std.profile and std.when. Nothing here touches the live game: stats, session, goals, phase and
 // the HUD libraries are tried with their own demos instead, because they would
 // reset or draw on the real game.
 //
-// A good run ends with:  Tests: 13 run, 13 passed, 0 failed
+// A good run ends with:  Tests: 14 run, 14 passed, 0 failed
 // Send me any FAIL lines.
 
 import("std.test");
@@ -25,6 +25,7 @@ import("std.trace");
 import("std.help");
 import("std.cycle");
 import("std.profile");
+import("std.when");
 
 // ---- std.list
 function SelfTest::list()
@@ -304,6 +305,53 @@ function SelfTest::profile()
     Assert::equal(Profile::count(), $SelfTest::Profiles, "no profiles left");
 }
 
+function SelfTest::whenName(%cl)
+{
+    return "P" @ %cl;
+}
+
+function SelfTest::whenSay(%a, %b, %c, %d)
+{
+    $SelfTest::WhenOut = $SelfTest::WhenOut @ "[" @ %a @ "|" @ %b @ "]";
+}
+
+function SelfTest::when()
+{
+    $SelfTest::WhenOut = "";
+    $When::NameFn = "SelfTest::whenName";
+    $GameEvents::Me = 7;
+    %base = When::count();
+    %a = When::onMyKill("run", "SelfTest::whenSay");
+    Assert::equal(When::onMyKill("run", "SelfTest::whenSay"), %a, "the same rule is not added twice");
+    Assert::equal(When::count(), %base + 1, "count");
+    Assert::equal(When::onMyKill("bogus", "x"), -1, "unknown action is refused");
+
+    // the handler the game event calls, without touching other scripts
+    WhenTracker::onMyKill(0, 9, "Disc");
+    Assert::equal($SelfTest::WhenOut, "[P9|Disc]", "run gets the values in order");
+    When::off(%a);
+    WhenTracker::onMyKill(0, 9, "Disc");
+    Assert::equal($SelfTest::WhenOut, "[P9|Disc]", "a rule that is off does nothing");
+    When::on(%a);
+    WhenTracker::onMyKill(0, 3, "Mine");
+    Assert::equal($SelfTest::WhenOut, "[P9|Disc][P3|Mine]", "on again");
+
+    $When::Name[0] = "who";  $When::Val[0] = "Ana";  $When::Name[1] = "n";  $When::Val[1] = "{who}";
+    Assert::exact(When::fill("{who} said {n} to {who}"), "Ana said {who} to Ana", "fill replaces every name once");
+
+    $SelfTest::WhenOut = "";
+    When::onMessage("{who} took the {what}", "run", "SelfTest::whenSay");
+    Listen::feed("Zed took the flag");
+    Assert::equal($SelfTest::WhenOut, "[Zed|flag]", "message captures");
+
+    When::remove(%a);
+    Assert::equal(When::count(), %base + 1, "remove");
+    When::clear();
+    Assert::equal(When::count(), 0, "clear");
+    $When::NameFn = "";
+    $GameEvents::Me = "";
+}
+
 function SelfTest::run()
 {
     $SelfTest::Hooks = Hook::count();            // hooks other scripts already made are not ours to count
@@ -322,5 +370,6 @@ function SelfTest::run()
     Test::add("libs", "std.help", "SelfTest::help");
     Test::add("libs", "std.cycle", "SelfTest::cycle");
     Test::add("libs", "std.profile", "SelfTest::profile");
+    Test::add("libs", "std.when", "SelfTest::when");
     return Test::run();
 }

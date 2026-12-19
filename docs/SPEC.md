@@ -378,6 +378,28 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Profile::exists](#profileexists)
   - [Profile::list](#profilelist)
   - [Profile::remove](#profileremove)
+- [std.when: do something when something happens](#stdwhen-do-something-when-something-happens)
+  - [When::onMyKill](#whenonmykill)
+  - [When::onMyDeath](#whenonmydeath)
+  - [When::onMyTeamKill](#whenonmyteamkill)
+  - [When::onMySuicide](#whenonmysuicide)
+  - [When::onFlagTaken](#whenonflagtaken)
+  - [When::onFlagCap](#whenonflagcap)
+  - [When::onFlagReturn](#whenonflagreturn)
+  - [When::onFlagDrop](#whenonflagdrop)
+  - [When::onMatchStart](#whenonmatchstart)
+  - [When::onJoin](#whenonjoin)
+  - [When::onLeave](#whenonleave)
+  - [When::onMap](#whenonmap)
+  - [When::onMessage](#whenonmessage)
+  - [When::onChange](#whenonchange)
+  - [When::every](#whenevery)
+  - [When::list](#whenlist)
+  - [When::off](#whenoff)
+  - [When::on](#whenon)
+  - [When::remove](#whenremove)
+  - [When::clear](#whenclear)
+  - [When::count](#whencount)
 - [std.timer: running a plain function on a timer](#stdtimer-running-a-plain-function-on-a-timer)
   - [Timer::run](#timerrun)
   - [Timer::stop](#timerstop)
@@ -2447,7 +2469,7 @@ Print every registered test. `Test::count()` gives how many, and `Test::clear()`
 Test::list();
 ```
 
-To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("tests\\selftest.cs"); SelfTest::run();`. It ends with `Tests: 13 run, 13 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
+To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("tests\\selftest.cs"); SelfTest::run();`. It ends with `Tests: 14 run, 14 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
 
 ---
 
@@ -3861,6 +3883,237 @@ Profile::remove("sniper");
 
 To try it: `exec("demos\\profile_demo.cs"); ProfileDemo::run();`. The comments in that file show what is printed.
 
+### std.when: do something when something happens
+
+Write a rule in one line: when this happens, show a toast, play a sound or call a function. There are no handler functions to write and no events to wire.
+
+```
+import("std.when");
+```
+
+Every rule has a trigger (the function you call), an action and some text. The action is one of three words:
+
+- `"toast"` shows the text on screen with `std.toast` (which needs the HUD manager).
+- `"sound"` plays a sound. The text is its name, for example `"crash"`.
+- `"run"` calls a function. The text is the function's name, and it is given the trigger's values, in the order listed below.
+
+In the text of a toast, `{name}` is replaced with a value from the trigger. The values for each trigger are: `onMyKill` gives `{victim}` and `{weapon}`; `onMyDeath` gives `{killer}` and `{weapon}`; `onMyTeamKill` gives `{victim}`; the flag triggers give `{player}` and `{team}` (the team whose flag it is); `onJoin` and `onLeave` give `{player}`; `onMap` gives `{map}` and `{type}`; `onChange` gives `{name}`, `{old}` and `{new}`; `onMessage` gives the `{names}` you wrote in the pattern. The rest give nothing.
+
+Each call gives back the rule's number. Adding a rule that is exactly the same as one you already have (same trigger, action and text) does nothing, so running your script again is safe. Rules are not saved: put the lines in a script that runs at every start.
+
+#### When::onMyKill
+
+`When::onMyKill("action", "text")`
+
+When you kill an enemy. The values are `{victim}` and `{weapon}`.
+
+```
+When::onMyKill("sound", "crash");
+When::onMyKill("toast", "{victim} down with the {weapon}");
+```
+
+#### When::onMyDeath
+
+`When::onMyDeath("action", "text")`
+
+When someone kills you. The values are `{killer}` and `{weapon}`.
+
+```
+When::onMyDeath("toast", "{killer} got you with {weapon}");
+```
+
+#### When::onMyTeamKill
+
+`When::onMyTeamKill("action", "text")`
+
+When you kill a teammate. The value is `{victim}`.
+
+```
+When::onMyTeamKill("toast", "Oops, that was {victim}!");
+```
+
+#### When::onMySuicide
+
+`When::onMySuicide("action", "text")`
+
+When you kill yourself.
+
+```
+When::onMySuicide("toast", "Careful!");
+```
+
+#### When::onFlagTaken
+
+`When::onFlagTaken("action", "text")`
+
+When a flag is taken from its base. The values are `{player}` and `{team}`.
+
+```
+When::onFlagTaken("toast", "{player} took the {team} flag");
+```
+
+#### When::onFlagCap
+
+`When::onFlagCap("action", "text")`
+
+When a flag is captured. The values are `{player}` and `{team}`.
+
+```
+When::onFlagCap("sound", "fb.wing");
+```
+
+#### When::onFlagReturn
+
+`When::onFlagReturn("action", "text")`
+
+When a flag is returned. The values are `{player}` and `{team}`. `{player}` is "no one" when it returns by itself.
+
+```
+When::onFlagReturn("toast", "{team} flag returned");
+```
+
+#### When::onFlagDrop
+
+`When::onFlagDrop("action", "text")`
+
+When a flag is dropped. The values are `{player}` and `{team}`.
+
+```
+When::onFlagDrop("toast", "{player} dropped the {team} flag");
+```
+
+#### When::onMatchStart
+
+`When::onMatchStart("action", "text")`
+
+When a match starts.
+
+```
+When::onMatchStart("toast", "Good luck");
+```
+
+#### When::onJoin
+
+`When::onJoin("action", "text")`
+
+When a player joins. The value is `{player}`.
+
+```
+When::onJoin("toast", "{player} joined");
+```
+
+#### When::onLeave
+
+`When::onLeave("action", "text")`
+
+When a player leaves. The value is `{player}`.
+
+```
+When::onLeave("toast", "{player} left");
+```
+
+#### When::onMap
+
+`When::onMap("MapName", "action", "text")`
+
+When a map loads. Use `"*"` for any map. The values are `{map}` and `{type}`.
+
+```
+When::onMap("Raindance", "run", "MyMod::sniper");
+```
+
+#### When::onMessage
+
+`When::onMessage("pattern", "action", "text")`
+
+When the server sends a line that fits the pattern. The pattern works as in `Listen::on`: `{name}` captures words, and up to four captures are given.
+
+```
+When::onMessage("{shooter} lands [ {meters} meter ] mid-air on {victim}", "toast", "{shooter}: {meters}m");
+```
+
+#### When::onChange
+
+`When::onChange("$variable", "action", "text")`
+
+When a variable changes (checked twice a second, with `std.watch`). The values are `{name}`, `{old}` and `{new}`.
+
+```
+When::onChange("$pref::AutoKit::On", "toast", "Auto kit is now {new}");
+```
+
+#### When::every
+
+`When::every(seconds, "action", "text")`
+
+Over and over, every so many seconds. The shortest is 0.1.
+
+```
+When::every(120, "toast", "Press F10 for scripts");
+```
+
+#### When::list
+
+`When::list()`
+
+Print every rule with its number, its action and whether it is off.
+
+```
+When::list();
+```
+
+#### When::off
+
+`When::off(3)`
+
+Switch rule 3 off. It stays in the list. Returns 1, or 0 if there is no such rule.
+
+```
+When::off(3);
+```
+
+#### When::on
+
+`When::on(3)`
+
+Switch rule 3 on again.
+
+```
+When::on(3);
+```
+
+#### When::remove
+
+`When::remove(3)`
+
+Delete rule 3. The other rules keep their numbers.
+
+```
+When::remove(3);
+```
+
+#### When::clear
+
+`When::clear()`
+
+Delete every rule.
+
+```
+When::clear();
+```
+
+#### When::count
+
+`When::count()`
+
+How many rules there are.
+
+```
+echo(When::count());
+```
+
+To try it: `exec("demos\\when_demo.cs"); WhenDemo::run();`. It fires the game's events by hand, and the comments in that file show what is printed.
+
 ### std.timer: running a plain function on a timer
 
 The timers above call a method on an object. For a plain function there is a shorter way.
@@ -4250,6 +4503,7 @@ config\
     quiet_demo.cs               muting a server's sound
     cycle_demo.cs               step through a list, in order or at random
     profile_demo.cs             switch between sets of settings
+    when_demo.cs                do something when something happens
     scripts_demo.cs             the script manager window (needs the HUD manager)
     settings_demo.cs            a settings panel (needs the HUD manager)
   examples\
@@ -4340,6 +4594,9 @@ config\
     std.profile\              switch between sets of settings
       library.cs
       profile.cs
+    std.when\                 do something when something happens
+      library.cs
+      when.cs
     std.once\                 run something only one time
       library.cs
       once.cs
@@ -5172,6 +5429,17 @@ Profile::set("p", "$var", value);   Profile::apply("p");   Profile::byMap("Map",
 
 Profiles are kept in `$Profile::Name[i]`, with their variables in `$Profile::Var[i_j]` and values in `$Profile::Val[i_j]`. `Profile::apply` sets each variable with `eval(var @ " = \"" @ value @ "\";")`, which is why a value cannot hold a double quote, and `Profile::capture` reads one with `eval("$Profile::Tmp = " @ var @ ";")`. Map rules are in `$Profile::MapName[m]` and `$Profile::MapProfile[m]`. The `ProfileTracker` class (the object `ProfileApp`) listens to `onMapLoaded` with `Obj::Event` and applies the rule for the map name, if there is one. `Profile::remove` moves the last profile into the freed slot and drops the map rules that named it.
 
+### `std.when`: reference
+
+```
+import("std.when");
+When::onMyKill("toast", "text");   When::onMessage("pattern", "run", "Fn");   When::every(60, "sound", "crash");
+```
+
+A rule is a row in `$When::Kind[i]`, `$When::Arg[i]` (the map, pattern, variable or seconds), `$When::Act[i]`, `$When::Text[i]` and `$When::On[i]`. Removing a rule empties its `Kind`, so numbers never move. The triggers are thin: `When::onMyKill` is `When::add("onMyKill", "", act, text)`, and `When::onFlagTaken` is the game's `onFlagGrab`. The first rule of a kind hooks the game event with `Obj::Event` on the `WhenApp` object (class `WhenTracker`), whose methods have the event names (`WhenTracker::onMyKill` and so on). Each fills `$When::Name[0..3]` and `$When::Val[0..3]` and calls `When::fire(kind, arg)`, which runs the matching rules after putting those values back for each one, because a `run` function may fire other events. `When::fill` replaces each `{name}` once and never searches the value again.
+
+`onMessage` does not use `Listen::on` (its method gets the captures but not which rule matched). The first message rule calls `Listen::wire()` and puts `Hook::before("Listen::feed", "When::feed")`, so it sees exactly the lines `std.listen` does; `When::feed` runs `Listen::match` on each message rule and reads `$Listen::Cap[0..3]` straight away. `onChange` uses `Watch::var(var, "When::changed", 0.5)`. `every` uses `Timer::every(WhenApp, "onEvery", seconds, ruleNumber)` and the rule's timer id is kept in `$When::Timer[i]` so `When::remove` can cancel it. `$When::NameFn` turns a client number into a name in place of `Client::getName`, which is how the demo and the selftest run without a server. Names come from `getTeamName` for teams. Requires `std.class`, `std.events`, `std.hook`, `std.listen`, `std.watch`, `std.timer` and `std.toast`.
+
 #### Mixins for events
 
 `Class::use("MyClass", "GameEvents")` makes every event in `std.events` a method of the class, with no `Obj::Event` lines. See `std.events` and section 4.
@@ -5270,13 +5538,14 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 18. Hooks: `exec("demos\\hook_demo.cs"); HookDemo::run();`. A target that doubles a number prints 6, then 20 with a before hook that sets the argument to 10, then 21 with an after hook that adds one, then 7 after the before hook is removed, then `blocked` with a halting hook, then 6 again once every hook is removed. The last lines show the refusal of one function on two targets.
 
-19. Tests: `exec("demos\\test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("tests\\selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting, hooks, once, mock, trace, help, cycle and profile, and ends with `Tests: 13 run, 13 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
+19. Tests: `exec("demos\\test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("tests\\selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting, hooks, once, mock, trace, help, cycle, profile and when, and ends with `Tests: 14 run, 14 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
 
 20. Roster and menu: `exec("demos\\roster_demo.cs"); RosterDemo::run();` prints the `changed:` lines and counts in its comments and puts the real roster back at the end. With the HUD manager loaded, `exec("demos\\menu_demo.cs"); MenuDemo::run();` shows a box. Press up, down, return and escape; if Enter does nothing, run `KeyMenu::setKey("Select", "space");` and open it again. Without keys: `KeyMenu::keyDown(); KeyMenu::keySelect(); KeyMenu::keySelect();` opens the sub-menu and prints `picked Red (1)`. The probe's section 12e shows whether the action map functions are visible to `isFunction`, and 12f lists any library function name that another script of yours already defines.
 21. Once and confirm: `exec("demos\\once_demo.cs"); OnceDemo::run();` prints the lines and counts in its comments. With the HUD manager loaded, `exec("demos\\confirm_demo.cs"); ConfirmDemo::run();` shows a yes or no box; pick Yes with space and it prints `yes, 7`.
 22. Trace, mock and help: `exec("demos\\trace_demo.cs"); TraceDemo::run();`, `exec("demos\\mock_demo.cs"); MockDemo::run();` and `exec("demos\\help_demo.cs"); HelpDemo::run();` print what their comments say. The probe's section 12g must say PASS, because trace and mock build functions from text.
 23. The rewritten stat sheet: `exec("examples\\StatHUD.acs.cs");` (with your Collector loaded, and the old `StatHUD.acs.cs` NOT loaded), then `$StatHUD::Echo = 1; StatHUD::fake(); StatHUD::Show();` prints the sheet to the console for three made-up players. Without `$StatHUD::Echo` it uses the same `remoteCP` centerprint as the original, so compare it with the original on a real server.
 24. Cycle and profile: `exec("demos\cycle_demo.cs"); CycleDemo::run();` and `exec("demos\profile_demo.cs"); ProfileDemo::run();` print the lines in their comments (checked in the game).
+25. When: `exec("demos\\when_demo.cs"); WhenDemo::run();` prints the `run:` lines, the rule list and the ticks in its comments (checked in the game).
 
 ---
 

@@ -384,6 +384,28 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Watch::stopAll](#watchstopall)
   - [Watch::count](#watchcount)
   - [Watch::list](#watchlist)
+- [std.when: do something when something happens](#stdwhen-do-something-when-something-happens)
+  - [When::onMyKill](#whenonmykill)
+  - [When::onMyDeath](#whenonmydeath)
+  - [When::onMyTeamKill](#whenonmyteamkill)
+  - [When::onMySuicide](#whenonmysuicide)
+  - [When::onFlagTaken](#whenonflagtaken)
+  - [When::onFlagCap](#whenonflagcap)
+  - [When::onFlagReturn](#whenonflagreturn)
+  - [When::onFlagDrop](#whenonflagdrop)
+  - [When::onMatchStart](#whenonmatchstart)
+  - [When::onJoin](#whenonjoin)
+  - [When::onLeave](#whenonleave)
+  - [When::onMap](#whenonmap)
+  - [When::onMessage](#whenonmessage)
+  - [When::onChange](#whenonchange)
+  - [When::every](#whenevery)
+  - [When::list](#whenlist)
+  - [When::off](#whenoff)
+  - [When::on](#whenon)
+  - [When::remove](#whenremove)
+  - [When::clear](#whenclear)
+  - [When::count](#whencount)
 - [The import system](#the-import-system)
   - [import](#import)
   - [Library::isLoaded](#libraryisloaded)
@@ -3619,7 +3641,7 @@ Print every registered test. `Test::count()` gives how many, and `Test::clear()`
 Test::list();
 ```
 
-To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("tests\\selftest.cs"); SelfTest::run();`. It ends with `Tests: 13 run, 13 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
+To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("tests\\selftest.cs"); SelfTest::run();`. It ends with `Tests: 14 run, 14 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
 
 ---
 
@@ -3996,6 +4018,237 @@ Watch::list();
 To try it: `exec("demos\\watch_demo.cs"); WatchDemo::run();` (about five seconds).
 
 ---
+
+## std.when: do something when something happens
+
+Write a rule in one line: when this happens, show a toast, play a sound or call a function. There are no handler functions to write and no events to wire.
+
+```
+import("std.when");
+```
+
+Every rule has a trigger (the function you call), an action and some text. The action is one of three words:
+
+- `"toast"` shows the text on screen with `std.toast` (which needs the HUD manager).
+- `"sound"` plays a sound. The text is its name, for example `"crash"`.
+- `"run"` calls a function. The text is the function's name, and it is given the trigger's values, in the order listed below.
+
+In the text of a toast, `{name}` is replaced with a value from the trigger. The values for each trigger are: `onMyKill` gives `{victim}` and `{weapon}`; `onMyDeath` gives `{killer}` and `{weapon}`; `onMyTeamKill` gives `{victim}`; the flag triggers give `{player}` and `{team}` (the team whose flag it is); `onJoin` and `onLeave` give `{player}`; `onMap` gives `{map}` and `{type}`; `onChange` gives `{name}`, `{old}` and `{new}`; `onMessage` gives the `{names}` you wrote in the pattern. The rest give nothing.
+
+Each call gives back the rule's number. Adding a rule that is exactly the same as one you already have (same trigger, action and text) does nothing, so running your script again is safe. Rules are not saved: put the lines in a script that runs at every start.
+
+### When::onMyKill
+
+`When::onMyKill("action", "text")`
+
+When you kill an enemy. The values are `{victim}` and `{weapon}`.
+
+```
+When::onMyKill("sound", "crash");
+When::onMyKill("toast", "{victim} down with the {weapon}");
+```
+
+### When::onMyDeath
+
+`When::onMyDeath("action", "text")`
+
+When someone kills you. The values are `{killer}` and `{weapon}`.
+
+```
+When::onMyDeath("toast", "{killer} got you with {weapon}");
+```
+
+### When::onMyTeamKill
+
+`When::onMyTeamKill("action", "text")`
+
+When you kill a teammate. The value is `{victim}`.
+
+```
+When::onMyTeamKill("toast", "Oops, that was {victim}!");
+```
+
+### When::onMySuicide
+
+`When::onMySuicide("action", "text")`
+
+When you kill yourself.
+
+```
+When::onMySuicide("toast", "Careful!");
+```
+
+### When::onFlagTaken
+
+`When::onFlagTaken("action", "text")`
+
+When a flag is taken from its base. The values are `{player}` and `{team}`.
+
+```
+When::onFlagTaken("toast", "{player} took the {team} flag");
+```
+
+### When::onFlagCap
+
+`When::onFlagCap("action", "text")`
+
+When a flag is captured. The values are `{player}` and `{team}`.
+
+```
+When::onFlagCap("sound", "fb.wing");
+```
+
+### When::onFlagReturn
+
+`When::onFlagReturn("action", "text")`
+
+When a flag is returned. The values are `{player}` and `{team}`. `{player}` is "no one" when it returns by itself.
+
+```
+When::onFlagReturn("toast", "{team} flag returned");
+```
+
+### When::onFlagDrop
+
+`When::onFlagDrop("action", "text")`
+
+When a flag is dropped. The values are `{player}` and `{team}`.
+
+```
+When::onFlagDrop("toast", "{player} dropped the {team} flag");
+```
+
+### When::onMatchStart
+
+`When::onMatchStart("action", "text")`
+
+When a match starts.
+
+```
+When::onMatchStart("toast", "Good luck");
+```
+
+### When::onJoin
+
+`When::onJoin("action", "text")`
+
+When a player joins. The value is `{player}`.
+
+```
+When::onJoin("toast", "{player} joined");
+```
+
+### When::onLeave
+
+`When::onLeave("action", "text")`
+
+When a player leaves. The value is `{player}`.
+
+```
+When::onLeave("toast", "{player} left");
+```
+
+### When::onMap
+
+`When::onMap("MapName", "action", "text")`
+
+When a map loads. Use `"*"` for any map. The values are `{map}` and `{type}`.
+
+```
+When::onMap("Raindance", "run", "MyMod::sniper");
+```
+
+### When::onMessage
+
+`When::onMessage("pattern", "action", "text")`
+
+When the server sends a line that fits the pattern. The pattern works as in `Listen::on`: `{name}` captures words, and up to four captures are given.
+
+```
+When::onMessage("{shooter} lands [ {meters} meter ] mid-air on {victim}", "toast", "{shooter}: {meters}m");
+```
+
+### When::onChange
+
+`When::onChange("$variable", "action", "text")`
+
+When a variable changes (checked twice a second, with `std.watch`). The values are `{name}`, `{old}` and `{new}`.
+
+```
+When::onChange("$pref::AutoKit::On", "toast", "Auto kit is now {new}");
+```
+
+### When::every
+
+`When::every(seconds, "action", "text")`
+
+Over and over, every so many seconds. The shortest is 0.1.
+
+```
+When::every(120, "toast", "Press F10 for scripts");
+```
+
+### When::list
+
+`When::list()`
+
+Print every rule with its number, its action and whether it is off.
+
+```
+When::list();
+```
+
+### When::off
+
+`When::off(3)`
+
+Switch rule 3 off. It stays in the list. Returns 1, or 0 if there is no such rule.
+
+```
+When::off(3);
+```
+
+### When::on
+
+`When::on(3)`
+
+Switch rule 3 on again.
+
+```
+When::on(3);
+```
+
+### When::remove
+
+`When::remove(3)`
+
+Delete rule 3. The other rules keep their numbers.
+
+```
+When::remove(3);
+```
+
+### When::clear
+
+`When::clear()`
+
+Delete every rule.
+
+```
+When::clear();
+```
+
+### When::count
+
+`When::count()`
+
+How many rules there are.
+
+```
+echo(When::count());
+```
+
+To try it: `exec("demos\\when_demo.cs"); WhenDemo::run();`. It fires the game's events by hand, and the comments in that file show what is printed.
 
 ## The import system
 
