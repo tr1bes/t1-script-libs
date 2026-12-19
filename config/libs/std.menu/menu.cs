@@ -208,6 +208,12 @@ function KeyMenu::isOpen()
 function KeyMenu::open(%m)
 {
     %st = KeyMenu::stack();
+    if (!Pile::isEmpty(%st) && Pile::peek(%st) == %m) {
+        Obj::set(%m, "sel", 0);       // already open (asked twice): just start again
+        Obj::set(%m, "top", 0);
+        KeyMenu::draw(%m);
+        return;
+    }
     if (Pile::isEmpty(%st)) {
         KeyMenu::keysOn();
     }
@@ -304,6 +310,10 @@ function KeyMenu::bindOne(%key, %command)
 
 function KeyMenu::keysOn()
 {
+    if ($KeyMenu::KeysOn == 1) {
+        return;                    # already on: never push the map twice
+    }
+    $KeyMenu::KeysOn = 1;
     EditActionMap("stdMenuMap.sae");
     PushActionMap("stdMenuMap.sae");
     KeyMenu::bindOne(KeyMenu::key("Up"), "KeyMenu::keyUp();");
@@ -314,6 +324,10 @@ function KeyMenu::keysOn()
 
 function KeyMenu::keysOff()
 {
+    if ($KeyMenu::KeysOn != 1) {
+        return;
+    }
+    $KeyMenu::KeysOn = 0;
     PopActionMap("stdMenuMap.sae");
 }
 
@@ -424,4 +438,11 @@ function KeyMenu::clickRow(%arg)
     }
     Obj::set(%m, "sel", %i);
     KeyMenu::keySelect();
+}
+
+// Escape hatch if keys ever seem stuck: close every menu and give the keys back.
+function KeyMenu::reset()
+{
+    $KeyMenu::Stack = "";
+    KeyMenu::keysOff();
 }

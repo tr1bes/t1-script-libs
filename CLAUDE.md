@@ -25,6 +25,7 @@ Goal: make scripting simpler. If something looks like combobulated junk, it is w
 - No bare top-level `if` blocks (they may not run in 1.40): wrap in a function.
 - `bindCommand(keyboard0, make, "key", TO, "command")` is a plain engine function and can take variables, so no `eval`. Every key needs a make bind and a break bind. Use an action map (`EditActionMap`, `PushActionMap`, `PopActionMap`). Enter's key name is not `return` and is still unknown, so the default Select key is `space`.
 - A HUD panel attached to `playGui` must be addressed by the full path `playGui\\PanelName` in `addToSet` (`HudKit::addChild` handles this). Shaded panels call `Hud::New(..., "shaded")` directly.
+- Clickable HUD controls: only `FearGui::FGUniversalButton` runs `consoleCommand` on click (checked by the user in game; `FGMenuItem` hovers and flashes but never runs the command, and `echo` printed nothing from it). A text button is a `FearGuiFormattedText` label with an unskinned FGUniversalButton added AFTER it (a label on top swallows the click). Needs `cursorOn(MainWindow)`. Build the path as `"playGui\\" @ name`; one string with the name inside it lost its backslash.
 - Extending functions (`std.hook`): hook params must match the target's by name; one hook function can sit on only one target.
 - No script clock can time a loop: `getSimTime()` advances in fixed game ticks and ignores how long a script takes (checked with `dev.cs`: 200,000 calls per tick gave the same tick count as an empty loop). A `schedule(..., 0)` that waits for the clock hangs the game, so use a delay of 0.1 or more and a batch cap.
 - `Watch::read` uses `eval` on every check. At 10 checks a second this is free; at 200,000 a second it stutters. Fine for a handful of watches.
@@ -38,8 +39,8 @@ In `md_build` (outside the repo, if present): `python3 build.py` rewrites `T1-Sc
 - `Match::clock()` direction, units of `getSimTime()`, `<jc>` in toast.
 - Whether the `$Collector::*` stats and the event scripts disagree (flag assists, teamkill damage type).
 - Name clashes with user scripts (probe 12f); hook ordering with several hooks on one target.
-- Confirmed in game by the user: std.timer (Timer::run from load time), std.item, std.cmd (normal and team chat), std.settings saving to ClientPrefs.cs, AutoKit on Timer::run and Item::useIf, and the native controls tried in dev.cs and dev2.cs (a menu item with hover and click, checkbox, slider, a titled outline with a black-filled label). The std.hud title-tab frame (a bordered black-filled box whose bottom edge sits on the content box) works in game.
-- Untested by the user: HudButton and the clickable KeyMenu rows, the settings panel look and its key, once, trace, mock, help, `StatHUD.acs.cs`, roster id lookups.
+- Confirmed in game by the user: std.timer (Timer::run from load time), std.item, std.cmd (normal and team chat), std.settings saving to ClientPrefs.cs, AutoKit on Timer::run and Item::useIf, and the native controls tried in dev.cs and dev2.cs (a menu item with hover and click, checkbox, slider, a titled outline with a black-filled label). HudButton (label under an unskinned FGUniversalButton) and a clicked confirm box (Yes passes its argument) work in game. The std.hud title-tab frame (a bordered black-filled box whose bottom edge sits on the content box) works in game.
+- Untested by the user: hover look (none now), `<jc>`/`<jr>` alignment, the settings panel look and its key, once, trace, mock, help, `StatHUD.acs.cs`, roster id lookups.
 
 ## Deferred ideas
 `std.binds`, `std.bridge` (needs a real server script), standalone `std.pile`, and a license before the repo goes public.

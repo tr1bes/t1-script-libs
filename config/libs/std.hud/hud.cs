@@ -312,11 +312,13 @@ function HudLabel::onDestroy(%this)
 }
 
 // ------------------------------------------------------------
-// HudButton: a label that changes color under the mouse and can be clicked
+// HudButton: a label that can be clicked
 // ------------------------------------------------------------
-// The game does the work: its own menu item control shows the highlight font when the
-// mouse is over it and runs a command when it is clicked. So this needs no timer and
-// no mouse script, but it does need the mouse to be on the screen (cursorOn).
+// Built from two stock controls: a text label, and over it an unskinned
+// FGUniversalButton that runs the click command (the game's own screens use this type
+// for every button; a menu item control only highlights and never runs a command).
+// The label goes UNDER the button: a label on top would swallow the click. The button
+// is see-through, so the text shows. It needs the mouse on the screen (cursorOn).
 Class::create("HudButton");
 
 // Obj::named("Key", "HudButton", panel, x, y, width, height)
@@ -332,30 +334,39 @@ function HudButton::init(%this, %panel, %x, %y, %w, %h)
         %name = %panelName @ "B" @ %n;
     }
     Obj::set(%this, "name", %name);
+    Obj::set(%this, "text", %name @ "T");
+    Obj::set(%this, "align", "left");
 
     if (!HudKit::check()) {
         return;
     }
-    // create the GUI control only once
+    // create the GUI controls only once: the label first, then the button over it
     if ($HudKit::LabelMade[%name] != 1) {
         $HudKit::LabelMade[%name] = 1;
-        %b = newObject(%name, FearGui::FGMenuItem, %x, %y, %w, %h);
-        %b.align = "center";
-        %b.fontNameTag = "IDFNT_HUD_10_STANDARD";
-        %b.fontNameTagHL = "IDFNT_HUD_10_HILITE";
-        %b.fontNameTagDisabled = "IDFNT_HUD_10_DISABLED";
-        %b.active = "True";
-        %b.consoleCommand = "HudButton::click(" @ %this @ ");";
+        newObject(%name @ "T", FearGuiFormattedText, %x + 2, %y + 2, %w - 4, %h - 2);
+        HudKit::addChild(%panelName, %name @ "T");
+        %b = newObject(%name, FearGui::FGUniversalButton, %x, %y, %w, %h);
         HudKit::addChild(%panelName, %name);
+        %b.active = "True";
+        %b.selectBorderColor = "1 1 1";
+        %b.consoleCommand = "HudButton::click(" @ %this @ ");";
     }
-    Control::setText(%name, "");
+    HudButton::setLabel(%this, "");
 }
 
 // The text. Plain text: no color tags.
 function HudButton::setLabel(%this, %label)
 {
     Obj::set(%this, "label", %label);
-    Control::setText(Obj::get(%this, "name"), %label);
+    %tag = "";
+    %where = Obj::get(%this, "align");
+    if (%where == "center") {
+        %tag = "<jc>";
+    }
+    if (%where == "right") {
+        %tag = "<jr>";
+    }
+    Control::SetValue(Obj::get(%this, "text"), %tag @ HudText::color(1) @ HudText::escape(%label));
 }
 
 function HudButton::getLabel(%this)
@@ -370,11 +381,11 @@ function HudButton::onClick(%this, %fn, %arg)
     Obj::set(%this, "arg", %arg);
 }
 
-// "left", "center" or "right"
+// "left" (the default), "center" or "right"
 function HudButton::align(%this, %where)
 {
-    %b = Control::getId(Obj::get(%this, "name"));
-    %b.align = %where;
+    Obj::set(%this, "align", %where);
+    HudButton::setLabel(%this, Obj::get(%this, "label"));
 }
 
 // Called by the game when the button is clicked.
