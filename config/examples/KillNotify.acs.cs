@@ -12,7 +12,7 @@ function KillNotify::init(%this)
     Obj::Event(%this, "onMyTeamKill", "KillNotify::teamKill");
 }
 
-function KillNotify::kill(%this)     { localSound(whit); }
-function KillNotify::teamKill(%this) { localSound(wbleep); }
+function KillNotify::kill(%this)     { localSound("C_BuySell"); }
+function KillNotify::teamKill(%this) { echo(3, "OOPS!"); localSound("fb.point"); }
 
 Obj::named("KillNotifyApp", "KillNotify");

@@ -613,6 +613,11 @@ Help::add("std.settings", "Settings::openKey", "Settings::openKey(\"f9\")", "A k
 Help::addLib("std.scripts", "std.scripts: switch your scripts on or off");
 Help::add("std.scripts", "Scripts::openKey", "Scripts::openKey(\"f10\")", "A key that opens a window of your Modules scripts, sorted, two columns. Click one to turn it on or off. Import std.scripts in autoexec.cs above the Autoload line so turned-off scripts are skipped at startup.");
 Help::add("std.scripts", "Scripts::isOff", "Scripts::isOff(\"Name.acs.cs\")", "1 if the script is saved as off. Scripts::setOff(\"Name.acs.cs\", 1) saves it as off. The list is kept in scripts_off.cs.");
+Help::addLib("std.quiet", "std.quiet: keep a server's sound from playing");
+Help::add("std.quiet", "Quiet::always", "Quiet::always(\"buysell\")", "Never play a server sound whose name contains that word, in any letter case. A message that is only a sound is dropped. A sound stuck to the end of a line of text is not stopped.");
+Help::add("std.quiet", "Quiet::next", "Quiet::next(\"buysell\")", "Drop only the next matching sound, for example right before you play your own.");
+Help::add("std.quiet", "Quiet::off", "Quiet::off(\"buysell\")", "Let that sound play again.");
+Help::add("std.quiet", "Quiet::watch", "Quiet::watch(1)", "Echo every sound tag the server sends, to find the name to mute. Quiet::watch(0) turns it off. Quiet::list() shows what is muted.");
 Help::add("std.timer", "Timer::run", "Timer::run(\"MyMod::tick\", 0.1)", "Call a plain function every 0.1 seconds from load time, across map changes. Timer::stop(\"MyMod::tick\") ends it.");
 Help::addLib("lib", "The import system");
 Help::add("lib", "import", "import(\"library\")", "Load a library. Returns 1 if it is loaded, 0 if it could not be.");
