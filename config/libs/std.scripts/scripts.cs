@@ -27,7 +27,7 @@
 // Scripts::open()  Scripts::close()  Scripts::flip()  Scripts::openKey("f10")
 // $Scripts::Folder = "Modules";   $Scripts::Pattern = "*.acs.cs";   if yours differ
 
-$Scripts::Version = "1.0.0";
+$Scripts::Version = "1.1.0";
 $Scripts::Folder = "Modules";
 $Scripts::Pattern = "*.acs.cs";
 $Scripts::Open = 0;
@@ -96,64 +96,26 @@ function Scripts::skipOff()
 // Finding the files, sorted A to Z (case does not matter)
 // ------------------------------------------------------------
 
-$Scripts::Rank = "0123456789._- aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ";
-
-function Scripts::rank(%ch)
-{
-    %p = String::findSubStr($Scripts::Rank, %ch);
-    if (%p < 0) {
-        return 999;
-    }
-    if (%p < 14) {
-        return %p;
-    }
-    return 14 + floor((%p - 14) / 2);        // a and A share a place
-}
-
-// 1 if name a comes after name b
-function Scripts::after(%a, %b)
-{
-    %la = String::len(%a);
-    %lb = String::len(%b);
-    %n = %la;
-    if (%lb < %n) {
-        %n = %lb;
-    }
-    for (%i = 0; %i < %n; %i++) {
-        %ra = Scripts::rank(String::getSubStr(%a, %i, 1));
-        %rb = Scripts::rank(String::getSubStr(%b, %i, 1));
-        if (%ra != %rb) {
-            return %ra > %rb;
-        }
-    }
-    return %la > %lb;
-}
-
 function Scripts::scan()
 {
     %wild = $Scripts::Folder @ "/" @ $Scripts::Pattern;
     %skip = String::len($Scripts::Folder) + 1;
-    $Scripts::N = 0;
+    %list = List::create();
     %file = File::findFirst(%wild);
     while (%file != "") {
         %short = String::getSubStr(%file, %skip, String::len(%file) - %skip);
         // a name with a space cannot be kept in the saved list, so it is not offered
         if (Lib::wordCount(%short) == 1) {
-            $Scripts::Name[$Scripts::N] = %short;
-            $Scripts::N++;
+            List::add(%list, %short);
         }
         %file = File::findNext(%wild);
     }
-    // insertion sort
-    for (%i = 1; %i < $Scripts::N; %i++) {
-        %v = $Scripts::Name[%i];
-        %j = %i - 1;
-        while (%j >= 0 && Scripts::after($Scripts::Name[%j], %v)) {
-            $Scripts::Name[%j + 1] = $Scripts::Name[%j];
-            %j--;
-        }
-        $Scripts::Name[%j + 1] = %v;
+    List::sort(%list);
+    $Scripts::N = List::size(%list);
+    for (%i = 0; %i < $Scripts::N; %i++) {
+        $Scripts::Name[%i] = List::get(%list, %i);
     }
+    List::destroy(%list);
 }
 
 function Scripts::count()
@@ -220,14 +182,11 @@ function Scripts::panel()
         HudButton::onClick(%prev, "Scripts::turn", -1);
         %next = Obj::named("ScriptsNext", "HudButton", %p, %w - 114, %fy, 100, 18);
         HudButton::setLabel(%next, "next >>");
+        HudButton::align(%next, "right");
         HudButton::onClick(%next, "Scripts::turn", 1);
-        // the text sits at the right edge of its button, placed by measured width
-        Scripts::place("ScriptsNextT", %w - 16 - Text::width("next >>"), %fy + 2);
-        // the middle note is plain text (not clickable)
-        newObject("ScriptsInfoT", FearGuiFormattedText, 120, %fy + 2, %w - 240, 16);
-        HudKit::addChild("ScriptsPanel", "ScriptsInfoT");
-        $Scripts::FooterY = %fy + 2;
-        $Scripts::PanelW = %w;
+        // the note in the middle is a button with no click, so it only shows text
+        %note = Obj::named("ScriptsNote", "HudButton", %p, 120, %fy, %w - 240, 18);
+        HudButton::align(%note, "center");
     }
     return %p;
 }
@@ -251,37 +210,17 @@ function Scripts::draw()
         }
         HudButton::setLabel(Obj::named("ScriptsR" @ %s), %line);
     }
+    %note = Obj::named("ScriptsNote");
     if (Scripts::pages() > 1) {
-        Scripts::info("page " @ ($Scripts::Page + 1) @ " of " @ Scripts::pages() @ "    (restart) = next start");
+        HudButton::setLabel(%note, "page " @ ($Scripts::Page + 1) @ " of " @ Scripts::pages() @ "    (restart) = next start");
     }
     else {
-        Scripts::info($Scripts::N @ " scripts    (restart) = next start");
+        HudButton::setLabel(%note, $Scripts::N @ " scripts    (restart) = next start");
     }
-}
-
-// move a control: Scripts::place("ControlName", x, y)
-function Scripts::place(%name, %x, %y)
-{
-    %c = Control::getId(%name);
-    %c.position = %x @ " " @ %y;
-}
-
-// the centered note in the footer
-function Scripts::info(%text)
-{
-    %tw = Text::width(%text);
-    Control::SetValue("ScriptsInfoT", HudText::color(1) @ HudText::escape(%text));
-    // the box is only as wide as the text, so it never covers a button
-    %c = Control::getId("ScriptsInfoT");
-    %c.extent = (%tw + 10) @ " 16";
-    Scripts::place("ScriptsInfoT", floor(($Scripts::PanelW - %tw) / 2), $Scripts::FooterY);
 }
 
 function Scripts::turn(%by, %label)
 {
-    if ($Scripts::Debug == 1) {
-        echo("scripts: turn " @ %by @ " from page " @ $Scripts::Page @ " of " @ Scripts::pages());
-    }
     %p = $Scripts::Page + %by;
     if (%p < 0 || %p >= Scripts::pages()) {
         return;
