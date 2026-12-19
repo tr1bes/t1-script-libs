@@ -179,7 +179,7 @@ function SelfTest::hook()
     Assert::equal(SelfTest::hookTarget(3), "blocked", "halt stops the call");
     Assert::equal(Hook::removeAll("SelfTest::hookTarget"), 2, "removeAll count");
     Assert::equal(SelfTest::hookTarget(3), 6, "target works again");
-    Assert::equal(Hook::count(), 0, "no hooks left");
+    Assert::equal(Hook::count(), $SelfTest::Hooks, "no hooks left");
 }
 
 // ---- std.once
@@ -233,7 +233,7 @@ function SelfTest::trace()
     Assert::equal(Trace::count("SelfTest::target"), 1, "call counted");
     Trace::off("SelfTest::target");
     Assert::equal(SelfTest::target(2, 2), 4, "works after trace off");
-    Assert::equal(Hook::count(), 0, "no hooks left");
+    Assert::equal(Hook::count(), $SelfTest::Hooks, "no hooks left");
 }
 
 // ---- std.help
@@ -247,6 +247,7 @@ function SelfTest::help()
 
 function SelfTest::run()
 {
+    $SelfTest::Hooks = Hook::count();            // hooks other scripts already made are not ours to count
     Test::clear();
     Test::add("libs", "std.list", "SelfTest::list");
     Test::add("libs", "std.map", "SelfTest::map");

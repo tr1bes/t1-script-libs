@@ -152,6 +152,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Text::fit](#textfit)
   - [Text::wrap](#textwrap)
   - [Text::setFont](#textsetfont)
+  - [Text::font](#textfont)
 - [std.match: where you are](#stdmatch-where-you-are)
   - [Match::map](#matchmap)
   - [Match::type](#matchtype)
@@ -243,6 +244,11 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Roster::all](#rosterall)
   - [Roster::refresh](#rosterrefresh)
   - [Roster::dump](#rosterdump)
+  - [Roster::name](#rostername)
+  - [Roster::hasClient](#rosterhasclient)
+  - [Roster::teamOfClient](#rosterteamofclient)
+  - [Roster::clientOf](#rosterclientof)
+  - [Roster::ids](#rosterids)
 - [std.menu: a keyboard menu on screen](#stdmenu-a-keyboard-menu-on-screen)
   - [KeyMenu::create](#keymenucreate)
   - [KeyMenu::add](#keymenuadd)
@@ -256,6 +262,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [KeyMenu::isOpen](#keymenuisopen)
   - [KeyMenu::title](#keymenutitle)
   - [KeyMenu::setKey](#keymenusetkey)
+  - [KeyMenu::bindKey](#keymenubindkey)
 - [std.once: run something only one time](#stdonce-run-something-only-one-time)
   - [Once::map](#oncemap)
   - [Once::match](#oncematch)
@@ -316,6 +323,9 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudPanel::collapse, expand and toggle](#hudpanelcollapse-expand-and-toggle)
   - [HudPanel::onClose](#hudpanelonclose)
   - [Obj::named HudButton](#objnamed-hudbutton)
+  - [HudButton::setLabel](#hudbuttonsetlabel)
+  - [HudButton::onClick](#hudbuttononclick)
+  - [HudButton::align](#hudbuttonalign)
   - [Adding your own controls to a panel](#adding-your-own-controls-to-a-panel)
 - [std.item: the items you carry](#stditem-the-items-you-carry)
   - [Item::count](#itemcount)
@@ -337,10 +347,15 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Scripts::isOff and setOff](#scriptsisoff-and-setoff)
   - [Scripts::count and name](#scriptscount-and-name)
 - [std.quiet: keep a server's sound from playing](#stdquiet-keep-a-servers-sound-from-playing)
-  - [Finding the name](#finding-the-name)
-  - [always and next](#always-and-next)
+  - [Quiet::always](#quietalways)
+  - [Quiet::next](#quietnext)
+  - [Quiet::off](#quietoff)
+  - [Quiet::watch](#quietwatch)
+  - [Quiet::list](#quietlist)
   - [What it cannot do](#what-it-cannot-do)
 - [std.timer: running a plain function on a timer](#stdtimer-running-a-plain-function-on-a-timer)
+  - [Timer::run](#timerrun)
+  - [Timer::stop](#timerstop)
 - [std.scoreboard: a ranked player panel](#stdscoreboard-a-ranked-player-panel)
   - [Scoreboard::create](#scoreboardcreate)
   - [Scoreboard::sortBy](#scoreboardsortby)
@@ -1472,6 +1487,16 @@ Text::setFont("sf_orange214_10.pft");
 
 To try it: `exec("demos\\textfit_demo.cs"); TextFitDemo::run();`.
 
+### Text::font
+
+`Text::font()`
+
+The font the measuring uses: the one you set with `Text::setFont`, or the one StatHUD uses.
+
+```
+echo(Text::font());
+```
+
 ---
 
 ## std.match: where you are
@@ -2522,6 +2547,44 @@ function MyMod::onRosterChanged(%this, %name, %what, %team)
 
 To try it without a server: `exec("demos\\roster_demo.cs"); RosterDemo::run();`.
 
+### Roster::name
+
+`Roster::name(%cl)`
+
+The player's name for a client id, or empty if that id is not on the server.
+
+```
+echo(Roster::name(2049));
+```
+
+### Roster::hasClient
+
+`Roster::hasClient(%cl)`
+
+1 if that client id is on the server, 0 if not.
+
+### Roster::teamOfClient
+
+`Roster::teamOfClient(%cl)`
+
+The team of a client id, or empty if that id is not here.
+
+### Roster::clientOf
+
+`Roster::clientOf("Zed")`
+
+The client id for a name, or -1 if that player is not here.
+
+```
+echo(Roster::clientOf("Zed"));
+```
+
+### Roster::ids
+
+`Roster::ids()`
+
+A map (see std.map) of client id to name, if you want to walk every player yourself.
+
 ---
 
 ## std.menu: a keyboard menu on screen
@@ -2668,6 +2731,16 @@ KeyMenu::setKey("Select", "space");
 You can also drive a menu without keys, which is handy for testing: `KeyMenu::keyUp();`, `KeyMenu::keyDown();` and `KeyMenu::keySelect();`.
 
 To try it: `exec("demos\\menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
+
+### KeyMenu::bindKey
+
+`KeyMenu::bindKey("m", "Command();")`
+
+Bind any key to any command, for the whole game, not only while a menu is open.
+
+```
+KeyMenu::bindKey("m", "echo(1);");
+```
 
 ---
 
@@ -3285,9 +3358,9 @@ Change the color of the outline and the tab border. The three numbers are red, g
 
 ### HudPanel::collapse, expand and toggle
 
-`HudPanel::collapse(%panel)`  `HudPanel::expand(%panel)`  `HudPanel::toggle(%panel)`
+`HudPanel::toggle(%panel)`
 
-Minimize shrinks the panel to its title tab and hides everything else; expand brings it back at its original height. Clicking the `-` box does `toggle` for you.
+`HudPanel::collapse(%panel)` and `HudPanel::expand(%panel)` do each half. Minimize shrinks the panel to its title tab and hides everything else; expand brings it back at its original height. Clicking the `-` box does `toggle` for you.
 
 ### HudPanel::onClose
 
@@ -3308,6 +3381,36 @@ HudButton::align(%b, "left");                              // or "center" or "ri
 ```
 
 A click calls your function with the argument you gave and the label text.
+
+### HudButton::setLabel
+
+`HudButton::setLabel(%button, "text")`
+
+Set the text of the button.
+
+```
+HudButton::setLabel(%b, "Click me");
+```
+
+### HudButton::onClick
+
+`HudButton::onClick(%button, "Function", arg)`
+
+A click calls `Function(arg, label)`: the argument you gave and the label text. The mouse must be on (`cursorOn(MainWindow)`).
+
+```
+HudButton::onClick(%b, "MyMod::clicked", "some arg");     // MyMod::clicked(%arg, %label)
+```
+
+### HudButton::align
+
+`HudButton::align(%button, "left")`
+
+Where the text sits in the button: `left`, `center` or `right`.
+
+```
+HudButton::align(%b, "left");
+```
 
 ### Adding your own controls to a panel
 
@@ -3422,7 +3525,9 @@ Add a slider: label, variable, minimum, maximum and default. If both ends are wh
 
 ### Settings::openKey, open, close and flip
 
-`Settings::openKey("f9")` makes a key that opens and closes the panel. Or call `Settings::open()`, `Settings::close()` or `Settings::flip()` yourself. Adding the same variable again only changes its label, so reloading your script is safe. To move or size the panel set `$Settings::X`, `$Settings::Y` and `$Settings::Width` before the first call; `$Settings::Rows` is how many rows it has (default 8). If your setup needs the mouse turned on, set `$Settings::Cursor = 1` and open and close do it for you.
+`Settings::openKey("f9")`
+
+Makes a key that opens and closes the panel. Or call `Settings::open()`, `Settings::close()` or `Settings::flip()` yourself. Adding the same variable again only changes its label, so reloading your script is safe. To move or size the panel set `$Settings::X`, `$Settings::Y` and `$Settings::Width` before the first call; `$Settings::Rows` is how many rows it has (default 8). If your setup needs the mouse turned on, set `$Settings::Cursor = 1` and open and close do it for you.
 
 To try it: `exec("demos\\settings_demo.cs"); SettingsDemo::run();`.
 
@@ -3446,13 +3551,19 @@ Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** th
 
 ### Scripts::openKey, open, close and flip
 
+`Scripts::openKey("f10")`
+
 `Scripts::openKey("f10")` makes a key that opens and closes the window. `Scripts::open()`, `Scripts::close()` and `Scripts::flip()` do the same from your own code.
 
 ### Scripts::isOff and setOff
 
+`Scripts::isOff("Name.acs.cs")`
+
 `Scripts::isOff("ZoomReset.acs.cs")` is 1 if the script is saved as off. `Scripts::setOff("ZoomReset.acs.cs", 1)` saves it as off (0 to turn it back on). The list is saved in `scripts_off.cs` in your config folder.
 
 ### Scripts::count and name
+
+`Scripts::count()`
 
 `Scripts::count()` and `Scripts::name(i)` give the sorted list of file names, after the window has been opened once. If your folder or pattern differ, set `$Scripts::Folder` and `$Scripts::Pattern` before the import.
 
@@ -3467,18 +3578,58 @@ A server can tag a message with a sound, like `~wC_BuySell.wav`. The game plays 
 
 ```
 import("std.quiet");
-Quiet::always("buysell");     // drop every server sound with "buysell" in its name
-Quiet::next("buysell");       // drop only the next one (then play your own sound)
-Quiet::off("buysell");        // let it play again
 ```
 
-### Finding the name
+### Quiet::always
 
-`Quiet::watch(1)` echoes every sound tag the server sends, with what is muted at that moment. Play until the sound you want to stop shows up, then use any part of its name. The word is not case sensitive and has no spaces. `Quiet::watch(0)` turns it off. `Quiet::list()` shows what is muted now.
+`Quiet::always("buysell")`
 
-### always and next
+Never play a server sound whose name contains that word. Any part of the name works, in any letter case, with no spaces. It stays on until `Quiet::off`.
 
-`Quiet::always` stays on until `Quiet::off`. `Quiet::next` is used up by the next matching sound, so you can call it right before you play your own sound, as `MACkillPop` does. A `next` word that no sound ever matches stays until one does.
+```
+Quiet::always("buysell");
+```
+
+### Quiet::next
+
+`Quiet::next("buysell")`
+
+Drop only the next matching sound, so you can call it right before you play your own, as `MACkillPop` does. A word that no sound ever matches stays until one does.
+
+```
+Quiet::next("buysell");
+localSound("crash");
+```
+
+### Quiet::off
+
+`Quiet::off("buysell")`
+
+Let that sound play again. It removes the word from both `always` and `next`.
+
+```
+Quiet::off("buysell");
+```
+
+### Quiet::watch
+
+`Quiet::watch(1)`
+
+Echo every sound tag the server sends, with what is muted at that moment, to find the name you need. `Quiet::watch(0)` turns it off.
+
+```
+Quiet::watch(1);
+```
+
+### Quiet::list
+
+`Quiet::list()`
+
+Print what is muted now: the `always` words and the `next` words.
+
+```
+Quiet::list();    // quiet: always [buysell] next []
+```
 
 ### What it cannot do
 
@@ -3491,9 +3642,27 @@ To try it: `exec("demos\\quiet_demo.cs"); QuietDemo::run();`.
 
 ## std.timer: running a plain function on a timer
 
-The timers above call a method on an object. For a plain function there is a shorter way:
+The timers above call a method on an object. For a plain function there is a shorter way.
 
-`Timer::run("MyMod::tick", 0.1)` calls `MyMod::tick()` every 0.1 seconds, starting at load time, and keeps going across map changes. A timer set before you first join a server is started again when you connect. `Timer::stop("MyMod::tick")` ends it. An optional third argument is passed to the function.
+### Timer::run
+
+`Timer::run("MyMod::tick", 0.1)`
+
+Call `MyMod::tick()` every 0.1 seconds, starting at load time, and keep going across map changes. A timer set before you first join a server is started again when you connect. An optional third argument is passed to the function.
+
+```
+Timer::run("MyMod::tick", 0.1);
+```
+
+### Timer::stop
+
+`Timer::stop("MyMod::tick")`
+
+End a timer started with `Timer::run`.
+
+```
+Timer::stop("MyMod::tick");
+```
 
 ---
 

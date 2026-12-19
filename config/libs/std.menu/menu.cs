@@ -333,18 +333,18 @@ function KeyMenu::keysOff()
     PopActionMap("stdMenuMap.sae");
 }
 
-// a key that opens the menu and closes it again; call it once from your script
 // bind a key to any command, for the whole game (not just while a menu is open)
 function KeyMenu::bindKey(%key, %command)
 {
+    EditActionMap("stdMenuOpen.sae");       // every time: opening a menu edits another map
     if (String::len($KeyMenu::OpenPushed) == 0) {
         $KeyMenu::OpenPushed = 1;
-        EditActionMap("stdMenuOpen.sae");
         PushActionMap("stdMenuOpen.sae");
     }
     KeyMenu::bindOne(%key, %command);
 }
 
+// a key that opens the menu and closes it again; call it once from your script
 function KeyMenu::openKey(%m, %key)
 {
     KeyMenu::bindKey(%key, "KeyMenu::toggle(" @ %m @ ");");
