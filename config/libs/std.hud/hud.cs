@@ -184,6 +184,7 @@ function HudPanel::makeFrame(%this, %w, %h)
     Obj::set(%this, "outline", %outline);
     Obj::set(%this, "tab", "");
     Obj::set(%this, "w", %w);
+    Obj::set(%this, "h", %h);
     if ($HudKit::LabelMade[%outline] != 1) {
         $HudKit::LabelMade[%outline] = 1;
         %color = $HudKit::FrameColor;
@@ -275,6 +276,14 @@ function HudPanel::setOpen(%this, %open)
         Control::SetVisible($HudKit::Kid[%name @ "_" @ %i], %open == 1);
     }
     Control::SetVisible(%name @ "Outline", %open == 1);
+    // the shaded background shrinks to the title row when minimized, and grows back
+    %c = Control::getId(%name);
+    if (%open == 1) {
+        %c.extent = Obj::get(%this, "w") @ " " @ Obj::get(%this, "h");
+    }
+    else {
+        %c.extent = Obj::get(%this, "w") @ " 22";
+    }
 }
 
 // The x on the tab. It hides the panel, then calls your function if you set one with
