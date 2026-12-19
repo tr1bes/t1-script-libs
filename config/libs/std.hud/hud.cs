@@ -211,22 +211,87 @@ function HudPanel::setTitle(%this, %title)
     }
     if ($HudKit::LabelMade[%tab] != 1) {
         $HudKit::LabelMade[%tab] = 1;
-        %shown = Text::fit(%title, Obj::get(%this, "w") - 50);
-        %tw = Text::width(%shown) + 14;
+        %shown = Text::fit(%title, Obj::get(%this, "w") - 72);
+        %tw = Text::width(%shown) + 14 + 22;      // room for the close mark on the right
+        %path = "playGui\\" @ %name;
+        // The tab and what is on it are added straight to the panel (not through
+        // HudKit::addChild), so a minimize never hides them.
         %t = newObject(%tab, FearGui::FGControl, 24, 2, %tw, 18);
-        HudKit::addChild(%name, %tab);       // props after adding
+        addToSet(%path, %tab);               // props after adding
         %t.border = "True";
         %t.borderColor = $HudKit::TabColor[%name];
         %t.opaque = "True";
         %t.fillColor = "0 0 0";
-        newObject(%text, FearGuiFormattedText, 6, 1, %tw - 8, 16);
-        addToSet("playGui\\" @ %name @ "\\" @ %tab, %text);
+        newObject(%text, FearGuiFormattedText, 30, 3, %tw - 30, 16);
+        addToSet(%path, %text);
+        newObject(%name @ "TabX", FearGuiFormattedText, 24 + %tw - 18, 3, 14, 16);
+        addToSet(%path, %name @ "TabX");
+        Control::SetValue(%name @ "TabX", HudText::color(2) @ "x");
+        // the click layers go on top: the title (minimize) and the x (close)
+        %b = newObject(%name @ "TabBtn", FearGui::FGUniversalButton, 26, 3, %tw - 26 - 22, 16);
+        addToSet(%path, %name @ "TabBtn");
+        %b.active = "True";
+        %b.consoleCommand = "HudPanel::toggle(" @ %this @ ");";
+        %c = newObject(%name @ "TabClose", FearGui::FGUniversalButton, 24 + %tw - 20, 3, 18, 16);
+        addToSet(%path, %name @ "TabClose");
+        %c.active = "True";
+        %c.consoleCommand = "HudPanel::close(" @ %this @ ");";
         $HudKit::TabWidth[%name] = %tw;
     }
     Obj::set(%this, "tab", %text);
-    %shown = Text::fit(%title, $HudKit::TabWidth[%name] - 14);
+    %shown = Text::fit(%title, $HudKit::TabWidth[%name] - 36);
     Obj::set(%this, "title", %title);
     Control::SetValue(%text, HudText::color(2) @ HudText::escape(%shown));
+}
+
+// Minimize: hide everything in the panel but the title tab. Click the title to toggle,
+// or call these yourself. A panel that is shown again with HudPanel::show keeps its state.
+function HudPanel::collapse(%this)
+{
+    HudPanel::setOpen(%this, 0);
+}
+
+function HudPanel::expand(%this)
+{
+    HudPanel::setOpen(%this, 1);
+}
+
+function HudPanel::toggle(%this)
+{
+    HudPanel::setOpen(%this, Obj::get(%this, "collapsed") == 1);
+}
+
+function HudPanel::setOpen(%this, %open)
+{
+    %name = Obj::get(%this, "name");
+    if (%open == 1) {
+        Obj::set(%this, "collapsed", 0);
+    }
+    else {
+        Obj::set(%this, "collapsed", 1);
+    }
+    %n = $HudKit::KidCount[%name];
+    for (%i = 0; %i < %n; %i++) {
+        Control::SetVisible($HudKit::Kid[%name @ "_" @ %i], %open == 1);
+    }
+    Control::SetVisible(%name @ "Outline", %open == 1);
+}
+
+// The x on the tab. It hides the panel, then calls your function if you set one with
+// HudPanel::onClose(%panel, "Function", arg); the function gets (arg).
+function HudPanel::onClose(%this, %fn, %arg)
+{
+    Obj::set(%this, "closeFn", %fn);
+    Obj::set(%this, "closeArg", %arg);
+}
+
+function HudPanel::close(%this)
+{
+    HudPanel::hide(%this);
+    %fn = Obj::get(%this, "closeFn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "closeArg"));
+    }
 }
 
 // Change the color of a frame's outline: HudPanel::setColor(%panel, "0.2 0.7 1").
@@ -247,6 +312,9 @@ function HudPanel::setColor(%this, %rgb)
 // is not yet on the screen is found by its plain name.
 function HudKit::addChild(%panelName, %child)
 {
+    %n = $HudKit::KidCount[%panelName] + 0;
+    $HudKit::Kid[%panelName @ "_" @ %n] = %child;
+    $HudKit::KidCount[%panelName] = %n + 1;
     if ($HudKit::Attached[%panelName] == 1) {
         addToSet("playGui\\" @ %panelName, %child);
     }

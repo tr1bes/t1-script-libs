@@ -59,6 +59,7 @@ function KeyMenu::init(%this, %x, %y, %w, %rows)
     %lh = $HudKit::lineHeight;
     %panel = Obj::named(%key @ "Panel", "HudPanel", %x, %y, %w, %rows * %lh + 28 + 14, 2);
     Obj::set(%this, "panel", %panel);
+    HudPanel::onClose(%panel, "KeyMenu::panelClosed", %this);
     Obj::set(%this, "rows", %rows);
     Obj::set(%this, "w", %w);
     Obj::set(%this, "n", 0);
@@ -223,6 +224,7 @@ function KeyMenu::open(%m)
     Pile::push(%st, %m);
     Obj::set(%m, "sel", 0);
     Obj::set(%m, "top", 0);
+    HudPanel::expand(Obj::get(%m, "panel"));
     HudPanel::show(Obj::get(%m, "panel"));
     KeyMenu::draw(%m);
 }
@@ -445,4 +447,12 @@ function KeyMenu::reset()
 {
     $KeyMenu::Stack = "";
     KeyMenu::keysOff();
+}
+
+// the x on a menu's title tab: close the menu the same way Back does
+function KeyMenu::panelClosed(%m)
+{
+    if (KeyMenu::current() == %m) {
+        KeyMenu::back();
+    }
 }

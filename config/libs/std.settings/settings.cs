@@ -64,6 +64,7 @@ function Settings::panel()
     %h = 28 + $Settings::Rows * 20 + 10;
     %p = Obj::named("SettingsPanel", "HudPanel", $Settings::X, $Settings::Y, $Settings::Width, %h, 2);
     HudPanel::setTitle(%p, "Settings");
+    HudPanel::onClose(%p, "Settings::close", "");
     return %p;
 }
 
@@ -193,6 +194,7 @@ function Settings::open()
             Settings::place(%i);              // a script may have changed the variable
         }
     }
+    HudPanel::expand(Settings::panel());
     HudPanel::show(Settings::panel());
     if ($Settings::Cursor == 1) {
         cursorOn(MainWindow);

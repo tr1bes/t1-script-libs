@@ -39,7 +39,7 @@ In `md_build` (outside the repo, if present): `python3 build.py` rewrites `T1-Sc
 - `Match::clock()` direction, units of `getSimTime()`, `<jc>` in toast.
 - Whether the `$Collector::*` stats and the event scripts disagree (flag assists, teamkill damage type).
 - Name clashes with user scripts (probe 12f); hook ordering with several hooks on one target.
-- Confirmed in game by the user: std.timer (Timer::run from load time), std.item, std.cmd (normal and team chat), std.settings saving to ClientPrefs.cs, AutoKit on Timer::run and Item::useIf, and the native controls tried in dev.cs and dev2.cs (a menu item with hover and click, checkbox, slider, a titled outline with a black-filled label). HudButton (label under an unskinned FGUniversalButton) and a clicked confirm box (Yes passes its argument) work in game. The std.hud title-tab frame (a bordered black-filled box whose bottom edge sits on the content box) works in game.
+- Confirmed in game by the user: std.timer (Timer::run from load time), std.item, std.cmd (normal and team chat), std.settings saving to ClientPrefs.cs, AutoKit on Timer::run and Item::useIf, and the native controls tried in dev.cs and dev2.cs (a menu item with hover and click, checkbox, slider, a titled outline with a black-filled label). HudButton (label under an unskinned FGUniversalButton), a clicked confirm box (Yes passes its argument) and the title-tab minimize and close work in game. The std.hud title-tab frame (a bordered black-filled box whose bottom edge sits on the content box) works in game.
 - Untested by the user: hover look (none now), `<jc>`/`<jr>` alignment, the settings panel look and its key, once, trace, mock, help, `StatHUD.acs.cs`, roster id lookups.
 
 ## Deferred ideas
