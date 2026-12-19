@@ -5,7 +5,7 @@
 Classes, mixins and importable libraries for **Starsiege: Tribes** (Tribes 1, version 1.40), written entirely in plain T1 script. No plugin and no executable changes. Client-side.
 
 > [!WARNING]
-> **These libraries are still experimental.** Not everything has been tried in the game yet, and some things may not work on your setup.
+> **These libraries are still experimental.** Not everything has been tried in the game yet, and some things may not work on your setup. Try them in a **separate test copy of your Tribes folder** first, not your everyday install, so a bad script cannot break the game you play on.
 >
 > If one does not work, please [report it](https://github.com/tr1bes/t1-script-libs/issues): say which library or function, what you did, and what the console printed.
 
