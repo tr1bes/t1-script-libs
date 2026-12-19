@@ -81,6 +81,8 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Connecting and the match](#connecting-and-the-match)
   - [Players and teams](#players-and-teams)
   - [Kills and deaths](#kills-and-deaths)
+  - [Kills that are about you](#kills-that-are-about-you)
+  - [Items and stations](#items-and-stations)
   - [Flags](#flags)
 - [std.signal: your own events](#stdsignal-your-own-events)
   - [Signal::define](#signaldefine)
@@ -158,6 +160,8 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Match::version](#matchversion)
   - [Match::info](#matchinfo)
   - [Match::clock](#matchclock)
+  - [Match::carrier](#matchcarrier)
+  - [Match::lastCarrier](#matchlastcarrier)
 - [std.session: totals across matches](#stdsession-totals-across-matches)
   - [Session::get](#sessionget)
   - [Session::getOn](#sessiongeton)
@@ -343,9 +347,9 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Scoreboard::show](#scoreboardshow)
   - [Scoreboard::hide](#scoreboardhide)
   - [Scoreboard::redraw](#scoreboardredraw)
-- [std.matcher: matching server text](#stdmatcher-matching-server-text)
-  - [Matcher::add](#matcheradd)
-  - [Matcher::feed](#matcherfeed)
+- [std.listen: server text to method calls](#stdlisten-server-text-to-method-calls)
+  - [Listen::on](#listenon)
+  - [Listen::feed](#listenfeed)
 - [The import system](#the-import-system)
   - [import](#import)
   - [Library::isLoaded](#libraryisloaded)
@@ -679,6 +683,27 @@ Every event is a name such as `onConnect`. Your function gets the object first, 
 | `onClientTeamKilled` | `%killer, %victim` | a team kill |
 | `onClientSuicided` | `%victim` | a suicide |
 | `onClientDied` | `%victim` | **every** death, after the events above. Count deaths here and kills in `onClientKilled` |
+
+#### Kills that are about you
+
+The same kills, but only when you are the one involved, so you never compare ids yourself.
+
+| Event | Arguments | When |
+|---|---|---|
+| `onMyKill` | `%victim, %damageType` | you killed an enemy |
+| `onMyTeamKill` | `%victim` | you killed a teammate |
+| `onMyDeath` | `%killer, %damageType` | someone killed you (`%damageType` is `Team` for a team kill) |
+| `onMySuicide` | none | you killed yourself |
+
+To try them without a server, set `$GameEvents::Me` to the client id that counts as you, then call `GameEvents::fireClientKilled(7, 9, "Disc");`. **Set it back to `""` afterwards**, or your real kills will not be recognized.
+
+#### Items and stations
+
+| Event | Arguments | When |
+|---|---|---|
+| `onItemReceived`, `onItemDropped`, `onItemUsed` | as the game passes them | an item changes |
+| `onEnterStation` | `%type` | you enter a station, for example `Inventory` |
+| `onExitStation` | none | you leave a station |
 
 #### Flags
 
@@ -1525,6 +1550,26 @@ The game clock as `mm:ss`, or empty until the first second has ticked. The once-
 
 ```
 echo(Match::clock());    // 4:07
+```
+
+### Match::carrier
+
+`Match::carrier(%flagTeam)`
+
+The name of the player carrying that team's flag right now, or empty. The number is the team whose **flag** it is, so `Match::carrier(Team::Friendly())` is the enemy who has **your** flag.
+
+```
+echo(Match::carrier(Team::Friendly()));
+```
+
+### Match::lastCarrier
+
+`Match::lastCarrier(%flagTeam)`
+
+The same, but a dropped flag still names who dropped it, until the flag is returned, captured or taken again. Use it when a kill and the drop can arrive in either order, for example to check whether the player you just killed was the carrier. Both are cleared when the mission changes and when you leave the server.
+
+```
+echo(Match::lastCarrier(Team::Friendly()));
 ```
 
 To try it without a server: `exec("demos\\match_demo.cs"); MatchDemo::run();`.
@@ -3397,7 +3442,7 @@ Scripts::openKey("f10");
 
 ### The window
 
-Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(off at restart)` until the next start. A script that is on but was skipped at startup says `(loads at restart)` only if the load failed. If you have more scripts than fit, use the arrows at the bottom. The `-` box minimizes and the `x` box in the top right corner closes, like any framed panel. The mouse is turned on while the window is open; set `$Scripts::Cursor = 0` if you manage the mouse yourself.
+Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(restart)` until the next start. A script that is off and was never loaded says `(off)`. A script that is on but was not loaded yet also says `(restart)`. If you have more scripts than fit, use the arrows at the bottom. The `-` box minimizes and the `x` box in the top right corner closes, like any framed panel. The mouse is turned on while the window is open; set `$Scripts::Cursor = 0` if you manage the mouse yourself.
 
 ### Scripts::openKey, open, close and flip
 
@@ -3525,33 +3570,45 @@ To try it with made-up players: `exec("demos\\scoreboard_demo.cs"); ScoreboardDe
 
 ---
 
-## std.matcher: matching server text
+## std.listen: server text to method calls
 
-Advanced. Turns lines of server text into method calls using patterns such as `{player} captured the {team} flag`.
-
-```
-import("std.matcher");
-```
-
-### Matcher::add
-
-`Matcher::add("Class", "pattern", "method")`
-
-Add a rule. `{name}` captures one or more words up to the next fixed word; a `{name}` at the very end captures the rest of the line. Up to four captures are passed to the method. Two `{names}` in a row are not supported. Needs `Class::use("Class", "Matcher")`.
+Advanced. Turns lines of server text into method calls using patterns such as `{player} captured the {team} flag`. It hears the server's text by itself: the first `Listen::on` puts a hook on `onClientMessage` (`std.hook`), so you wire nothing.
 
 ```
-Class::use("FlagWatch", "Matcher");
-Matcher::add("FlagWatch", "{player} captured the {team} flag", "onCapture");
+import("std.listen");
 ```
 
-### Matcher::feed
+### Listen::on
 
-`Matcher::feed("message")`
+`Listen::on("Class", "pattern", "method")`
 
-Hand it one line of server text. Wire this to whatever hook already sees chat or server messages. Test from the console with no server.
+Add a rule. Every instance of the class gets `Class::method(%this, capture1, capture2, ...)` when a line fits the pattern. Adding the same class and pattern again replaces the rule, so reloading your script is safe. Add one rule per wording if servers phrase the same thing differently; several rules can point at the same method.
+
+Pattern rules:
+
+- Words are split on spaces; literal words must match, in any letter case.
+- `{name}` captures one or more words, up to the next literal word.
+- A `{name}` at the very end captures the rest of the line.
+- Two `{names}` in a row are not supported.
+- Up to four captures are passed to the method, in order.
 
 ```
-Matcher::feed("Zed captured the Red flag");
+Class::create("FlagWatch");
+Listen::on("FlagWatch", "{player} captured the {team} flag", "onCapture");
+function FlagWatch::onCapture(%this, %player, %team) { echo(%player @ " captured " @ %team); }
+Obj::new("FlagWatch");
+```
+
+A line can carry a sound tag (`...!~wC_BuySell.wav`), and the tag is part of the text the pattern sees. If a last `{name}` ends with `!` or a tag, cut it in your method. To stop a server's sound from playing, see `std.quiet`.
+
+### Listen::feed
+
+`Listen::feed("message")`
+
+Hand it one line of text by hand. Incoming server text is fed automatically, so this is for testing from the console with no server.
+
+```
+Listen::feed("Zed captured the Red flag");
 ```
 
 ---

@@ -231,6 +231,8 @@ Help::add("std.match", "Match::info", "Match::info()", "The server's info text."
 Help::line("echo(Match::info());");
 Help::add("std.match", "Match::clock", "Match::clock()", "The game clock as mm:ss, or empty until the first second has ticked. The once-a-second time event is hooked the first time you call this, and not before. The game's clock may count up or down; it is shown as the game reports it.");
 Help::line("echo(Match::clock());    // 4:07");
+Help::add("std.match", "Match::carrier", "Match::carrier(Team::Friendly())", "The name of the player carrying that team's flag right now, or empty. The number is the team whose flag it is, so Team::Friendly() is the enemy who has your flag.");
+Help::add("std.match", "Match::lastCarrier", "Match::lastCarrier(Team::Friendly())", "The same, but a dropped flag still names who dropped it, until the flag is returned, captured or taken again.");
 Help::addLib("std.session", "std.session: totals across matches");
 Help::add("std.session", "Session::get", "Session::get(\"name\", \"stat\")", "The total for a player and a stat over every match so far.");
 Help::line("echo(Session::get(\"Ana\", \"kills\"));    // 41");
@@ -578,12 +580,11 @@ Help::add("std.scoreboard", "Scoreboard::hide", "Scoreboard::hide(%board)", "Hid
 Help::line("Scoreboard::hide($Board);");
 Help::add("std.scoreboard", "Scoreboard::redraw", "Scoreboard::redraw(%board)", "Draw it right now. You rarely need this, because it redraws itself when a number changes.");
 Help::line("Scoreboard::redraw($Board);");
-Help::addLib("std.matcher", "std.matcher: matching server text");
-Help::add("std.matcher", "Matcher::add", "Matcher::add(\"Class\", \"pattern\", \"method\")", "Add a rule. {name} captures one or more words up to the next fixed word; a {name} at the very end captures the rest of the line. Up to four captures are passed to the method. Two {names} in a row are not supported. Needs Class::use(\"Class\", \"Matcher\").");
-Help::line("Class::use(\"FlagWatch\", \"Matcher\");");
-Help::line("Matcher::add(\"FlagWatch\", \"{player} captured the {team} flag\", \"onCapture\");");
-Help::add("std.matcher", "Matcher::feed", "Matcher::feed(\"message\")", "Hand it one line of server text. Wire this to whatever hook already sees chat or server messages. Test from the console with no server.");
-Help::line("Matcher::feed(\"Zed captured the Red flag\");");
+Help::addLib("std.listen", "std.listen: server text to method calls");
+Help::add("std.listen", "Listen::on", "Listen::on(\"Class\", \"pattern\", \"method\")", "Add a rule: every instance of the class gets Class::method(%this, captures...) when a line of server text fits the pattern. {name} captures one or more words up to the next fixed word; a {name} at the very end captures the rest of the line. Up to four captures. Two {names} in a row are not supported. Add one rule per wording; the same class and pattern replace a rule.");
+Help::line("Listen::on(\"FlagWatch\", \"{player} captured the {team} flag\", \"onCapture\");");
+Help::add("std.listen", "Listen::feed", "Listen::feed(\"message\")", "Hand it one line of text by hand, to test with no server. Real server text is fed for you.");
+Help::line("Listen::feed(\"Zed captured the Red flag\");");
 Help::add("std.hud", "Obj::named HudPanel", "Obj::named(\"MyPanel\", \"HudPanel\", x, y, width, height, 2)", "A box with a green outline and a title tab. The last number 2 gives the framed look. Running your script again gives back the same panel.");
 Help::line("$P = Obj::named(\"MyPanel\", \"HudPanel\", 200, 100, 240, 90, 2);");
 Help::add("std.hud", "HudPanel::setTitle", "HudPanel::setTitle(%panel, \"text\")", "Set the title on the tab. The tab fits itself to the title each time you change it. Content starts 28 pixels from the top.");

@@ -87,6 +87,8 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Connecting and the match](#connecting-and-the-match)
   - [Players and teams](#players-and-teams)
   - [Kills and deaths](#kills-and-deaths)
+  - [Kills that are about you](#kills-that-are-about-you)
+  - [Items and stations](#items-and-stations)
   - [Flags](#flags)
 - [std.signal: your own events](#stdsignal-your-own-events)
   - [Signal::define](#signaldefine)
@@ -164,6 +166,8 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Match::version](#matchversion)
   - [Match::info](#matchinfo)
   - [Match::clock](#matchclock)
+  - [Match::carrier](#matchcarrier)
+  - [Match::lastCarrier](#matchlastcarrier)
 - [std.session: totals across matches](#stdsession-totals-across-matches)
   - [Session::get](#sessionget)
   - [Session::getOn](#sessiongeton)
@@ -349,9 +353,9 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Scoreboard::show](#scoreboardshow)
   - [Scoreboard::hide](#scoreboardhide)
   - [Scoreboard::redraw](#scoreboardredraw)
-- [std.matcher: matching server text](#stdmatcher-matching-server-text)
-  - [Matcher::add](#matcheradd)
-  - [Matcher::feed](#matcherfeed)
+- [std.listen: server text to method calls](#stdlisten-server-text-to-method-calls)
+  - [Listen::on](#listenon)
+  - [Listen::feed](#listenfeed)
 - [The import system](#the-import-system)
   - [import](#import)
   - [Library::isLoaded](#libraryisloaded)
@@ -685,6 +689,27 @@ Every event is a name such as `onConnect`. Your function gets the object first, 
 | `onClientTeamKilled` | `%killer, %victim` | a team kill |
 | `onClientSuicided` | `%victim` | a suicide |
 | `onClientDied` | `%victim` | **every** death, after the events above. Count deaths here and kills in `onClientKilled` |
+
+##### Kills that are about you
+
+The same kills, but only when you are the one involved, so you never compare ids yourself.
+
+| Event | Arguments | When |
+|---|---|---|
+| `onMyKill` | `%victim, %damageType` | you killed an enemy |
+| `onMyTeamKill` | `%victim` | you killed a teammate |
+| `onMyDeath` | `%killer, %damageType` | someone killed you (`%damageType` is `Team` for a team kill) |
+| `onMySuicide` | none | you killed yourself |
+
+To try them without a server, set `$GameEvents::Me` to the client id that counts as you, then call `GameEvents::fireClientKilled(7, 9, "Disc");`. **Set it back to `""` afterwards**, or your real kills will not be recognized.
+
+##### Items and stations
+
+| Event | Arguments | When |
+|---|---|---|
+| `onItemReceived`, `onItemDropped`, `onItemUsed` | as the game passes them | an item changes |
+| `onEnterStation` | `%type` | you enter a station, for example `Inventory` |
+| `onExitStation` | none | you leave a station |
 
 ##### Flags
 
@@ -1531,6 +1556,26 @@ The game clock as `mm:ss`, or empty until the first second has ticked. The once-
 
 ```
 echo(Match::clock());    // 4:07
+```
+
+#### Match::carrier
+
+`Match::carrier(%flagTeam)`
+
+The name of the player carrying that team's flag right now, or empty. The number is the team whose **flag** it is, so `Match::carrier(Team::Friendly())` is the enemy who has **your** flag.
+
+```
+echo(Match::carrier(Team::Friendly()));
+```
+
+#### Match::lastCarrier
+
+`Match::lastCarrier(%flagTeam)`
+
+The same, but a dropped flag still names who dropped it, until the flag is returned, captured or taken again. Use it when a kill and the drop can arrive in either order, for example to check whether the player you just killed was the carrier. Both are cleared when the mission changes and when you leave the server.
+
+```
+echo(Match::lastCarrier(Team::Friendly()));
 ```
 
 To try it without a server: `exec("demos\\match_demo.cs"); MatchDemo::run();`.
@@ -3403,7 +3448,7 @@ Scripts::openKey("f10");
 
 #### The window
 
-Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(off at restart)` until the next start. A script that is on but was skipped at startup says `(loads at restart)` only if the load failed. If you have more scripts than fit, use the arrows at the bottom. The `-` box minimizes and the `x` box in the top right corner closes, like any framed panel. The mouse is turned on while the window is open; set `$Scripts::Cursor = 0` if you manage the mouse yourself.
+Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(restart)` until the next start. A script that is off and was never loaded says `(off)`. A script that is on but was not loaded yet also says `(restart)`. If you have more scripts than fit, use the arrows at the bottom. The `-` box minimizes and the `x` box in the top right corner closes, like any framed panel. The mouse is turned on while the window is open; set `$Scripts::Cursor = 0` if you manage the mouse yourself.
 
 #### Scripts::openKey, open, close and flip
 
@@ -3531,33 +3576,45 @@ To try it with made-up players: `exec("demos\\scoreboard_demo.cs"); ScoreboardDe
 
 ---
 
-### std.matcher: matching server text
+### std.listen: server text to method calls
 
-Advanced. Turns lines of server text into method calls using patterns such as `{player} captured the {team} flag`.
-
-```
-import("std.matcher");
-```
-
-#### Matcher::add
-
-`Matcher::add("Class", "pattern", "method")`
-
-Add a rule. `{name}` captures one or more words up to the next fixed word; a `{name}` at the very end captures the rest of the line. Up to four captures are passed to the method. Two `{names}` in a row are not supported. Needs `Class::use("Class", "Matcher")`.
+Advanced. Turns lines of server text into method calls using patterns such as `{player} captured the {team} flag`. It hears the server's text by itself: the first `Listen::on` puts a hook on `onClientMessage` (`std.hook`), so you wire nothing.
 
 ```
-Class::use("FlagWatch", "Matcher");
-Matcher::add("FlagWatch", "{player} captured the {team} flag", "onCapture");
+import("std.listen");
 ```
 
-#### Matcher::feed
+#### Listen::on
 
-`Matcher::feed("message")`
+`Listen::on("Class", "pattern", "method")`
 
-Hand it one line of server text. Wire this to whatever hook already sees chat or server messages. Test from the console with no server.
+Add a rule. Every instance of the class gets `Class::method(%this, capture1, capture2, ...)` when a line fits the pattern. Adding the same class and pattern again replaces the rule, so reloading your script is safe. Add one rule per wording if servers phrase the same thing differently; several rules can point at the same method.
+
+Pattern rules:
+
+- Words are split on spaces; literal words must match, in any letter case.
+- `{name}` captures one or more words, up to the next literal word.
+- A `{name}` at the very end captures the rest of the line.
+- Two `{names}` in a row are not supported.
+- Up to four captures are passed to the method, in order.
 
 ```
-Matcher::feed("Zed captured the Red flag");
+Class::create("FlagWatch");
+Listen::on("FlagWatch", "{player} captured the {team} flag", "onCapture");
+function FlagWatch::onCapture(%this, %player, %team) { echo(%player @ " captured " @ %team); }
+Obj::new("FlagWatch");
+```
+
+A line can carry a sound tag (`...!~wC_BuySell.wav`), and the tag is part of the text the pattern sees. If a last `{name}` ends with `!` or a tag, cut it in your method. To stop a server's sound from playing, see `std.quiet`.
+
+#### Listen::feed
+
+`Listen::feed("message")`
+
+Hand it one line of text by hand. Incoming server text is fed automatically, so this is for testing from the console with no server.
+
+```
+Listen::feed("Zed captured the Red flag");
 ```
 
 ---
@@ -3715,7 +3772,7 @@ These were gathered from the TRIBES Script Programming manual (Jacob "Vage" Gohl
 | `getWord(text, i)` | 0-based. **Returns `-1` past the end** | used only in range |
 | `String::len`, `String::getSubStr(str, start, length)` | length, not end index | used |
 | `String::findSubStr` | `-1` when absent (asserted by your test files) | used (version parsing, word count) |
-| `String::starts`, `String::ends` | `1` when the text starts or ends with the other text | `starts` used (`std.matcher`) |
+| `String::starts`, `String::ends` | `1` when the text starts or ends with the other text | `starts` used (`std.listen`) |
 | `String::left`, `String::right`, `String::trim`, `String::replace`, `String::char`, `String::insert`, `String::toupper`, `String::tolower`, `String::lpad`, `String::rpad`, `String::cpad` | from your 1.40 test files; `tests\probe.cs` checks the common ones | not used yet |
 | `String::empty` | true for text of only spaces. Whether `String::empty("0")` is false is not known, so the libraries still test `String::len(x) == 0` | not used |
 | `String::explode(text, sep, "arr")` | fills `$arr[0..]`, returns count | not used |
@@ -3773,7 +3830,7 @@ config\
     keys_probe.cs               tries each key bind
   demos\                     one small file per library (start with the order in README.md)
     confirm_demo.cs             a yes or no box (needs the HUD manager)
-    demo_classes.cs             classes, mixins and matcher demo
+    demo_classes.cs             classes, mixins and listen demo
     event_demo.cs               Obj::Event demo (no server needed)
     event_more_demo.cs          the GameEvents mixin
     goals_demo.cs               stat goals (no server needed)
@@ -3803,12 +3860,23 @@ config\
     toast_demo.cs               stacked on-screen messages (needs the HUD manager)
     trace_demo.cs               print the calls to a function
     watch_demo.cs               variable watching demo (about five seconds)
+    cmd_demo.cs                 chat commands
+    item_demo.cs                counting and using items
+    my_events_demo.cs           onMyKill, onMyDeath and the other "my" events
+    quiet_demo.cs               muting a server's sound
+    scripts_demo.cs             the script manager window (needs the HUD manager)
+    settings_demo.cs            a settings panel (needs the HUD manager)
   examples\
     loop_demo.cs              circular import demo (with four tiny libraries in loop_demo\)
     hello_hud.cs              the smallest HUD (about 10 lines)
     stats_hud.cs              ranked kills/deaths panel, short version (about 45 lines)
     stats_hud_full.cs         the same with resets, a test mode and stop/run
     StatHUD.acs.cs            your stat sheet rewritten with the libraries (same look)
+    stats_sheet.cs            a wide stat sheet with measured columns, on std.stats and std.roster
+    HealthHUD.acs.cs          your health on screen
+    KillHUD.acs.cs            a feed of the last five kills
+    KillNotify.acs.cs         a sound when you kill someone, another for a team kill
+    MACkillPop.acs.cs         a custom sound for a mid-air on the flag carrier (uses std.listen and std.quiet)
   libs\
     lib.cs                    the import system
     std.class\                classes, instances, mixins
@@ -3817,9 +3885,9 @@ config\
     std.events\               the game's events (connect, match, players, flags, kills)
       library.cs
       events.cs
-    std.matcher\              server text to method calls
+    std.listen\               server text to method calls
       library.cs
-      matcher.cs
+      listen.cs
     std.list\                 lists
       library.cs
       list.cs
@@ -3865,6 +3933,21 @@ config\
     std.menu\                 a keyboard menu on screen
       library.cs
       menu.cs
+    std.cmd\                  chat commands that run a function
+      library.cs
+      cmd.cs
+    std.item\                 count and use the items you carry
+      library.cs
+      item.cs
+    std.settings\             a panel of checkboxes and sliders
+      library.cs
+      settings.cs
+    std.scripts\              switch your Modules scripts on or off
+      library.cs
+      scripts.cs
+    std.quiet\                keep a server's sound from playing
+      library.cs
+      quiet.cs
     std.once\                 run something only one time
       library.cs
       once.cs
@@ -4669,7 +4752,7 @@ Scripts::openKey("f10");   Scripts::open();   Scripts::close();   Scripts::flip(
 Scripts::isOff("Name.acs.cs");   Scripts::setOff("Name.acs.cs", 1);   Scripts::count();   Scripts::name(i);
 ```
 
-`Autoload` (in `base/scripts/Autoload.cs`) runs each matching file once and skips any file with `$Autoload::ran["Modules/Name.acs.cs"]` set. Importing the library reads `scripts_off.cs` (written by `export("$Scripts::OffList", ...)` on each change) and sets that flag for every listed file, so `Autoload` skips them; each skip prints `scripts: skipping Modules/<name>`. A `$pref::` variable was not used because its value was empty after the next start. The window is a two-column `HudPanel` of `HudButton` rows, sorted with a small character-rank function (the return value of `String::ICompare` was not checked), with page buttons for more than 32 scripts. Turning a script on loads it with `exec`; turning one off cannot unload it. `$Scripts::Folder`, `Pattern`, `X`, `Y` and `Cursor` change the defaults. Names with a space are not offered.
+`Autoload` (in `base/scripts/Autoload.cs`) runs each matching file once and skips any file with `$Autoload::ran["Modules/Name.acs.cs"]` set. Importing the library reads `scripts_off.cs` (written by `export("$Scripts::OffList", ...)` on each change) and sets that flag for every listed file, so `Autoload` skips them; each skip prints `scripts: skipping Modules/<name>`. A `$pref::` variable was not used because its value was empty after the next start. The window is a two-column `HudPanel` of `HudButton` rows, sorted with `List::sort`, with a `HudButton` footer and page buttons for more than 32 scripts. Turning a script on loads it with `exec`; turning one off cannot unload it. `$Scripts::Folder`, `Pattern`, `X`, `Y` and `Cursor` change the defaults. Names with a space are not offered.
 
 ### `std.quiet`: reference
 
@@ -4684,18 +4767,14 @@ The first call hooks `onClientMessage` with `Hook::before` (`std.hook`) as `Quie
 
 `Class::use("MyClass", "GameEvents")` makes every event in `std.events` a method of the class, with no `Obj::Event` lines. See `std.events` and section 4.
 
-#### `std.matcher`: server text to method calls
+#### `std.listen`: server text to method calls
 
 ```
-Class::use("MyClass", "Matcher");
-Matcher::add("MyClass", "{player} captured the {team} flag", "onCapture");
+Listen::on("MyClass", "{player} captured the {team} flag", "onCapture");
+Listen::feed(%message);     // for tests; real server text is fed for you
 ```
 
-Then something must hand it each incoming line of server text:
-
-```
-Matcher::feed(%message);
-```
+`Listen::on` records a rule (class, pattern, method) in `$Listen::*`. The first call hooks `onClientMessage` with `Hook::before` as `Listen::message(%cl, %msg, %type)`, which passes every type 0 message to `Listen::feed`. `Listen::feed` tries every rule with `Listen::match`; on a match it copies the captures and sends the method to every live instance of the class (`Obj::send`). The same class and pattern replace an existing rule.
 
 Pattern rules:
 
@@ -4708,7 +4787,7 @@ Pattern rules:
 Test from the console with no server:
 
 ```
-Matcher::feed("Zed captured the Red flag");
+Listen::feed("Zed captured the Red flag");
 ```
 
 
@@ -4750,7 +4829,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 5. **Method arguments**: at most five after the instance.
 6. **Dynamic calls** go through `Fn::call` (globals plus `eval`), so quotes inside arguments are safe.
 7. **Namespaces are shared**: pick a unique top-level namespace for each library and list it with `Library::provides`.
-8. **Hot reload**: `Class::create` resets a class's mixin list but keeps instances. `Matcher::add` replaces an identical rule. `GameEvents` attaches its events only once.
+8. **Hot reload**: `Class::create` resets a class's mixin list but keeps instances. `Listen::on` replaces an identical rule. `GameEvents` attaches its events only once.
 9. **Do not destroy instances inside `Mixin::broadcast` handlers.**
 10. **Events**: call `Obj::Event(%this, "event")` inside `init` to hook an event. (Advanced alternative: `Class::use(class, "GameEvents")` makes every event a method automatically, and both can be used together.)
 11. **Re-running a script**: functions are redefined every time, but UI objects must be created and attached once. Create them with `Obj::named("key", ...)` and check with `Obj::isLoaded("key")`; no flag of your own is needed. See `std.hud`.
