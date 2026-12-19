@@ -20,7 +20,7 @@
 // How it works: Trace builds two small hook functions for the target from the
 // parameter names (one runs before, one after) and attaches them with std.hook.
 // If your game cannot define a function from text with eval, Trace says so and does
-// nothing; probe.cs checks this (section 12g).
+// nothing; tests\probe.cs checks this (section 12g).
 //
 // Built-in engine functions have no names for their parameters, so tracing one
 // shows only what the game passes along; for those the arguments may be missing.

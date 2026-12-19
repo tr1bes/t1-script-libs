@@ -96,9 +96,9 @@ Then, in any order: `signal_demo.cs` (your own events), `watch_demo.cs`, `hook_d
 Checks that your build behaves the way the libraries expect:
 
 ```
-exec("probe.cs");        Probe::run();
-exec("probe_engine.cs"); ProbeEngine::run();   // function hooking
-exec("selftest.cs");     SelfTest::run();
+exec("tests\\probe.cs");        Probe::run();
+exec("tests\\probe_engine.cs"); ProbeEngine::run();   // function hooking
+exec("tests\\selftest.cs");     SelfTest::run();
 ```
 
 HUD examples (need your HUD manager, Hud.cs, loaded):

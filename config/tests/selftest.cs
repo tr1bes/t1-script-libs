@@ -1,6 +1,6 @@
 // selftest.cs  -  checks the libraries themselves, without a server.
 //
-//   exec("selftest.cs");
+//   exec("tests\\selftest.cs");
 //   SelfTest::run();
 //
 // It tests std.list, std.map, std.set, std.queue, std.pile, std.textfit,

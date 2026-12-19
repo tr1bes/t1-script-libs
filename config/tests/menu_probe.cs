@@ -1,6 +1,6 @@
 // menu_probe.cs  -  finds out why the menu panel or its keys fail.
 //
-//   exec("menu_probe.cs");
+//   exec("tests\\menu_probe.cs");
 //   MenuProbe::run();
 //
 // Send me everything it prints, including the red error lines.

@@ -1,6 +1,6 @@
 // keys_probe.cs  -  which key binds work, with no menu involved.
 //
-//   exec("keys_probe.cs");
+//   exec("tests\\keys_probe.cs");
 //   KeysProbe::on();
 //
 // Then press these keys in the game and write down which ones print a line:

@@ -17,7 +17,7 @@
 //   %parts = List::split("a,b,c", ",");   a new list of 3 items
 //   List::sum(%l)   List::max(%l)   List::min(%l)       numbers; max and min are "" for an empty list
 //
-// List::sort compares letters with ord() and String::toLower(); probe.cs checks both.
+// List::sort compares letters with ord() and String::toLower(); tests\probe.cs checks both.
 
 function List::create()
 {

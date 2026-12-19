@@ -1,7 +1,7 @@
 // probe.cs  -  run this FIRST. It checks the engine behavior the class
 // runtime depends on and prints PASS, FAIL or INFO for each item.
 //
-// From the console:   exec("probe.cs");   Probe::run();
+// From the console:   exec("tests\\probe.cs");   Probe::run();
 //
 // A missing function shows up as a console error on that line; that is a
 // useful answer too. Send me the output and I will adjust the runtime.

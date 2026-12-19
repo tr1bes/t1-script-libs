@@ -9,7 +9,7 @@
 //   * arrays are just names: $A::b[%key] is the variable $A::b<key>
 //
 // The only engine-dependent pieces are the helpers at the top and Fn::call.
-// Run probe.cs to check them on your build.
+// Run tests\probe.cs to check them on your build.
 
 // ------------------------------------------------------------
 // Small helpers
@@ -20,7 +20,7 @@ function Str::isEmpty(%s)
     return String::len(%s) == 0;
 }
 
-// case-insensitive equality (CHECK: see probe.cs for ICompare's return value)
+// case-insensitive equality (CHECK: see tests\probe.cs for ICompare's return value)
 function Str::eq(%a, %b)
 {
     return String::ICompare(%a, %b) == 0;

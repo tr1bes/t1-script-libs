@@ -960,7 +960,7 @@ The smallest number, or empty for an empty list.
 echo(List::min(%n));    // 2
 ```
 
-To try them: `exec("demos\\list_demo.cs"); ListDemo::run();`. Sorting uses `ord` and `String::tolower`, which `probe.cs` checks.
+To try them: `exec("demos\\list_demo.cs"); ListDemo::run();`. Sorting uses `ord` and `String::tolower`, which `tests\probe.cs` checks.
 
 ---
 
@@ -2354,7 +2354,7 @@ Print every registered test. `Test::count()` gives how many, and `Test::clear()`
 Test::list();
 ```
 
-To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("selftest.cs"); SelfTest::run();`. It ends with `Tests: 11 run, 11 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
+To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("tests\\selftest.cs"); SelfTest::run();`. It ends with `Tests: 11 run, 11 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
 
 ---
 
@@ -3657,7 +3657,7 @@ The code has been written from the T1 manual, real 1.40 scripts and testing feed
 
 **Confirmed from real scripts:** the first argument of the flag events is the flag's team (and `eventFlagAssist` passes `%flagTeam, %cl`); `eventFlagUpdate` passes a client; `eventClientDied` runs for every death; `eventClientTeamKilled` and `eventClientSuicided` carry no damage type; `schedule` runs namespaced functions with quoted arguments; the HUD manager calls panel wake and sleep functions by name with no arguments. Your 1.40 test files assert that `String::ICompare` returns `0` for equal text, `String::findSubStr` returns `-1` when the text is not found, and that `Event::Attach` ignores letter case and attaches the same function only once.
 
-**Still to confirm on a real build** (run `probe.cs`; see section 11):
+**Still to confirm on a real build** (run `tests\probe.cs`; see section 11):
 
 - `eval` can assign a function result to a global (dynamic dispatch depends on this).
 - `std.map` fast mode: keys with only letters, digits and underscores behave as expected, and global names ignore case.
@@ -3684,7 +3684,7 @@ These were gathered from the TRIBES Script Programming manual (Jacob "Vage" Gohl
 | `String::len`, `String::getSubStr(str, start, length)` | length, not end index | used |
 | `String::findSubStr` | `-1` when absent (asserted by your test files) | used (version parsing, word count) |
 | `String::starts`, `String::ends` | `1` when the text starts or ends with the other text | `starts` used (`std.matcher`) |
-| `String::left`, `String::right`, `String::trim`, `String::replace`, `String::char`, `String::insert`, `String::toupper`, `String::tolower`, `String::lpad`, `String::rpad`, `String::cpad` | from your 1.40 test files; `probe.cs` checks the common ones | not used yet |
+| `String::left`, `String::right`, `String::trim`, `String::replace`, `String::char`, `String::insert`, `String::toupper`, `String::tolower`, `String::lpad`, `String::rpad`, `String::cpad` | from your 1.40 test files; `tests\probe.cs` checks the common ones | not used yet |
 | `String::empty` | true for text of only spaces. Whether `String::empty("0")` is false is not known, so the libraries still test `String::len(x) == 0` | not used |
 | `String::explode(text, sep, "arr")` | fills `$arr[0..]`, returns count | not used |
 | `$Name++` on an unset global | works without initialising it (seen in a real script). Globals also appear case-insensitive there (`$Schedule::id` and `$Schedule::ID` are one variable), so avoid names that differ only by case | noted |
@@ -3733,9 +3733,12 @@ For `Obj::send(%obj, "name", ...)` on an instance of class `C`:
 
 ```
 config\
-  probe.cs                    engine checks (run first)
-  selftest.cs                 tests the pure-script libraries (no server needed)
-  probe_engine.cs             checks function hooking and variable reading by name
+  tests\                     checks to run in the game
+    probe.cs                    engine checks (run first)
+    probe_engine.cs             checks function hooking and variable reading by name
+    selftest.cs                 tests the pure-script libraries (no server needed)
+    menu_probe.cs               checks the menu panels and key binds
+    keys_probe.cs               tries each key bind
   demos\                     one small file per library (start with the order in README.md)
     confirm_demo.cs             a yes or no box (needs the HUD manager)
     demo_classes.cs             classes, mixins and matcher demo
@@ -4112,7 +4115,7 @@ List::join(%l, ", ");            // one text; the separator defaults to a space
 List::sum(%l);  List::max(%l);  List::min(%l);   // numbers; max and min are "" for an empty list
 ```
 
-Sorting is a stable insertion sort (equal items keep their order) and compares letters with `ord` and `String::toLower`; `probe.cs` checks both. It is meant for the short lists a script handles. Requires `std.class` (for `Fn::call`).
+Sorting is a stable insertion sort (equal items keep their order) and compares letters with `ord` and `String::toLower`; `tests\probe.cs` checks both. It is meant for the short lists a script handles. Requires `std.class` (for `Fn::call`).
 
 ### `std.map`: key/value maps
 
@@ -4332,7 +4335,7 @@ Hook::remove("MyMod::hook");   Hook::removeAll("Target::fn");   Hook::clear();
 Hook::has("MyMod::hook");   Hook::count();   Hook::list();
 ```
 
-A thin layer over the game's function extending (`fn.attach(target, before|after)` and `fn.detach()`, confirmed by `probe_engine.cs` with plain names, `::` names and names built from text through `eval`). Your hook function does the work and needs the **same parameters** as its target: a before hook changes the target's arguments by assigning to them, can `halt "value"` to stop the call (after hooks are then skipped), and an after hook reads `%ret` and calls `return_chained`. Functions marked `noextend` cannot be hooked. The library checks that the hook function exists (`isFunction`), warns if the target is not a known function, records each hook as target, function and `before` or `after` in `$Hook::*`, refuses to attach one function to two targets, and re-attaches an identical pair, which keeps re-running a script safe. A hook that does not fit its target makes the game print an error and not attach; the library cannot detect that, so it still appears in `Hook::list` until `Hook::remove`. Requires `std.class`.
+A thin layer over the game's function extending (`fn.attach(target, before|after)` and `fn.detach()`, confirmed by `tests\probe_engine.cs` with plain names, `::` names and names built from text through `eval`). Your hook function does the work and needs the **same parameters** as its target: a before hook changes the target's arguments by assigning to them, can `halt "value"` to stop the call (after hooks are then skipped), and an after hook reads `%ret` and calls `return_chained`. Functions marked `noextend` cannot be hooked. The library checks that the hook function exists (`isFunction`), warns if the target is not a known function, records each hook as target, function and `before` or `after` in `$Hook::*`, refuses to attach one function to two targets, and re-attaches an identical pair, which keeps re-running a script safe. A hook that does not fit its target makes the game print an error and not attach; the library cannot detect that, so it still appears in `Hook::list` until `Hook::remove`. Requires `std.class`.
 
 ### `std.test`: reference
 
@@ -4347,7 +4350,7 @@ Test::add("Suite", "name", "Fn");   Test::run("Suite");   Test::setup("Suite", "
 Test::verbose(1);   Test::list();   Test::count();   Test::clear();
 ```
 
-Every check goes through `Assert::record`, which counts passes and failures in `$Test::Pass` and `$Test::Fail` and prints `FAIL  [Suite/test] label: expected [x] got [y]` only on failure (or `ok` lines with `Test::verbose(1)`). Values are compared with `==`, which ignores letter case on this build; `Assert::exact` compares characters with `ord`. `Assert::true` means "not empty and not the text 0", so a failed comparison, which gives 0, counts as false. Tests are kept in `$Test::Suite`, `$Test::Name` and `$Test::Fn` by position. `Test::run` clears the counts, runs the setup function, the test and the teardown function for each match in registration order, and gives back the number of failed tests. T1 has no way to catch a script error, so a test that causes one stops the run. It does not wrap the engine's own `assert("expr", "expected")`, whose reporting is not known; these checks take values, not strings to evaluate. `selftest.cs` registers a test for each pure-script library. Requires `std.class`.
+Every check goes through `Assert::record`, which counts passes and failures in `$Test::Pass` and `$Test::Fail` and prints `FAIL  [Suite/test] label: expected [x] got [y]` only on failure (or `ok` lines with `Test::verbose(1)`). Values are compared with `==`, which ignores letter case on this build; `Assert::exact` compares characters with `ord`. `Assert::true` means "not empty and not the text 0", so a failed comparison, which gives 0, counts as false. Tests are kept in `$Test::Suite`, `$Test::Name` and `$Test::Fn` by position. `Test::run` clears the counts, runs the setup function, the test and the teardown function for each match in registration order, and gives back the number of failed tests. T1 has no way to catch a script error, so a test that causes one stops the run. It does not wrap the engine's own `assert("expr", "expected")`, whose reporting is not known; these checks take values, not strings to evaluate. `tests\selftest.cs` registers a test for each pure-script library. Requires `std.class`.
 
 ### `std.roster`: reference
 
@@ -4715,7 +4718,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 ## 11. Testing
 
-1. Run the probe: `exec("probe.cs"); Probe::run();`. It prints PASS, FAIL or INFO for each engine assumption. Send back anything that fails.
+1. Run the probe: `exec("tests\\probe.cs"); Probe::run();`. It prints PASS, FAIL or INFO for each engine assumption. Send back anything that fails.
 2. Run the class demo: `exec("demos\\demo_classes.cs"); Demo::run();`. Expected output is in the comments at the bottom of that file.
 3. Run the import demo: `exec("demos\\import_demo.cs"); ImportDemo::run();`. It should list `std.class`, `std.events` and `std.list` (each at version 1.0.0), then print the last three chat lines (`two`, `three`, `four`) and finish with `lines after connect: 0`.
 4. Run the timer demo: `exec("demos\\timer_demo.cs"); TimerDemo::run();`. Over about five seconds it prints three ticks, a hello, and the cooldown results (the expected lines are in the comments at the top of that file). This also checks that `schedule` runs a `Library::function(id);` string.
@@ -4724,7 +4727,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 7. Run the signal demo: `exec("demos\\signal_demo.cs"); SignalDemo::run();`. Two listeners hear a signal, one stops listening, a destroyed object stops listening, and `std.stats` announces a change. The expected lines are in the comments.
 8. Run the watch demo: `exec("demos\\watch_demo.cs"); WatchDemo::run();`. Over about five seconds it reports `idle -> playing` and `playing -> ended`, and says nothing about the change made after `Watch::stop`.
 9. Run the scoreboard demo (your HUD manager must be loaded): `exec("demos\\scoreboard_demo.cs"); ScoreboardDemo::run();`. A panel lists Ana 7/2/1, Zed 5/3/0 and [TR] Cat 1/0/0. `ScoreboardDemo::more();` changes the numbers and re-ranks it, and `ScoreboardDemo::stop();` removes it.
-10. Engine checks for hooking: `exec("probe_engine.cs"); ProbeEngine::run();`. Send me the PASS and FAIL lines. They show whether a function can be attached `before` or `after` another one using names built from text, which a future `std.hook` would need.
+10. Engine checks for hooking: `exec("tests\\probe_engine.cs"); ProbeEngine::run();`. Send me the PASS and FAIL lines. They show whether a function can be attached `before` or `after` another one using names built from text, which a future `std.hook` would need.
 11. Run the event demo: `exec("demos\\event_demo.cs"); EventDemo::run();`. It fires events by hand (no server needed) and checks handlers, a second handler on one event, adding the same handler twice, `Obj::EventOff`, a mixin used together with `Obj::Event` (called once) and `Obj::destroy` removing handlers. The expected lines are in the comments.
 12. Circular import: `exec("examples\\loop_demo.cs"); LoopDemo::run();`. The importer prints that `demo.a` and `demo.b` form a loop, neither loads, and `import` returns 0. The no-loop pair (`demo.c` needing `demo.d`) loads both and returns 1. Expected lines are in the comments.
 13. Try the HUD examples (your HUD manager must be loaded). `exec("examples\\hello_hud.cs");` shows a box that reports each kill. `exec("examples\\stats_hud.cs");` shows a ranked kills/deaths panel as people die. `exec("examples\\stats_hud_full.cs"); StatsHudFullDemo::fake();` draws made-up players without a server (Ana 7/1, Zed 5/2, Bob 3/4, [TR] Cat 1/0); `StatsHudFullDemo::run()` follows the live game and `StatsHudFullDemo::stop()` removes it.
@@ -4738,7 +4741,7 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 18. Hooks: `exec("demos\\hook_demo.cs"); HookDemo::run();`. A target that doubles a number prints 6, then 20 with a before hook that sets the argument to 10, then 21 with an after hook that adds one, then 7 after the before hook is removed, then `blocked` with a halting hook, then 6 again once every hook is removed. The last lines show the refusal of one function on two targets.
 
-19. Tests: `exec("demos\\test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting, hooks, once, mock, trace and help, and ends with `Tests: 11 run, 11 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
+19. Tests: `exec("demos\\test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("tests\\selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting, hooks, once, mock, trace and help, and ends with `Tests: 11 run, 11 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
 
 20. Roster and menu: `exec("demos\\roster_demo.cs"); RosterDemo::run();` prints the `changed:` lines and counts in its comments and puts the real roster back at the end. With the HUD manager loaded, `exec("demos\\menu_demo.cs"); MenuDemo::run();` shows a box. Press up, down, return and escape; if Enter does nothing, run `KeyMenu::setKey("Select", "space");` and open it again. Without keys: `KeyMenu::keyDown(); KeyMenu::keySelect(); KeyMenu::keySelect();` opens the sub-menu and prints `picked Red (1)`. The probe's section 12e shows whether the action map functions are visible to `isFunction`, and 12f lists any library function name that another script of yours already defines.
 21. Once and confirm: `exec("demos\\once_demo.cs"); OnceDemo::run();` prints the lines and counts in its comments. With the HUD manager loaded, `exec("demos\\confirm_demo.cs"); ConfirmDemo::run();` shows a yes or no box; pick Yes with space and it prints `yes, 7`.

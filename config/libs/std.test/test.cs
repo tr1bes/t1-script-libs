@@ -15,7 +15,7 @@
 //   Assert::fail("label");                           a check that always fails
 //   Assert::report();   Assert::reset();             totals so far / start again
 //
-// Equality ignores letter case because == does on this build (probe.cs shows it).
+// Equality ignores letter case because == does on this build (tests\probe.cs shows it).
 // Use Assert::exact when case matters.
 //
 // Tests. A test is a function that makes checks. Give it a suite and a name:

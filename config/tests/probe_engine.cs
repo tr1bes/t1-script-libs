@@ -1,8 +1,8 @@
 // probe_engine.cs  -  checks two engine features that std.hook would need.
-// Run it in a separate file from probe.cs: if your build does not understand
+// Run it in a separate file from tests\probe.cs: if your build does not understand
 // something here, only this file stops, not the main probe.
 //
-//   exec("probe_engine.cs");
+//   exec("tests\\probe_engine.cs");
 //   ProbeEngine::run();
 //
 // Send me the PASS / FAIL lines and any console errors.
