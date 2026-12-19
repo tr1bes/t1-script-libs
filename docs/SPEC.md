@@ -359,6 +359,25 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Quiet::watch](#quietwatch)
   - [Quiet::list](#quietlist)
   - [What it cannot do](#what-it-cannot-do)
+- [std.cycle: step through a list](#stdcycle-step-through-a-list)
+  - [Cycle::add](#cycleadd)
+  - [Cycle::create](#cyclecreate)
+  - [Cycle::next](#cyclenext)
+  - [Cycle::random](#cyclerandom)
+  - [Cycle::peek](#cyclepeek)
+  - [Cycle::count](#cyclecount)
+  - [Cycle::reset](#cyclereset)
+  - [Cycle::clear](#cycleclear)
+- [std.profile: switch between sets of settings](#stdprofile-switch-between-sets-of-settings)
+  - [Profile::set](#profileset)
+  - [Profile::capture](#profilecapture)
+  - [Profile::apply](#profileapply)
+  - [Profile::byMap](#profilebymap)
+  - [Profile::noMap](#profilenomap)
+  - [Profile::current](#profilecurrent)
+  - [Profile::exists](#profileexists)
+  - [Profile::list](#profilelist)
+  - [Profile::remove](#profileremove)
 - [std.timer: running a plain function on a timer](#stdtimer-running-a-plain-function-on-a-timer)
   - [Timer::run](#timerrun)
   - [Timer::stop](#timerstop)
@@ -2428,7 +2447,7 @@ Print every registered test. `Test::count()` gives how many, and `Test::clear()`
 Test::list();
 ```
 
-To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("tests\\selftest.cs"); SelfTest::run();`. It ends with `Tests: 11 run, 11 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
+To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("tests\\selftest.cs"); SelfTest::run();`. It ends with `Tests: 13 run, 13 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
 
 ---
 
@@ -3646,6 +3665,202 @@ To try it: `exec("demos\\quiet_demo.cs"); QuietDemo::run();`.
 
 ---
 
+### std.cycle: step through a list
+
+Go through a list of things one at a time and start over at the end, or pick one at random without repeating until all have been used. Good for tips, taunts and rotating messages.
+
+```
+import("std.cycle");
+```
+
+A cycle has a name of your choice. Items are text and may have spaces. Asking a cycle that is empty or does not exist gives nothing (an empty string).
+
+#### Cycle::add
+
+`Cycle::add("name", "item")`
+
+Put an item at the end of the cycle. Returns how many items there are now.
+
+```
+Cycle::add("tips", "Press F10 for scripts");
+Cycle::add("tips", "Press F9 for settings");
+```
+
+#### Cycle::create
+
+`Cycle::create("name", "one", "two", "three")`
+
+Start the cycle again from the items you give (up to eight). Anything that was in it is removed.
+
+```
+Cycle::create("colors", "red", "green", "blue");
+```
+
+#### Cycle::next
+
+`Cycle::next("name")`
+
+The next item in order. After the last one it gives the first again.
+
+```
+echo(Cycle::next("tips"));
+```
+
+#### Cycle::random
+
+`Cycle::random("name")`
+
+A random item. None comes up twice until every item has been used, and a new round never starts with the item that ended the last one.
+
+```
+echo(Cycle::random("tips"));
+```
+
+#### Cycle::peek
+
+`Cycle::peek("name")`
+
+The item `Cycle::next` would give, without moving on.
+
+```
+echo(Cycle::peek("tips"));
+```
+
+#### Cycle::count
+
+`Cycle::count("name")`
+
+How many items are in the cycle.
+
+```
+echo(Cycle::count("tips"));
+```
+
+#### Cycle::reset
+
+`Cycle::reset("name")`
+
+`Cycle::next` starts from the first item again, and `Cycle::random` forgets which items it used.
+
+```
+Cycle::reset("tips");
+```
+
+#### Cycle::clear
+
+`Cycle::clear("name")`
+
+Remove every item.
+
+```
+Cycle::clear("tips");
+```
+
+To try it: `exec("demos\\cycle_demo.cs"); CycleDemo::run();`. The comments in that file show what is printed.
+
+### std.profile: switch between sets of settings
+
+A profile is a name and a list of variables with the values they should have. Apply a profile to set them all in one call, or tell the library to apply one by itself when a map loads.
+
+```
+import("std.profile");
+```
+
+A profile only sets the variables you put in it, so profiles can overlap. Use `$pref::` variables (see `std.settings`) to have the values remembered between games. Values are text or numbers and must not contain a double quote. Names, variables and map names are not case sensitive. Write your `Profile::set` lines in a script that runs at every start: the profiles themselves are not saved, only the values the variables end up with.
+
+#### Profile::set
+
+`Profile::set("profile", "$variable", value)`
+
+Add a variable and its value to a profile. The profile is made the first time. Setting the same variable again replaces its value.
+
+```
+Profile::set("sniper", "$pref::Sens", 0.3);
+Profile::set("sniper", "$pref::Zoom", "True");
+```
+
+#### Profile::capture
+
+`Profile::capture("profile", "$var1 $var2")`
+
+Make a profile from what the variables hold right now. Give the names separated by spaces. Handy after you have tuned things by hand.
+
+```
+Profile::capture("mine", "$pref::Sens $pref::Zoom");
+```
+
+#### Profile::apply
+
+`Profile::apply("profile")`
+
+Set every variable in the profile. Returns how many were set, or 0 (and prints a message) if there is no such profile.
+
+```
+Profile::apply("sniper");
+```
+
+#### Profile::byMap
+
+`Profile::byMap("MapName", "profile")`
+
+Apply the profile by itself whenever that map loads. A second call for the same map replaces the first.
+
+```
+Profile::byMap("Raindance", "sniper");
+```
+
+#### Profile::noMap
+
+`Profile::noMap("MapName")`
+
+Remove the rule for a map.
+
+```
+Profile::noMap("Raindance");
+```
+
+#### Profile::current
+
+`Profile::current()`
+
+The name of the profile applied last, or nothing if none has been.
+
+```
+echo(Profile::current());
+```
+
+#### Profile::exists
+
+`Profile::exists("profile")`
+
+1 if there is a profile with that name, otherwise 0.
+
+```
+if (Profile::exists("sniper")) { Profile::apply("sniper"); }
+```
+
+#### Profile::list
+
+`Profile::list()`
+
+Print every profile with its variables, the map rules and the current profile.
+
+```
+Profile::list();
+```
+
+#### Profile::remove
+
+`Profile::remove("profile")`
+
+Forget a profile, and the map rules that use it.
+
+```
+Profile::remove("sniper");
+```
+
+To try it: `exec("demos\\profile_demo.cs"); ProfileDemo::run();`. The comments in that file show what is printed.
+
 ### std.timer: running a plain function on a timer
 
 The timers above call a method on an object. For a plain function there is a shorter way.
@@ -4033,6 +4248,8 @@ config\
     item_demo.cs                counting and using items
     my_events_demo.cs           onMyKill, onMyDeath and the other "my" events
     quiet_demo.cs               muting a server's sound
+    cycle_demo.cs               step through a list, in order or at random
+    profile_demo.cs             switch between sets of settings
     scripts_demo.cs             the script manager window (needs the HUD manager)
     settings_demo.cs            a settings panel (needs the HUD manager)
   examples\
@@ -4117,6 +4334,12 @@ config\
     std.quiet\                keep a server's sound from playing
       library.cs
       quiet.cs
+    std.cycle\                step through a list
+      library.cs
+      cycle.cs
+    std.profile\              switch between sets of settings
+      library.cs
+      profile.cs
     std.once\                 run something only one time
       library.cs
       once.cs
@@ -4932,6 +5155,24 @@ Quiet::always("word");   Quiet::next("word");   Quiet::off("word");   Quiet::wat
 
 The first call hooks `onClientMessage` with `Hook::before` (`std.hook`) as `Quiet::filter(%cl, %msg, %type)`. For each message with a `~` in it, the part after the `~` is lower-cased and checked against two lists of words, `$Quiet::Always` and `$Quiet::Next`. A word in `$Quiet::Next` is removed when it matches. If the message is only the tag, the hook calls `halt 0`, which stops the game's own handler and makes the call return false (muted). If there is text before the tag the message is left alone, because changing `%msg` in a before hook does not stop the sound (checked in the game with a one-message mid-air). `Quiet::watch(1)` echoes each tag with both lists and the text.
 
+### `std.cycle`: reference
+
+```
+import("std.cycle");
+Cycle::add("n", "item");   Cycle::create("n", "a", "b");   Cycle::next("n");   Cycle::random("n");   Cycle::peek("n");
+```
+
+Items are kept in `$Cycle::Item[name_i]` with the count in `$Cycle::N[name]`. `next` keeps a position in `$Cycle::Pos[name]` and wraps with `%`. `random` works in rounds: `$Cycle::Seen[name_i]` holds the round number plus one for an item already used, `$Cycle::Gen[name]` is the round, `$Cycle::UsedN[name]` counts the items used so far. When all are used a new round starts, and the first pick of the round skips `$Cycle::Last[name]`, the item that ended the round before, so the same item never comes up twice in a row. `getRandom()` gives a number from 0 up to 1 and ignores any argument (checked in the game), so the pick is `floor(getRandom() * left)`.
+
+### `std.profile`: reference
+
+```
+import("std.profile");
+Profile::set("p", "$var", value);   Profile::apply("p");   Profile::byMap("Map", "p");   Profile::capture("p", "$a $b");
+```
+
+Profiles are kept in `$Profile::Name[i]`, with their variables in `$Profile::Var[i_j]` and values in `$Profile::Val[i_j]`. `Profile::apply` sets each variable with `eval(var @ " = \"" @ value @ "\";")`, which is why a value cannot hold a double quote, and `Profile::capture` reads one with `eval("$Profile::Tmp = " @ var @ ";")`. Map rules are in `$Profile::MapName[m]` and `$Profile::MapProfile[m]`. The `ProfileTracker` class (the object `ProfileApp`) listens to `onMapLoaded` with `Obj::Event` and applies the rule for the map name, if there is one. `Profile::remove` moves the last profile into the freed slot and drops the map rules that named it.
+
 #### Mixins for events
 
 `Class::use("MyClass", "GameEvents")` makes every event in `std.events` a method of the class, with no `Obj::Event` lines. See `std.events` and section 4.
@@ -5030,12 +5271,13 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 
 18. Hooks: `exec("demos\\hook_demo.cs"); HookDemo::run();`. A target that doubles a number prints 6, then 20 with a before hook that sets the argument to 10, then 21 with an after hook that adds one, then 7 after the before hook is removed, then `blocked` with a halting hook, then 6 again once every hook is removed. The last lines show the refusal of one function on two targets.
 
-19. Tests: `exec("demos\\test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("tests\\selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting, hooks, once, mock, trace and help, and ends with `Tests: 11 run, 11 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
+19. Tests: `exec("demos\\test_demo.cs"); TestDemo::run();` prints one FAIL line (on purpose) and `Tests: 3 run, 2 passed, 1 failed  (5 checks, 1 failed)`. `exec("tests\\selftest.cs"); SelfTest::run();` checks lists, maps, sets, queues, piles, text fitting, hooks, once, mock, trace, help, cycle and profile, and ends with `Tests: 13 run, 13 passed, 0 failed`. Run it after any change to those libraries, and send me any FAIL lines.
 
 20. Roster and menu: `exec("demos\\roster_demo.cs"); RosterDemo::run();` prints the `changed:` lines and counts in its comments and puts the real roster back at the end. With the HUD manager loaded, `exec("demos\\menu_demo.cs"); MenuDemo::run();` shows a box. Press up, down, return and escape; if Enter does nothing, run `KeyMenu::setKey("Select", "space");` and open it again. Without keys: `KeyMenu::keyDown(); KeyMenu::keySelect(); KeyMenu::keySelect();` opens the sub-menu and prints `picked Red (1)`. The probe's section 12e shows whether the action map functions are visible to `isFunction`, and 12f lists any library function name that another script of yours already defines.
 21. Once and confirm: `exec("demos\\once_demo.cs"); OnceDemo::run();` prints the lines and counts in its comments. With the HUD manager loaded, `exec("demos\\confirm_demo.cs"); ConfirmDemo::run();` shows a yes or no box; pick Yes with space and it prints `yes, 7`.
 22. Trace, mock and help: `exec("demos\\trace_demo.cs"); TraceDemo::run();`, `exec("demos\\mock_demo.cs"); MockDemo::run();` and `exec("demos\\help_demo.cs"); HelpDemo::run();` print what their comments say. The probe's section 12g must say PASS, because trace and mock build functions from text.
 23. The rewritten stat sheet: `exec("examples\\StatHUD.acs.cs");` (with your Collector loaded, and the old `StatHUD.acs.cs` NOT loaded), then `$StatHUD::Echo = 1; StatHUD::fake(); StatHUD::Show();` prints the sheet to the console for three made-up players. Without `$StatHUD::Echo` it uses the same `remoteCP` centerprint as the original, so compare it with the original on a real server.
+24. Cycle and profile: `exec("demos\cycle_demo.cs"); CycleDemo::run();` and `exec("demos\profile_demo.cs"); ProfileDemo::run();` print the lines in their comments (checked in the game).
 
 ---
 

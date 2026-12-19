@@ -68,6 +68,8 @@ Obj::new("Greeter");
 | `std.settings` | a settings panel of checkboxes and sliders that saves itself (needs the HUD manager) |
 | `std.scripts` | a script manager: turn your Modules scripts on or off from a list, saved between games (needs the HUD manager) |
 | `std.quiet` | keep a server's sound from playing: Quiet::always("buysell"), Quiet::next("buysell") |
+| `std.cycle` | step through a list one at a time, or at random with no repeats: Cycle::next("tips") |
+| `std.profile` | named sets of variable values, applied in one call or when a map loads |
 | `std.confirm` | a yes or no question on screen (needs the HUD manager) |
 | `std.trace` | print every call to a function with its arguments and result |
 | `std.mock` | stand in for a function while testing, then put it back |
