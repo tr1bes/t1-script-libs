@@ -45,7 +45,18 @@
 //   onClientTeamKilled                     %killer, %victim   (no damage type)
 //   onClientSuicided                       %victim            (no damage type)
 //   onTeamAdd                              %team, %name
+//   onItemReceived, onItemDropped, onItemUsed   (arguments as the game passes them)
+//   onEnterStation                         %type   the station type, for example Inventory
+//   onExitStation                          (none)
 //   onUpdateTime                           %min, %sec   every second (see below)
+//
+// The same kills, only when they are about you (so you never compare with getManagerId):
+//   onMyKill                               %victim, %damageType   you killed an enemy
+//   onMyTeamKill                           %victim                you killed a teammate
+//   onMyDeath                              %killer, %damageType   someone killed you
+//                                                                 (%damageType is "Team" for a team kill)
+//   onMySuicide                            (none)                 you killed yourself
+// To try them without a server, set $GameEvents::Me to the client id that counts as you.
 //
 // onUpdateTime fires every second, so it is NOT hooked with the rest. It is hooked
 // the first time something asks for it with Obj::Event(%this, "onUpdateTime"); a
@@ -81,7 +92,7 @@ Mixin::create("GameEvents");
 
 // Event names this mixin provides, so Obj::Event(%this, "onClientKilled") works too.
 EventHub::provide("GameEvents", "GameEvents::wire",
-    "onConnectionAccepted onConnect onMatchStart onMissionChange onServerInfo onMapLoaded onPlayGui onConnectionRejected onConnectionLost onConnectionTimeout onDisconnect onExit onClientJoin onClientDrop onClientChangeTeam onClientScoreAdd onFlagUpdate onFlagTimerUpdate onFlagGrab onFlagPickup onFlagDrop onFlagReturn onFlagStandoffReturn onFlagCap onFlagAssist onFlagCarrierKill onClientDied onClientKilled onClientTeamKilled onClientSuicided onTeamAdd onFlagBonus");
+    "onConnectionAccepted onConnect onMatchStart onMissionChange onServerInfo onMapLoaded onPlayGui onConnectionRejected onConnectionLost onConnectionTimeout onDisconnect onExit onClientJoin onClientDrop onClientChangeTeam onClientScoreAdd onFlagUpdate onFlagTimerUpdate onFlagGrab onFlagPickup onFlagDrop onFlagReturn onFlagStandoffReturn onFlagCap onFlagAssist onFlagCarrierKill onClientDied onClientKilled onClientTeamKilled onClientSuicided onTeamAdd onFlagBonus onItemReceived onItemDropped onItemUsed onEnterStation onExitStation onMyKill onMyTeamKill onMyDeath onMySuicide");
 
 // Another name for the same event (see EventHub::alias in std.class).
 EventHub::alias("onMissionEnd", "onMissionChange");
@@ -142,6 +153,12 @@ function GameEvents::wire()
     Event::Attach(eventConnectionTimeout,    "GameEvents::fireConnectionTimeout");
     Event::Attach(eventLeaveServer,          "GameEvents::fireDisconnect");
     Event::Attach(eventExit,                 "GameEvents::fireExit");
+
+    Event::Attach(eventItemReceived,         "GameEvents::fireItemReceived");
+    Event::Attach(eventItemDropped,          "GameEvents::fireItemDropped");
+    Event::Attach(eventItemUsed,             "GameEvents::fireItemUsed");
+    Event::Attach(eventEnterStation,         "GameEvents::fireEnterStation");
+    Event::Attach(eventExitStation,          "GameEvents::fireExitStation");
 }
 
 // One small function per event: pass the arguments on to every instance.
@@ -164,9 +181,40 @@ function GameEvents::fireFlagCarrierKill(%a, %b, %c)    { GameEvents::fire("onFl
 function GameEvents::fireTeamAdd(%a, %b, %c)            { GameEvents::fire("onTeamAdd", %a, %b, %c); }
 function GameEvents::fireFlagBonus(%a, %b, %c)          { GameEvents::fire("onFlagBonus", %a, %b, %c); }
 function GameEvents::fireClientDied(%a, %b, %c)         { GameEvents::fire("onClientDied", %a, %b, %c); }
-function GameEvents::fireClientKilled(%a, %b, %c)       { GameEvents::fire("onClientKilled", %a, %b, %c); }
-function GameEvents::fireClientTeamKilled(%a, %b, %c)   { GameEvents::fire("onClientTeamKilled", %a, %b, %c); }
-function GameEvents::fireClientSuicided(%a, %b, %c)     { GameEvents::fire("onClientSuicided", %a, %b, %c); }
+function GameEvents::fireClientKilled(%a, %b, %c)       { GameEvents::fire("onClientKilled", %a, %b, %c); GameEvents::mine(%a, %b, %c); }
+function GameEvents::fireClientTeamKilled(%a, %b, %c)   { GameEvents::fire("onClientTeamKilled", %a, %b, %c); GameEvents::mine(%a, %b, "Team"); }
+function GameEvents::fireClientSuicided(%a, %b, %c)     { GameEvents::fire("onClientSuicided", %a, %b, %c); GameEvents::mine(%a, %a, "Suicide"); }
+
+// your own client id ($GameEvents::Me stands in for it when testing without a server)
+function GameEvents::me()
+{
+    if (String::len($GameEvents::Me) > 0) {
+        return $GameEvents::Me;
+    }
+    return getManagerId();
+}
+
+// turn a kill, team kill or suicide into the onMy... events when it is about you
+function GameEvents::mine(%killer, %victim, %damageType)
+{
+    %me = GameEvents::me();
+    if (%victim == %me) {
+        if (%killer == %me || %damageType == "Suicide") {
+            GameEvents::fire("onMySuicide");
+            return;
+        }
+        GameEvents::fire("onMyDeath", %killer, %damageType);
+        return;
+    }
+    if (%killer != %me) {
+        return;
+    }
+    if (%damageType == "Team") {
+        GameEvents::fire("onMyTeamKill", %victim);
+        return;
+    }
+    GameEvents::fire("onMyKill", %victim, %damageType);
+}
 
 function GameEvents::fireConnectionAccepted()           { GameEvents::fire("onConnectionAccepted"); }
 function GameEvents::fireConnect()                      { GameEvents::fire("onConnect"); }
@@ -178,6 +226,11 @@ function GameEvents::fireConnectionLost(%msg)           { GameEvents::fire("onCo
 function GameEvents::fireConnectionTimeout()            { GameEvents::fire("onConnectionTimeout"); }
 function GameEvents::fireDisconnect()                   { GameEvents::fire("onDisconnect"); }
 function GameEvents::fireExit()                         { GameEvents::fire("onExit"); }
+function GameEvents::fireItemReceived(%a, %b, %c)       { GameEvents::fire("onItemReceived", %a, %b, %c); }
+function GameEvents::fireItemDropped(%a, %b, %c)        { GameEvents::fire("onItemDropped", %a, %b, %c); }
+function GameEvents::fireItemUsed(%a, %b, %c)           { GameEvents::fire("onItemUsed", %a, %b, %c); }
+function GameEvents::fireEnterStation(%type)            { GameEvents::fire("onEnterStation", %type); }
+function GameEvents::fireExitStation()                  { GameEvents::fire("onExitStation"); }
 
 // eventMissionInfo(%server, %missionName, %missionType): skip the empty server
 function GameEvents::fireMapLoaded(%server, %name, %type) { GameEvents::fire("onMapLoaded", %name, %type); }
