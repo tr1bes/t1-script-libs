@@ -118,3 +118,7 @@ exec("examples\\stats_hud.cs");       // ranked kills/deaths panel, about 45 lin
 ```
 
 See [docs/SPEC.md](docs/SPEC.md) for the full specification, reference and known limitations. Some engine assumptions are still unconfirmed on a real build; the spec lists them.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
