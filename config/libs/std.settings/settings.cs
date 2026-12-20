@@ -1,4 +1,4 @@
-// settings.cs  -  a settings panel made from the game's own checkboxes and sliders.
+// settings.cs  -  a settings panel of the game's own checkboxes and std.hud sliders.
 //
 //   import("std.settings");
 //
@@ -112,6 +112,7 @@ function Settings::row(%label, %var, %default)
     }
     %y = 28 + %i * 20;
     Settings::control("SettingsL" @ %i, FearGuiFormattedText, 14, %y, $Settings::Width - 180, 16);
+    $Settings::Label[%i] = %label;
     Control::SetValue("SettingsL" @ %i, "<f1>" @ HudText::escape(%label));
     return %i;
 }
@@ -148,43 +149,23 @@ function Settings::slider(%label, %var, %min, %max, %default)
     }
     $Settings::Min[%i] = %min;
     $Settings::Max[%i] = %max;
-    $Settings::Whole[%i] = 0;
-    if (floor(%min) == %min && floor(%max) == %max) {
-        $Settings::Whole[%i] = 1;
-    }
     %y = 28 + %i * 20;
-    %s = Settings::control("SettingsS" @ %i, FearGui::FGSlider, $Settings::Width - 170, %y, 110, 17);
-    %s.minVal = "0";
-    %s.maxVal = "1";
-    %s.numDiscreteValues = "0";
-    %s.consoleCommand = "Settings::onSlide(" @ %i @ ");";
-    %s.active = "False";                   // still clicks; "True" takes every key, escape too (checked in game)
-    FGSlider::setDiscretePositions("SettingsS" @ %i, 0);
-    Settings::control("SettingsV" @ %i, FearGuiFormattedText, $Settings::Width - 54, %y, 44, 16);
+    // std.hud's slider: drag the knob, click along it, or use the arrow keys (it shows its own number)
+    $Settings::Slider[%i] = Obj::named("SettingsS" @ %i, "HudSlider", Settings::panel(), $Settings::Width - 170, %y, 110, %min @ " " @ %max);
+    HudSlider::onChange($Settings::Slider[%i], "Settings::slid", %i);
     Settings::place(%i);
 }
 
-// put the slider and its number where the variable says
+// put the slider where the variable says
 function Settings::place(%i)
 {
-    %v = Settings::read($Settings::Var[%i]);
-    %min = $Settings::Min[%i];
-    %max = $Settings::Max[%i];
-    Control::setValue("SettingsS" @ %i, (%v - %min) / (%max - %min));
-    Control::SetValue("SettingsV" @ %i, "<f1>" @ %v);
+    HudSlider::set($Settings::Slider[%i], Settings::read($Settings::Var[%i]));
 }
 
-// the slider moved: turn its 0 to 1 position into a value in the range
-function Settings::onSlide(%i)
+// slider %i moved to %v
+function Settings::slid(%i, %v)
 {
-    %min = $Settings::Min[%i];
-    %max = $Settings::Max[%i];
-    %v = %min + Control::getValue("SettingsS" @ %i) * (%max - %min);
-    if ($Settings::Whole[%i] == 1) {
-        %v = floor(%v + 0.5);
-    }
     Settings::write($Settings::Var[%i], %v);
-    Control::SetValue("SettingsV" @ %i, "<f1>" @ %v);
 }
 
 // put every slider where its variable says (a script may have changed one)
@@ -202,8 +183,8 @@ function Settings::open()
     HudPanel::expand(Settings::panel());
     HudPanel::center(Settings::panel());
     HudPanel::show(Settings::panel());
-    schedule("Settings::placeAll();", 0.2); // a slider takes a value only once it has been on the screen a moment
-    KeyMenu::claim("Settings::close");      // closes other panels; escape closes this one
+    Settings::placeAll();
+    KeyMenu::claimPanel("Settings::close", Settings::panel());   // escape closes it; arrows pick and move sliders
     cursorOn(MainWindow);
     $Settings::Open = 1;
 }

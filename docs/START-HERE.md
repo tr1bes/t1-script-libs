@@ -163,6 +163,12 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudTabs::current](#hudtabscurrent)
   - [HudTabs::onSelect](#hudtabsonselect)
   - [Obj::named HudBoxButton](#objnamed-hudboxbutton)
+  - [Obj::named HudSlider](#objnamed-hudslider)
+  - [HudSlider::set and get](#hudsliderset-and-get)
+  - [HudSlider::onChange](#hudslideronchange)
+  - [HudSlider::setStep](#hudslidersetstep)
+  - [HudPanel::arrow](#hudpanelarrow)
+  - [HudKit::keyItem](#hudkitkeyitem)
   - [Adding your own controls to a panel](#adding-your-own-controls-to-a-panel)
   - [HudKit::color](#hudkitcolor)
   - [HudKit::hex](#hudkithex)
@@ -232,6 +238,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [KeyMenu::onDelete](#keymenuondelete)
   - [KeyMenu::open](#keymenuopen)
   - [KeyMenu::claim](#keymenuclaim)
+  - [KeyMenu::claimPanel](#keymenuclaimpanel)
   - [KeyMenu::release](#keymenurelease)
   - [KeyMenu::close](#keymenuclose)
   - [KeyMenu::back](#keymenuback)
@@ -1681,6 +1688,72 @@ HudBoxButton::setOn(%b, 1);                                      // 1 fills it g
 HudBoxButton::setLabel(%b, "New text");
 ```
 
+### Obj::named HudSlider
+
+`Obj::named("MySlider", "HudSlider", %panel, x, y, width, "min max")`
+
+A slider with its number shown to the right. Drag the knob, or click along the track to jump there. The range is two numbers in one string and defaults to `"0 100"`; if both ends are whole numbers it gives whole numbers. It is drawn in the panel's frame color (green unless `$HudKit::FrameColor` is set). `%panel` may be a tab from `HudTabs::add`.
+
+```
+%s = Obj::named("MyVolume", "HudSlider", %panel, 20, 40, 150, "0 100");
+HudSlider::set(%s, 40);
+```
+
+### HudSlider::set and get
+
+`HudSlider::set(%slider, value)` and `HudSlider::get(%slider)`
+
+Set the value (kept between the ends) or read it. Setting it does not call the `onChange` function.
+
+```
+echo(HudSlider::get(%s));
+```
+
+### HudSlider::onChange
+
+`HudSlider::onChange(%slider, "Function", arg)`
+
+Call `Function(arg, value)` each time the value changes by a drag, a click or a key.
+
+```
+HudSlider::onChange(%s, "MyMod::volume", "");
+
+function MyMod::volume(%arg, %v)
+{
+    $pref::MyMod::Volume = %v;
+}
+```
+
+### HudSlider::setStep
+
+`HudSlider::setStep(%slider, step)`
+
+How far one left or right arrow moves it. The default is a tenth of the range.
+
+```
+HudSlider::setStep(%s, 5);
+```
+
+### HudPanel::arrow
+
+`HudPanel::arrow(%panel, "up")`
+
+Moves through a panel's sliders with the keys: `"up"` and `"down"` pick one (the picked one shows its number in the second color), `"left"` and `"right"` move it. With tabs, only the shown tab's sliders are picked. You rarely call it yourself: open the panel with `KeyMenu::claimPanel` and the arrow keys call it.
+
+```
+HudPanel::arrow(%panel, "down");
+```
+
+### HudKit::keyItem
+
+`HudKit::keyItem(%panel, %item, "StepFunction", "MarkFunction")`
+
+Adds your own control to a panel's arrow keys, the way a `HudSlider` adds itself. `StepFunction(%item, dir)` runs on left (dir -1) and right (dir 1); `MarkFunction(%item, on)` runs with 1 when the item is picked and 0 when it is not. Adding the same item again does nothing.
+
+```
+HudKit::keyItem(%panel, "Speed", "MyMod::step", "MyMod::mark");
+```
+
 ### Adding your own controls to a panel
 
 Everything in a panel is a child of one container, so the game cleans it all up on exit. Add your own with `HudKit::addChild("MyPanelName", "ControlName")`. A minimized panel hides every child added this way. The panel's name is `Obj::get(%panel, "name")`.
@@ -2404,7 +2477,7 @@ KeyMenu::open($Main);
 
 For a panel that is not a menu (a clickable window, like Scripts and Settings). Call it when your panel opens. It closes any menu or other claiming panel that was open, so only one is open at a time, turns the mouse on, and makes escape call your close function.
 
-Give a second function to get the arrow keys too. While your panel is open, up, down, left and right call it with `"up"`, `"down"`, `"left"` or `"right"`; a slider does not move by itself when you press an arrow, so this is how a panel makes them work. `KeyMenu::release` stops them.
+Give a second function to get the arrow keys too. While your panel is open, up, down, left and right call it with `"up"`, `"down"`, `"left"` or `"right"`. `KeyMenu::release` stops them. For a panel of `HudSlider`s use `KeyMenu::claimPanel`, which does this for you.
 
 ```
 KeyMenu::claim("MyPanel::close", "MyPanel::arrow");
@@ -2414,6 +2487,16 @@ function MyPanel::arrow(%dir)
     if (%dir == "left") { MyPanel::change(-1); }
     if (%dir == "right") { MyPanel::change(1); }
 }
+```
+
+### KeyMenu::claimPanel
+
+`KeyMenu::claimPanel("MyPanel::close", %panel)`
+
+`KeyMenu::claim` for a panel with `HudSlider`s (or items added with `HudKit::keyItem`): escape calls your close function, up and down pick a slider and left and right move it. The first one is picked when it opens. Release it with `KeyMenu::release`, as with `claim`.
+
+```
+KeyMenu::claimPanel("MyPanel::close", %panel);
 ```
 
 ### KeyMenu::release
@@ -3648,7 +3731,7 @@ To try it: `exec("demos\\set_demo.cs"); SetDemo::run();`.
 
 ## std.settings: a panel of checkboxes and sliders
 
-A settings panel built from the game's own checkboxes and sliders. The values are `$pref::` variables, which the game saves to `ClientPrefs.cs` when you exit, so they are remembered with no extra code. It needs your HUD manager script, like `std.hud`.
+A settings panel of the game's own checkboxes and `std.hud` sliders. The values are `$pref::` variables, which the game saves to `ClientPrefs.cs` when you exit, so they are remembered with no extra code. It needs your HUD manager script, like `std.hud`.
 
 ```
 import("std.settings");
@@ -3664,7 +3747,7 @@ Add a checkbox. The arguments are the label, the variable name and the default (
 
 `Settings::slider("Kit below", "$pref::MyMod::Below", 20, 90, 65)`
 
-Add a slider: label, variable, minimum, maximum and default. If both ends are whole numbers, the slider gives whole numbers.
+Add a slider: label, variable, minimum, maximum and default. If both ends are whole numbers, the slider gives whole numbers. Drag it, click along it, or pick it with up and down and move it with left and right.
 
 ### Settings::on
 

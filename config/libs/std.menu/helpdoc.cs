@@ -20,6 +20,8 @@ Help::line("KeyMenu::onDelete($Main, \"MyMod::remove\");");
 Help::add("std.menu", "KeyMenu::open", "KeyMenu::open(%menu)", "Show a menu and start listening for its keys.");
 Help::line("KeyMenu::open($Main);");
 Help::add("std.menu", "KeyMenu::claim", "KeyMenu::claim(\"MyPanel::close\")", "For a panel that is not a menu (a clickable window, like Scripts and Settings). Call it when your panel opens. It closes any menu or other claiming panel that was open, so only one is open at a time, turns the mouse on, and makes escape call your close function.");
+Help::add("std.menu", "KeyMenu::claimPanel", "KeyMenu::claimPanel(\"MyPanel::close\", %panel)", "KeyMenu::claim for a panel with HudSliders (or items added with HudKit::keyItem): escape calls your close function, up and down pick a slider and left and right move it. The first one is picked when it opens. Release it with KeyMenu::release, as with claim.");
+Help::line("KeyMenu::claimPanel(\"MyPanel::close\", %panel);");
 Help::add("std.menu", "KeyMenu::release", "KeyMenu::release(\"MyPanel::close\")", "The other half of KeyMenu::claim: call it when your panel closes, so the keys and the mouse are given back.");
 Help::line("KeyMenu::release(\"MyPanel::close\");");
 Help::add("std.menu", "KeyMenu::close", "KeyMenu::close()", "Close every open menu.");

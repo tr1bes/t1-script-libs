@@ -169,9 +169,16 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudTabs::current](#hudtabscurrent)
   - [HudTabs::onSelect](#hudtabsonselect)
   - [Obj::named HudBoxButton](#objnamed-hudboxbutton)
+  - [Obj::named HudSlider](#objnamed-hudslider)
+  - [HudSlider::set and get](#hudsliderset-and-get)
+  - [HudSlider::onChange](#hudslideronchange)
+  - [HudSlider::setStep](#hudslidersetstep)
+  - [HudPanel::arrow](#hudpanelarrow)
+  - [HudKit::keyItem](#hudkitkeyitem)
   - [Adding your own controls to a panel](#adding-your-own-controls-to-a-panel)
   - [HudKit::color and HudKit::hex](#hudkitcolor-and-hudkithex)
   - [HudKit::overlay](#hudkitoverlay)
+  - [HudSlider](#hudslider)
   - [HudKit::picture, HudKit::image and HudKit::fit](#hudkitpicture-hudkitimage-and-hudkitfit)
   - [HudKit::alpha](#hudkitalpha)
 - [std.item: the items you carry](#stditem-the-items-you-carry)
@@ -235,6 +242,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [KeyMenu::onDelete](#keymenuondelete)
   - [KeyMenu::open](#keymenuopen)
   - [KeyMenu::claim](#keymenuclaim)
+  - [KeyMenu::claimPanel](#keymenuclaimpanel)
   - [KeyMenu::release](#keymenurelease)
   - [KeyMenu::close](#keymenuclose)
   - [KeyMenu::back](#keymenuback)
@@ -1687,6 +1695,72 @@ HudBoxButton::setOn(%b, 1);                                      // 1 fills it g
 HudBoxButton::setLabel(%b, "New text");
 ```
 
+#### Obj::named HudSlider
+
+`Obj::named("MySlider", "HudSlider", %panel, x, y, width, "min max")`
+
+A slider with its number shown to the right. Drag the knob, or click along the track to jump there. The range is two numbers in one string and defaults to `"0 100"`; if both ends are whole numbers it gives whole numbers. It is drawn in the panel's frame color (green unless `$HudKit::FrameColor` is set). `%panel` may be a tab from `HudTabs::add`.
+
+```
+%s = Obj::named("MyVolume", "HudSlider", %panel, 20, 40, 150, "0 100");
+HudSlider::set(%s, 40);
+```
+
+#### HudSlider::set and get
+
+`HudSlider::set(%slider, value)` and `HudSlider::get(%slider)`
+
+Set the value (kept between the ends) or read it. Setting it does not call the `onChange` function.
+
+```
+echo(HudSlider::get(%s));
+```
+
+#### HudSlider::onChange
+
+`HudSlider::onChange(%slider, "Function", arg)`
+
+Call `Function(arg, value)` each time the value changes by a drag, a click or a key.
+
+```
+HudSlider::onChange(%s, "MyMod::volume", "");
+
+function MyMod::volume(%arg, %v)
+{
+    $pref::MyMod::Volume = %v;
+}
+```
+
+#### HudSlider::setStep
+
+`HudSlider::setStep(%slider, step)`
+
+How far one left or right arrow moves it. The default is a tenth of the range.
+
+```
+HudSlider::setStep(%s, 5);
+```
+
+#### HudPanel::arrow
+
+`HudPanel::arrow(%panel, "up")`
+
+Moves through a panel's sliders with the keys: `"up"` and `"down"` pick one (the picked one shows its number in the second color), `"left"` and `"right"` move it. With tabs, only the shown tab's sliders are picked. You rarely call it yourself: open the panel with `KeyMenu::claimPanel` and the arrow keys call it.
+
+```
+HudPanel::arrow(%panel, "down");
+```
+
+#### HudKit::keyItem
+
+`HudKit::keyItem(%panel, %item, "StepFunction", "MarkFunction")`
+
+Adds your own control to a panel's arrow keys, the way a `HudSlider` adds itself. `StepFunction(%item, dir)` runs on left (dir -1) and right (dir 1); `MarkFunction(%item, on)` runs with 1 when the item is picked and 0 when it is not. Adding the same item again does nothing.
+
+```
+HudKit::keyItem(%panel, "Speed", "MyMod::step", "MyMod::mark");
+```
+
 #### Adding your own controls to a panel
 
 Everything in a panel is a child of one container, so the game cleans it all up on exit. Add your own with `HudKit::addChild("MyPanelName", "ControlName")`. A minimized panel hides every child added this way. The panel's name is `Obj::get(%panel, "name")`.
@@ -1698,6 +1772,15 @@ Everything in a panel is a child of one container, so the game cleans it all up 
 #### HudKit::overlay
 
 One `HudPanel` named `<name>Panel` (0, 0, 800, 600, unshaded) holding one picture `<name>Image`, made by `HudKit::picture` on the first call (`$HudKit::OverlayMade[name]`). Each call runs `HudPanel::fill`, `HudKit::image`, `HudKit::fit`, `HudKit::alpha`, `HudPanel::show` and `HudPanel::toBack` (the layer goes first in `playGui`, so it draws under every HUD and clicks reach them). Making it while a script loads drew nothing in the game, so it is made on first use. `HudKit::overlayOff` hides the panel. NightMode is built on it.
+
+#### HudSlider
+
+A `HudSlider` draws itself instead of using the game's `FGSlider`. Taking Tribes.exe apart showed why the game's slider cannot be used with keys: an active, visible `FGSlider` accepts keyboard focus, and when the canvas itself has focus it moves focus on Tab, Up, Down, Left and Right to the next control that accepts it, eating that key. After that every key goes to the slider and none reach an action map (escape is handled by the canvas). An inactive one never takes focus but ignores the mouse and is drawn greyed out with no knob. No script field changes either (`Control::setFocus(name, false)` gives focus back, but the next arrow takes it again).
+
+So the slider is a track, a filled bar and a knob (`FGControl` boxes named `<key>T`, `<key>F` and `<key>K`), a row of unskinned `FGUniversalButton` strips 8 pixels wide that jump the value to where you click (`HudSlider::clickAt`), and on top an empty `FearGui::HudCtrl` named `<key>G` as the grab handle. The game drags a `HudCtrl` when you press on it (inside its parent's edges) and a `HudCtrl` never takes focus, so the keys stay free. Nothing may be on top of the handle or inside it: that control gets the press and passes it up to the panel, which then moves instead (checked in game). `HudSlider::tick` runs every 0.03 seconds for all sliders: a handle whose position is not where it was last put has been dragged, and `HudSlider::dragged` keeps it between the track's ends and on its line, sets the value and moves the bar and knob. While dragged the handle is left where the mouse put it (snapping it to the value fought the mouse and juddered). The handle is placed through its `position` field, because `Control::setPosition` did not move it. Checked in game with the mouse and keys: dragging, clicking a track, and picking and moving with the arrows.
+
+`HudKit::keyItem` keeps a list of key items for each panel (a tab's items are kept on its panel): `$HudKit::KeyN`, `KeyItem`, `KeyIn`, `KeyStep` and `KeyMark`. `HudPanel::arrow` picks among the items on the shown tab (`HudKit::onPage`), wrapping at the ends, and calls the step function for left and right; a picked item that is no longer shown is replaced by the first shown one.
+
 
 #### HudKit::picture, HudKit::image and HudKit::fit
 
@@ -2356,11 +2439,21 @@ For a panel that is not a menu (a clickable window, like Scripts and Settings). 
 KeyMenu::claim("MyPanel::close");
 ```
 
+#### KeyMenu::claimPanel
+
+`KeyMenu::claimPanel("MyPanel::close", %panel)`
+
+`KeyMenu::claim` for a panel with `HudSlider`s (or items added with `HudKit::keyItem`): escape calls your close function, up and down pick a slider and left and right move it. The first one is picked when it opens. Release it with `KeyMenu::release`, as with `claim`.
+
+```
+KeyMenu::claimPanel("MyPanel::close", %panel);
+```
+
 #### KeyMenu::release
 
 `KeyMenu::release("MyPanel::close")`
 
-With a second argument, `$KeyMenu::ArrowFn` is set (and cleared by `KeyMenu::release`). `KeyMenu::keysOn` binds left and right as well as up and down (default keys `left` and `right`, changeable with `KeyMenu::setKey("Left", ...)`); `KeyMenu::keyUp`, `keyDown`, `keyLeft` and `keyRight` call `Fn::call($KeyMenu::ArrowFn, dir)` when no menu is open. The game's own `FGSlider` does not move on arrow keys even when it has been clicked (checked in game), so a panel has to do it; make the slider with `active` "False", because an active one takes every key before the action map sees it (checked in game: no arrow or escape reached `KeyMenu` with one on screen). A panel with rows typically uses up and down to pick a row and left and right to change it (checked in game with a test panel: real arrow presses picked rows and moved a slider).
+With a second argument, `$KeyMenu::ArrowFn` is set (and cleared by `KeyMenu::release`). `KeyMenu::keysOn` binds left and right as well as up and down (default keys `left` and `right`, changeable with `KeyMenu::setKey("Left", ...)`); `KeyMenu::keyUp`, `keyDown`, `keyLeft` and `keyRight` call `KeyMenu::arrow`, which (when no menu is open) calls `HudPanel::arrow` on the panel given to `KeyMenu::claimPanel` (`$KeyMenu::ArrowPanel`), or else `Fn::call($KeyMenu::ArrowFn, dir)`. The game's own `FGSlider` cannot be used in such a panel: see `HudSlider` under `std.hud`. A panel with rows typically uses up and down to pick a row and left and right to change it (checked in game with real arrow presses).
 
 The other half of `KeyMenu::claim`: call it when your panel closes, so the keys and the mouse are given back.
 
@@ -3590,7 +3683,7 @@ To try it: `exec("demos\\set_demo.cs"); SetDemo::run();`.
 
 ### std.settings: a panel of checkboxes and sliders
 
-A settings panel built from the game's own checkboxes and sliders. The values are `$pref::` variables, which the game saves to `ClientPrefs.cs` when you exit, so they are remembered with no extra code. It needs your HUD manager script, like `std.hud`.
+A settings panel of the game's own checkboxes and `std.hud` sliders. The values are `$pref::` variables, which the game saves to `ClientPrefs.cs` when you exit, so they are remembered with no extra code. It needs your HUD manager script, like `std.hud`.
 
 ```
 import("std.settings");
@@ -3606,7 +3699,7 @@ Add a checkbox. The arguments are the label, the variable name and the default (
 
 `Settings::slider("Kit below", "$pref::MyMod::Below", 20, 90, 65)`
 
-Add a slider: label, variable, minimum, maximum and default. If both ends are whole numbers, the slider gives whole numbers.
+Add a slider: label, variable, minimum, maximum and default. If both ends are whole numbers, the slider gives whole numbers. Drag it, click along it, or pick it with up and down and move it with left and right.
 
 #### Settings::on
 
@@ -5636,7 +5729,7 @@ Settings::slider("Label", "$pref::MyMod::Below", 20, 90, 65);     // label, vari
 Settings::on("$pref::MyMod::On");   Settings::openKey("f9");   Settings::open();   Settings::close();   Settings::flip();
 ```
 
-A `HudPanel` (frame 2) whose rows start 28 pixels down, 20 pixels apart. A checkbox is an `FGUniversalButton` with `bitmapRoot "BTN_Checkbox"`, `isCheckbox`, `consoleVariable` and `mirrorConsoleVar`; it stores `True` or `False`. A slider is an `FGSlider` set to 0..1 whose command (`Settings::onSlide`) maps the value to the range and writes it. Sliders are made with `active` "False": an active `FGSlider` took every key, escape and the arrows included, so no panel key worked while one was on screen, and an inactive one still takes clicks (both checked in game). A slider ignores a value set before it has been on the screen, so `Settings::open` places the sliders (`Settings::placeAll`) 0.2 seconds after showing the panel. Variables named `$pref::` are saved by the game to `ClientPrefs.cs`. Variables are read and written with `eval`. `$Settings::X`, `Y`, `Width`, `Rows` and `Cursor` change the panel.
+A `HudPanel` (frame 2) whose rows start 28 pixels down, 20 pixels apart. A checkbox is an `FGUniversalButton` with `bitmapRoot "BTN_Checkbox"`, `isCheckbox`, `consoleVariable` and `mirrorConsoleVar`; it stores `True` or `False`. A slider is a `HudSlider` (`$Settings::Slider[i]`, key `SettingsS<i>`) whose `onChange` (`Settings::slid`) writes the variable; `Settings::open` puts every slider where its variable says (`Settings::placeAll`), since a script may have changed one, and opens the panel with `KeyMenu::claimPanel`. Checked in game: dragging a slider, and picking and moving one with the arrow keys, wrote the variable. Variables named `$pref::` are saved by the game to `ClientPrefs.cs`. Variables are read and written with `eval`. `$Settings::X`, `Y`, `Width`, `Rows` and `Cursor` change the panel.
 
 ### `std.signal`: reference
 

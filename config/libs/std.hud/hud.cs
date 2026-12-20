@@ -266,7 +266,7 @@ function HudPanel::setTitle(%this, %title)
         %t.borderColor = $HudKit::TabColor[%name];
         %t.opaque = "True";
         %t.fillColor = "0 0 0";
-        newObject(%text, FearGuiFormattedText, 30, 3, %tw - 8, 16);
+        newObject(%text, FearGuiFormattedText, 32, 2, %tw - 10, 16);   // 7 pixels each side (checked on screen)
         addToSet(%path, %text);
         // the close box: top right, bottom edge on the outline's top line, right edge
         // lined up with the outline's right edge
@@ -277,7 +277,7 @@ function HudPanel::setTitle(%this, %title)
         %x.borderColor = $HudKit::TabColor[%name];
         %x.opaque = "True";
         %x.fillColor = "0 0 0";
-        newObject(%name @ "CloseX", FearGuiFormattedText, %cx + 8, 3, 12, 16);
+        newObject(%name @ "CloseX", FearGuiFormattedText, %cx + 8, 1, 12, 16);   // the x sits 2 pixels higher than the -
         addToSet(%path, %name @ "CloseX");
         Control::SetValue(%name @ "CloseX", HudText::color(2) @ "x");
         // the minimize box (-), just left of the close box
@@ -310,7 +310,7 @@ function HudPanel::setTitle(%this, %title)
     %t = Control::getId(%tab);
     %t.extent = %tw @ " 18";
     %x = Control::getId(%text);
-    %x.extent = (%tw - 8) @ " 16";
+    %x.extent = (%tw - 10) @ " 16";
     Control::SetValue(%text, HudText::color(2) @ HudText::escape(%shown));
 }
 
@@ -732,6 +732,30 @@ function HudBoxButton::getLabel(%this)
 }
 
 // 1 fills the box green (the one that is chosen), 0 makes it black
+// the color of edges, bars and knobs: $HudKit::FrameColor, or green
+function HudKit::edgeColor()
+{
+    %c = HudKit::color($HudKit::FrameColor);
+    if (String::len(%c) == 0) {
+        return "0.172549 0.6 0.070588";
+    }
+    return %c;
+}
+
+// a filled box with an edge (no edge when %edge is "")
+function HudKit::box(%panelName, %name, %x, %y, %w, %h, %fill, %edge)
+{
+    newObject(%name, FearGui::FGControl, %x, %y, %w, %h);
+    HudKit::addChild(%panelName, %name);
+    %o = Control::getId(%name);
+    %o.opaque = "True";
+    %o.fillColor = %fill;
+    if (String::len(%edge) > 0) {
+        %o.border = "True";
+        %o.borderColor = %edge;
+    }
+}
+
 // the fill of a chosen box button or tab: green unless $HudKit::OnColor is set
 function HudKit::onColor()
 {
@@ -955,6 +979,304 @@ function HudKit::applyPages(%panel)
 // ------------------------------------------------------------
 // HudLines
 // ------------------------------------------------------------
+Class::create("HudSlider");
+
+// Obj::named("Key", "HudSlider", %panel, x, y, width, "min max"): a slider with its number shown to
+// the right. Drag the knob, or click along it to jump there. In a panel opened with KeyMenu::claimPanel the arrow keys
+// work too: up and down pick it, left and right move it by a tenth (HudSlider::setStep to change).
+// %panel may be a tab. The range defaults to "0 100". HudSlider::set / get / step / onChange.
+// It draws itself (a track, a bar and a knob in the panel's colors) instead of using the game's
+// FGSlider. An active FGSlider takes the keyboard: the canvas moves focus to it on the first arrow
+// key and then gives it every key. An inactive one is drawn greyed out and ignores the mouse.
+// The knob is dragged by an empty HudCtrl on top of it, which the game lets you drag and which
+// never takes the keyboard; HudSlider::tick reads where it went.
+function HudSlider::init(%this, %panel, %x, %y, %w, %range)
+{
+    %min = 0;
+    %max = 100;
+    if (String::len(%range) > 0) {
+        %min = getWord(%range, 0);
+        %max = getWord(%range, 1);
+    }
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitSlider" @ %this;
+    }
+    %pn = Obj::get(%panel, "name");
+    %n = floor(%w / 8);                     // click strips, 8 pixels each
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "min", %min);
+    Obj::set(%this, "max", %max);
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "w", %w);
+    Obj::set(%this, "n", %n);
+    Obj::set(%this, "step", (%max - %min) / 10);
+    Obj::set(%this, "whole", floor(%min) == %min && floor(%max) == %max);
+    if (HudKit::check() && $HudKit::LabelMade[%name] != 1) {
+        $HudKit::LabelMade[%name] = 1;
+        %edge = HudKit::edgeColor();
+        HudKit::box(%pn, %name @ "T", %x, %y + 6, %w, 6, "0.06 0.06 0.06", %edge);
+        HudKit::box(%pn, %name @ "F", %x + 1, %y + 7, 1, 4, %edge, "");
+        HudKit::box(%pn, %name @ "K", %x, %y + 1, 7, 16, %edge, "0.9 0.9 0.9");
+        for (%k = 0; %k < %n; %k++) {
+            %b = newObject(%name @ "C" @ %k, FearGui::FGUniversalButton, %x + floor(%k * %w / %n), %y, floor(%w / %n) + 1, 18);
+            HudKit::addChild(%pn, %name @ "C" @ %k);
+            %b.active = "True";
+            %b.consoleCommand = "HudSlider::clickAt(" @ %this @ ", " @ %k @ ");";
+        }
+        // the grab handle: an empty HudCtrl over the knob. The game lets you drag a HudCtrl and it
+        // never takes the keyboard. Nothing may sit on top of it, or that gets the press instead.
+        newObject(%name @ "G", FearGui::HudCtrl, %x - 2, %y, 11, 18);
+        HudKit::addChild(%pn, %name @ "G");
+    }
+    if ($HudKit::SliderIn[%this] != 1) {
+        $HudKit::SliderIn[%this] = 1;
+        $HudKit::Slider[$HudKit::SliderN + 0] = %this;
+        $HudKit::SliderN = $HudKit::SliderN + 1;
+    }
+    if ($HudKit::SliderTick != 1) {
+        $HudKit::SliderTick = 1;
+        schedule("HudSlider::tick();", 0.03);
+    }
+    Obj::set(%this, "text", Obj::named(%name @ "V", "HudLabel", %panel, %x + %w + 6, %y, 50, 16));
+    HudKit::keyItem(%panel, %this, "HudSlider::step", "HudSlider::mark");
+    HudSlider::set(%this, %min);
+}
+
+// set the value (kept between min and max) and show it
+function HudSlider::set(%this, %v)
+{
+    %min = Obj::get(%this, "min");
+    %max = Obj::get(%this, "max");
+    if (%v < %min) { %v = %min; }
+    if (%v > %max) { %v = %max; }
+    if (Obj::get(%this, "whole") == 1) { %v = floor(%v + 0.5); }
+    Obj::set(%this, "v", %v);
+    HudSlider::place(%this);
+}
+
+function HudSlider::get(%this)
+{
+    return Obj::get(%this, "v");
+}
+
+function HudSlider::setStep(%this, %step)
+{
+    Obj::set(%this, "step", %step);
+}
+
+// HudSlider::onChange(%s, "MyMod::changed", arg): MyMod::changed(arg, value) runs on every change
+function HudSlider::onChange(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+// move by one step: %dir is 1 or -1
+function HudSlider::step(%this, %dir)
+{
+    HudSlider::set(%this, Obj::get(%this, "v") + %dir * Obj::get(%this, "step"));
+    HudSlider::changed(%this);
+}
+
+// the bar and the knob where the value says
+function HudSlider::place(%this)
+{
+    %name = Obj::get(%this, "name");
+    %min = Obj::get(%this, "min");
+    %max = Obj::get(%this, "max");
+    %x = Obj::get(%this, "x");
+    %y = Obj::get(%this, "y");
+    %w = Obj::get(%this, "w");
+    %f = 0;
+    if (%max != %min) {
+        %f = (Obj::get(%this, "v") - %min) / (%max - %min);
+    }
+    %px = floor(%f * (%w - 7));
+    Control::getId(%name @ "F").extent = (%px + 2) @ " 4";
+    Control::getId(%name @ "K").position = (%x + %px) @ " " @ (%y + 1);
+    if (Obj::get(%this, "drag") != 1) {         // while dragged, the mouse places the handle
+        Obj::set(%this, "grab", (%x + %px - 2) @ " " @ %y);
+        Control::getId(%name @ "G").position = (%x + %px - 2) @ " " @ %y;
+    }
+    HudSlider::draw(%this);
+}
+
+function HudSlider::draw(%this)
+{
+    %color = "<f1>";
+    if (Obj::get(%this, "mark") == 1) { %color = "<f2>"; }
+    HudLabel::setText(Obj::get(%this, "text"), %color @ Obj::get(%this, "v"));
+}
+
+// the picked one has its number in the second color
+function HudSlider::mark(%this, %on)
+{
+    Obj::set(%this, "mark", %on);
+    HudSlider::draw(%this);
+}
+
+// about 30 times a second: a grab handle that was dragged sets its slider
+function HudSlider::tick()
+{
+    for (%i = 0; %i < $HudKit::SliderN; %i++) {
+        %s = $HudKit::Slider[%i];
+        %pos = Control::getPosition(Obj::get(%s, "name") @ "G");
+        if (String::len(%pos) > 0 && %pos != Obj::get(%s, "grab")) {
+            HudSlider::dragged(%s, %pos);
+        }
+    }
+    schedule("HudSlider::tick();", 0.03);
+}
+
+// the grab handle is at %pos ("x y"): the value at that spot. The handle is left where the mouse
+// put it (moving it back would fight the mouse and judder), except that it is kept on the line.
+function HudSlider::dragged(%this, %pos)
+{
+    %min = Obj::get(%this, "min");
+    %max = Obj::get(%this, "max");
+    %old = Obj::get(%this, "v");
+    %x = Obj::get(%this, "x");
+    %y = Obj::get(%this, "y");
+    %gx = getWord(%pos, 0);
+    if (%gx < %x - 2) { %gx = %x - 2; }
+    if (%gx > %x + Obj::get(%this, "w") - 9) { %gx = %x + Obj::get(%this, "w") - 9; }
+    if (%gx != getWord(%pos, 0) || getWord(%pos, 1) != %y) {
+        Control::getId(Obj::get(%this, "name") @ "G").position = %gx @ " " @ %y;
+    }
+    Obj::set(%this, "grab", %gx @ " " @ %y);
+    Obj::set(%this, "drag", 1);
+    HudSlider::set(%this, %min + (%gx + 2 - %x) / (Obj::get(%this, "w") - 7) * (%max - %min));
+    Obj::set(%this, "drag", 0);
+    HudKit::keyPick(%this);
+    if (Obj::get(%this, "v") != %old) {
+        HudSlider::changed(%this);
+    }
+}
+
+// a click on strip %k of %n: the value at the middle of that strip
+function HudSlider::clickAt(%this, %k)
+{
+    %min = Obj::get(%this, "min");
+    %max = Obj::get(%this, "max");
+    %n = Obj::get(%this, "n");
+    %v = %min + (%k + 0.5) / %n * (%max - %min);
+    if (%k == 0) { %v = %min; }
+    if (%k == %n - 1) { %v = %max; }
+    HudSlider::set(%this, %v);
+    HudKit::keyPick(%this);
+    HudSlider::changed(%this);
+}
+
+function HudSlider::changed(%this)
+{
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), Obj::get(%this, "v"));
+    }
+}
+
+// ------------------------------------------------------------
+// Keys for a panel: anything that can be changed with the arrow keys registers here, in the order
+// it was made. HudPanel::arrow(%panel, dir) picks (up, down) and changes (left, right) them.
+// ------------------------------------------------------------
+
+// HudKit::keyItem(%panel, %item, "Step::fn", "Mark::fn"): Step::fn(%item, 1 or -1) changes it,
+// Mark::fn(%item, 1 or 0) shows whether it is picked. %panel may be a tab.
+function HudKit::keyItem(%panel, %item, %stepFn, %markFn)
+{
+    %in = Obj::get(%panel, "name");
+    %top = %panel;
+    if ($HudKit::IsTab[%in] == 1) {
+        %top = Obj::get(%panel, "panel");
+    }
+    %tn = Obj::get(%top, "name");
+    %n = $HudKit::KeyN[%tn] + 0;
+    for (%i = 0; %i < %n; %i++) {
+        if ($HudKit::KeyItem[%tn @ "_" @ %i] == %item) {
+            return;                         // running the script again adds nothing twice
+        }
+    }
+    $HudKit::KeyItem[%tn @ "_" @ %n] = %item;
+    $HudKit::KeyIn[%tn @ "_" @ %n] = %in;
+    $HudKit::KeyStep[%tn @ "_" @ %n] = %stepFn;
+    $HudKit::KeyMark[%tn @ "_" @ %n] = %markFn;
+    $HudKit::KeyTop[%item] = %tn;
+    $HudKit::KeyN[%tn] = %n + 1;
+}
+
+// make %item the picked one of its panel (a click on it does this)
+function HudKit::keyPick(%item)
+{
+    %tn = $HudKit::KeyTop[%item];
+    for (%i = 0; %i < $HudKit::KeyN[%tn]; %i++) {
+        if ($HudKit::KeyItem[%tn @ "_" @ %i] == %item) {
+            HudKit::keyMarkAt(%tn, %i);
+        }
+    }
+}
+
+function HudKit::keyMarkAt(%tn, %i)
+{
+    %old = $HudKit::KeyPick[%tn];
+    if (String::len(%old) > 0 && %old != %i) {
+        Fn::call($HudKit::KeyMark[%tn @ "_" @ %old], $HudKit::KeyItem[%tn @ "_" @ %old], 0);
+    }
+    $HudKit::KeyPick[%tn] = %i;
+    Fn::call($HudKit::KeyMark[%tn @ "_" @ %i], $HudKit::KeyItem[%tn @ "_" @ %i], 1);
+}
+
+// is item %i on the page (tab) that is showing?
+function HudKit::keyShown(%tn, %i)
+{
+    return HudKit::onPage(%tn, $HudKit::KeyIn[%tn @ "_" @ %i]);
+}
+
+// the arrow keys for a panel: up and down pick, left and right change. "" just marks the first.
+function HudPanel::arrow(%panel, %dir)
+{
+    %tn = Obj::get(%panel, "name");
+    %n = $HudKit::KeyN[%tn] + 0;
+    if (%n == 0) {
+        return;
+    }
+    %at = $HudKit::KeyPick[%tn];
+    if (String::len(%at) == 0 || !HudKit::keyShown(%tn, %at)) {
+        // nothing picked on this tab yet: start at its first item
+        for (%i = %n - 1; %i >= 0; %i--) {
+            if (HudKit::keyShown(%tn, %i)) { %first = %i; }
+        }
+        if (String::len(%first) == 0) {
+            return;
+        }
+        HudKit::keyMarkAt(%tn, %first);
+        if (%dir == "up" || %dir == "down" || %dir == "") {
+            return;
+        }
+        %at = %first;
+    }
+    if (%dir == "up" || %dir == "down") {
+        %by = 1;
+        if (%dir == "up") { %by = -1; }
+        %i = %at;
+        for (%k = 0; %k < %n; %k++) {
+            %i = (%i + %by + %n) % %n;
+            if (HudKit::keyShown(%tn, %i)) {
+                HudKit::keyMarkAt(%tn, %i);
+                return;
+            }
+        }
+        return;
+    }
+    if (%dir == "left") {
+        Fn::call($HudKit::KeyStep[%tn @ "_" @ %at], $HudKit::KeyItem[%tn @ "_" @ %at], -1);
+    }
+    if (%dir == "right") {
+        Fn::call($HudKit::KeyStep[%tn @ "_" @ %at], $HudKit::KeyItem[%tn @ "_" @ %at], 1);
+    }
+}
+
 Class::create("HudLines");
 
 // Obj::new("HudLines", panel, x, y, width, lineCount)

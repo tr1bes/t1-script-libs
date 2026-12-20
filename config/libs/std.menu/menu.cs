@@ -35,6 +35,8 @@
 // KeyMenu::claim("Panel::close", "Panel::arrow")   for a panel that is not a menu: escape calls the first
 //                                               function, and up, down, left, right call the second with
 //                                               "up", "down", "left" or "right". KeyMenu::release("Panel::close") gives them back.
+// KeyMenu::claimPanel("Panel::close", %panel)       the same for a HudPanel: the arrow keys pick and move its
+//                                               HudSliders (and anything added with HudKit::keyItem)
 // KeyMenu::setKey("Up", "up")    change a key: Up, Down, Left, Right, Select, Back or Delete
 //
 // Hand-driven (handy for testing): KeyMenu::keyUp(); KeyMenu::keyDown(); KeyMenu::keySelect();
@@ -320,6 +322,7 @@ function KeyMenu::claim(%closeFn, %arrowFn)
         KeyMenu::dropClaim();
     }
     $KeyMenu::ArrowFn = %arrowFn;
+    $KeyMenu::ArrowPanel = "";
     KeyMenu::close();                     // menus that are open
     $KeyMenu::Claimed = %closeFn;
     KeyMenu::keysOn();                    // escape (the Back key) now closes the panel
@@ -333,6 +336,7 @@ function KeyMenu::release(%closeFn)
     }
     $KeyMenu::Claimed = "";
     $KeyMenu::ArrowFn = "";
+    $KeyMenu::ArrowPanel = "";
     if (!KeyMenu::isOpen()) {
         KeyMenu::keysOff();
     }
@@ -473,9 +477,25 @@ function KeyMenu::keyRight()
 
 function KeyMenu::arrow(%dir)
 {
-    if (String::len($KeyMenu::ArrowFn) > 0 && !KeyMenu::isOpen()) {
+    if (KeyMenu::isOpen()) {
+        return;
+    }
+    if (String::len($KeyMenu::ArrowPanel) > 0) {
+        HudPanel::arrow($KeyMenu::ArrowPanel, %dir);
+        return;
+    }
+    if (String::len($KeyMenu::ArrowFn) > 0) {
         Fn::call($KeyMenu::ArrowFn, %dir);
     }
+}
+
+// KeyMenu::claim for a HudPanel whose sliders (and other key items) the arrow keys should work:
+// up and down pick one, left and right change it, escape calls %closeFn
+function KeyMenu::claimPanel(%closeFn, %panel)
+{
+    KeyMenu::claim(%closeFn, "");
+    $KeyMenu::ArrowPanel = %panel;
+    HudPanel::arrow(%panel, "");          // mark the first one
 }
 
 function KeyMenu::keyUp()
