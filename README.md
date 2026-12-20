@@ -49,42 +49,42 @@ Obj::new("Greeter");
 | Library | What it does |
 |---|---|
 | `std.class` | classes, instances, inheritance, mixins |
-| `std.events` | the game's own events (flags, kills, joins) as class methods |
-| `std.list` | lists, with sorting, joining and splitting |
-| `std.test` | checks (`Assert::equal`, ...) and named tests you can run, with a self-test for the libraries |
-| `std.hook` | run your function before or after another one, change its arguments or result, or stop it |
-| `std.queue` | a line of items, first in first out, with a one-at-a-time hand out |
-| `std.pile` | a pile of items, last in first out (named Pile to avoid clashing with other Stack:: scripts) |
-| `std.phase` | offline, loading, warmup, playing or ended, with a signal when it changes |
-| `std.toast` | short messages that stack on screen and fade (needs the HUD manager) |
-| `std.set` | sets: values with no duplicates, union and intersect |
-| `std.textfit` | measure text in pixels, cut it or wrap it to fit |
-| `std.stats` | kills, deaths and flag counts per player, kept for you |
-| `std.roster` | who is on the server and which team they are on, kept up to date |
-| `std.menu` | a keyboard-driven list menu on screen, with sub-menus (needs the HUD manager) |
-| `std.once` | run something only one time per map, per match or per session |
-| `std.item` | count and use the items you carry: Item::count, has, useIf |
 | `std.cmd` | chat commands: Cmd::add("!kit", "MyMod::kit") runs a function and keeps the text out of chat |
-| `std.settings` | a settings panel of checkboxes and sliders that saves itself (needs the HUD manager) |
-| `std.scripts` | a script manager: turn your Modules scripts on or off from a list, saved between games (needs the HUD manager) |
-| `std.quiet` | keep a server's sound from playing: Quiet::always("buysell"), Quiet::next("buysell") |
-| `std.cycle` | step through a list one at a time, or at random with no repeats: Cycle::next("tips") |
-| `std.profile` | named sets of variable values, applied in one call or when a map loads |
-| `std.when` | one-line rules: When::onMyKill("sound", "crash"), When::onFlagCap("toast", "{player} scored") |
 | `std.confirm` | a yes or no question on screen (needs the HUD manager) |
-| `std.trace` | print every call to a function with its arguments and result |
-| `std.mock` | stand in for a function while testing, then put it back |
-| `std.help` | look up a library function from inside the game |
-| `std.match` | the server, map, mission type, game clock, and who carries each flag |
-| `std.session` | stat totals across matches, per map too |
+| `std.cycle` | step through a list one at a time, or at random with no repeats: Cycle::next("tips") |
+| `std.events` | the game's own events (flags, kills, joins) as class methods |
 | `std.goals` | be told when a stat reaches a number |
-| `std.signal` | your own events, hooked with `Obj::Event` |
-| `std.watch` | call a function when a variable changes |
-| `std.scoreboard` | a ranked player panel that keeps itself up to date (needs the HUD manager) |
-| `std.timer` | delayed and repeating calls, cooldowns |
-| `std.map` | key/value maps: `incr`, `sortByValue`, `each` (a fast mode is in the Advanced section) |
+| `std.help` | look up a library function from inside the game |
+| `std.hook` | run your function before or after another one, change its arguments or result, or stop it |
 | `std.hud` | `HudBox`, a box with text on screen (needs a `Hud::New` manager script) |
+| `std.item` | count and use the items you carry: Item::count, has, useIf |
+| `std.list` | lists, with sorting, joining and splitting |
 | `std.listen` | advanced: turn server text into method calls |
+| `std.map` | key/value maps: `incr`, `sortByValue`, `each` (a fast mode is in the Advanced section) |
+| `std.match` | the server, map, mission type, game clock, and who carries each flag |
+| `std.menu` | a keyboard-driven list menu on screen, with sub-menus (needs the HUD manager) |
+| `std.mock` | stand in for a function while testing, then put it back |
+| `std.once` | run something only one time per map, per match or per session |
+| `std.phase` | offline, loading, warmup, playing or ended, with a signal when it changes |
+| `std.pile` | a pile of items, last in first out (named Pile to avoid clashing with other Stack:: scripts) |
+| `std.profile` | named sets of variable values, applied in one call or when a map loads |
+| `std.queue` | a line of items, first in first out, with a one-at-a-time hand out |
+| `std.quiet` | keep a server's sound from playing: Quiet::always("buysell"), Quiet::next("buysell") |
+| `std.roster` | who is on the server and which team they are on, kept up to date |
+| `std.scoreboard` | a ranked player panel that keeps itself up to date (needs the HUD manager) |
+| `std.scripts` | a script manager: turn your Modules scripts on or off from a list, saved between games (needs the HUD manager) |
+| `std.session` | stat totals across matches, per map too |
+| `std.set` | sets: values with no duplicates, union and intersect |
+| `std.settings` | a settings panel of checkboxes and sliders that saves itself (needs the HUD manager) |
+| `std.signal` | your own events, hooked with `Obj::Event` |
+| `std.stats` | kills, deaths and flag counts per player, kept for you |
+| `std.test` | checks (`Assert::equal`, ...) and named tests you can run, with a self-test for the libraries |
+| `std.textfit` | measure text in pixels, cut it or wrap it to fit |
+| `std.timer` | delayed and repeating calls, cooldowns |
+| `std.toast` | short messages that stack on screen and fade (needs the HUD manager) |
+| `std.trace` | print every call to a function with its arguments and result |
+| `std.watch` | call a function when a variable changes |
+| `std.when` | one-line rules: When::onMyKill("sound", "crash"), When::onFlagCap("toast", "{player} scored") |
 
 ## Try it
 

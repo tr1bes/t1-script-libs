@@ -1,7 +1,7 @@
 #!/bin/sh
 # Lists function names that our libraries define and that another script in a Tribes
 # install also defines (names are case-insensitive). Run it with the install's root:
-#   sh tools/check_clashes.sh "C:/retro_141_tribes - Copy"
+#   sh tools/check_clashes.sh "C:/Tribes"
 # No output means no clashes. Only functions defined at the start of a line are seen.
 root="$1"; here="$(cd "$(dirname "$0")/.." && pwd)"
 grep -rhoiE "^function +[A-Za-z0-9_:]+" "$here/config/libs" | sed -E 's/^function +//I' | tr 'A-Z' 'a-z' | sort -u > /tmp/t1_ours.txt
