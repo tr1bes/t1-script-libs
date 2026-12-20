@@ -126,6 +126,8 @@ function HudPanel::init(%this, %x, %y, %w, %h, %shaded)
     }
     Obj::set(%this, "name", %name);
     $HudKit::LabelCount[%name] = 0;         // labels start numbering again
+    Obj::set(%this, "w", %w);
+    Obj::set(%this, "h", %h);
 
     if (!HudKit::check()) {
         return;
@@ -168,6 +170,15 @@ function HudPanel::center(%this)
     %x = floor(%w / 2 - getWord(%obj.extent, 0) / 2);
     %y = floor(%h / 2 - getWord(%obj.extent, 1) / 2);
     %obj.position = %x @ " " @ %y;
+}
+
+// Make the panel cover the whole screen (the play screen's size). Call it each time you show
+// it, so it fits if the window size changed. With the shaded look (1) it dims what is behind.
+function HudPanel::fill(%this)
+{
+    %obj = Control::getId(Obj::get(%this, "name"));
+    %obj.position = "0 0";
+    %obj.extent = getWord(playGui.extent, 0) @ " " @ getWord(playGui.extent, 1);
 }
 
 function HudPanel::hide(%this)
@@ -312,7 +323,8 @@ function HudPanel::setOpen(%this, %open)
     }
     %n = $HudKit::KidCount[%name];
     for (%i = 0; %i < %n; %i++) {
-        Control::SetVisible($HudKit::Kid[%name @ "_" @ %i], %open == 1);
+        %kid = $HudKit::Kid[%name @ "_" @ %i];
+        Control::SetVisible(%kid, %open == 1 && HudKit::onPage(%name, %kid));
     }
     Control::SetVisible(%name @ "Outline", %open == 1);
     // the shaded background shrinks to the title row when minimized, and grows back
@@ -368,6 +380,10 @@ function HudPanel::setColor(%this, %rgb)
 // is not yet on the screen is found by its plain name.
 function HudKit::addChild(%panelName, %child)
 {
+    if ($HudKit::IsTab[%panelName] == 1) {
+        addToSet(Control::getId(%panelName), %child);       // inside the tab's own area
+        return;
+    }
     %n = $HudKit::KidCount[%panelName] + 0;
     $HudKit::Kid[%panelName @ "_" @ %n] = %child;
     $HudKit::KidCount[%panelName] = %n + 1;
@@ -527,6 +543,280 @@ function HudButton::onDestroy(%this)
     Obj::set(%this, "fn", "");
 }
 
+
+// ------------------------------------------------------------
+// HudBoxButton: a clickable box with a border and centered text (the look of a tab)
+// ------------------------------------------------------------
+//   %b = Obj::named("YesBtn", "HudBoxButton", %panel, x, y, width, "Yes");
+//   HudBoxButton::onClick(%b, "MyMod::yes", arg);       // MyMod::yes(arg, label)
+//   HudBoxButton::setOn(%b, 1);                         // 1 fills it green, 0 black again
+//   HudBoxButton::setLabel(%b, "Yes!");
+// The border is the panel's frame color. The box is 20 pixels high. Like HudButton, it needs
+// the mouse on. It is made of a bordered box, the text, and an empty HudButton on top that
+// catches the click.
+Class::create("HudBoxButton");
+
+function HudBoxButton::init(%this, %panel, %x, %y, %w, %label)
+{
+    %key = Obj::newKey();                   // read first: the objects below use keys too
+    if (String::len(%key) == 0) {
+        %key = "HudKitBoxButton" @ %this;
+    }
+    %pn = Obj::get(%panel, "name");
+    Obj::set(%this, "key", %key);
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "w", %w);
+    Obj::set(%this, "box", %key @ "Box");
+    if (HudKit::check() && $HudKit::LabelMade[%key @ "Box"] != 1) {
+        $HudKit::LabelMade[%key @ "Box"] = 1;
+        %o = newObject(%key @ "Box", FearGui::FGControl, %x, %y, %w, 20);
+        HudKit::addChild(%pn, %key @ "Box");
+        %o.border = "True";
+        %o.opaque = "True";
+        %o.fillColor = "0 0 0";
+        %c = $HudKit::TabColor[%pn];
+        if (String::len(%c) == 0) {
+            %c = "0.172549 0.6 0.070588";
+        }
+        %o.borderColor = %c;
+    }
+    // the text is its own label at an exact spot (the center tag does not center in a small
+    // label); the button goes on top of it, with no text, so a click anywhere on the box is caught
+    %t = Obj::named(%key @ "Text", "HudLabel", %panel, %x + 2, %y + 1, %w - 4, 16);
+    Obj::set(%this, "text", %t);
+    %b = Obj::named(%key @ "Click", "HudButton", %panel, %x + 1, %y + 1, %w - 2, 18);
+    HudButton::onClick(%b, "HudBoxButton::click", %this);
+    Obj::set(%this, "button", %b);
+    HudBoxButton::setLabel(%this, %label);
+}
+
+// the label, centered in the box
+function HudBoxButton::setLabel(%this, %label)
+{
+    Obj::set(%this, "label", %label);
+    %tw = Text::width(%label);
+    %l = Control::getId(Obj::get(Obj::get(%this, "text"), "name"));
+    %l.position = (Obj::get(%this, "x") + floor((Obj::get(%this, "w") - %tw) / 2)) @ " " @ (Obj::get(%this, "y") + 1);
+    HudLabel::setText(Obj::get(%this, "text"), HudText::color(1) @ HudText::escape(%label));
+}
+
+function HudBoxButton::getLabel(%this)
+{
+    return Obj::get(%this, "label");
+}
+
+// 1 fills the box green (the one that is chosen), 0 makes it black
+function HudBoxButton::setOn(%this, %on)
+{
+    %o = Control::getId(Obj::get(%this, "box"));
+    if (%on == 1) {
+        %o.fillColor = "0 0.27 0.08";
+    }
+    else {
+        %o.fillColor = "0 0 0";
+    }
+}
+
+function HudBoxButton::onClick(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+function HudBoxButton::click(%this, %label)
+{
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), Obj::get(%this, "label"));
+    }
+}
+
+function HudBoxButton::onDestroy(%this)
+{
+    Obj::set(%this, "fn", "");
+    HudLabel::setText(Obj::get(%this, "text"), "");
+}
+
+// ------------------------------------------------------------
+// HudTabs: a row of tabs along the top of a panel; each tab is its own area
+// ------------------------------------------------------------
+//   %tabs  = Obj::named("MyTabs", "HudTabs", %panel, 14, 28);          // x and y of the tab row
+//   %rules = HudTabs::add(%tabs, "Rules");                              // a tab: the first shows at once
+//   %opts  = HudTabs::add(%tabs, "Options");
+//   %label = Obj::named("RulesText", "HudLabel", %rules, 0, 0, 300, 14);    // on the Rules tab
+//   %check = Obj::named("OptBtn", "HudButton", %opts, 0, 0, 200, 16);       // on the Options tab
+//   HudTabs::select(%tabs, "Options");                                  // also what a click does
+// A tab is used like a panel: pass it where a HudLabel, HudButton or HudLines asks for its
+// panel. Its x and y count from the top left corner of the tab's own area, which starts 26
+// pixels under the row and fills the rest of the panel. Switching hides one area and shows the
+// other, so every control on a tab comes and goes together.
+Class::create("HudTabs");
+
+function HudTabs::init(%this, %panel, %x, %y)
+{
+    %key = Obj::newKey();                   // read first: the objects below use keys too
+    if (String::len(%key) == 0) {
+        %key = "HudKitTabs" @ %this;
+    }
+    Obj::set(%this, "key", %key);
+    Obj::set(%this, "panel", %panel);
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "nextx", %x);
+    Obj::set(%this, "n", 0);
+    Obj::set(%this, "cur", 0);
+}
+
+// the tab's number from its label or its number; 0 if there is none
+function HudTabs::index(%this, %tab)
+{
+    %n = Obj::get(%this, "n");
+    for (%i = 1; %i <= %n; %i++) {
+        if (Str::eq(Obj::get(%this, "label" @ %i), %tab)) {
+            return %i;
+        }
+    }
+    if (%tab >= 1 && %tab <= %n) {
+        return floor(%tab);
+    }
+    return 0;
+}
+
+// Returns the tab, to give to labels, buttons and lines as their panel.
+function HudTabs::add(%this, %label)
+{
+    %found = HudTabs::index(%this, %label);
+    if (%found > 0 && Str::eq(Obj::get(%this, "label" @ %found), %label)) {
+        return Obj::get(%this, "tab" @ %found);     // running the script again adds nothing twice
+    }
+    %i = Obj::get(%this, "n") + 1;
+    Obj::set(%this, "n", %i);
+    Obj::set(%this, "label" @ %i, %label);
+    %panel = Obj::get(%this, "panel");
+    %x = Obj::get(%this, "nextx");
+    %y = Obj::get(%this, "y");
+    %w = Text::width(%label) + 28;
+    if (%w < 70) {
+        %w = 70;
+    }
+    %b = Obj::named(Obj::get(%this, "key") @ "H" @ %i, "HudBoxButton", %panel, %x, %y, %w, %label);
+    HudBoxButton::onClick(%b, "HudTabs::pick", %this @ " " @ %i);
+    Obj::set(%this, "btn" @ %i, %b);
+    Obj::set(%this, "nextx", Obj::get(%this, "nextx") + %w + 4);
+    %tab = Obj::named(Obj::get(%this, "key") @ "P" @ %i, "HudTab", %panel, Obj::get(%this, "y") + 26, %i);
+    Obj::set(%this, "tab" @ %i, %tab);
+    if (%i == 1) {
+        Obj::set(%this, "cur", 1);
+        $HudKit::Cur[Obj::get(%panel, "name")] = 1;
+    }
+    HudTabs::draw(%this);
+    HudKit::applyPages(%panel);
+    return %tab;
+}
+
+function HudTabs::pick(%arg, %label)
+{
+    HudTabs::select(getWord(%arg, 0), getWord(%arg, 1));
+}
+
+function HudTabs::draw(%this)
+{
+    %n = Obj::get(%this, "n");
+    for (%i = 1; %i <= %n; %i++) {
+        HudBoxButton::setOn(Obj::get(%this, "btn" @ %i), %i == Obj::get(%this, "cur"));
+    }
+}
+
+function HudTabs::select(%this, %tab)
+{
+    %i = HudTabs::index(%this, %tab);
+    if (%i == 0) {
+        return;
+    }
+    %panel = Obj::get(%this, "panel");
+    Obj::set(%this, "cur", %i);
+    $HudKit::Cur[Obj::get(%panel, "name")] = %i;
+    HudTabs::draw(%this);
+    HudKit::applyPages(%panel);
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), Obj::get(%this, "label" @ %i));
+    }
+}
+
+// the label of the tab that shows now
+function HudTabs::current(%this)
+{
+    return Obj::get(%this, "label" @ Obj::get(%this, "cur"));
+}
+
+// called with (arg, label) each time the tab changes
+function HudTabs::onSelect(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+function HudTabs::onDestroy(%this)
+{
+    Obj::set(%this, "fn", "");
+}
+
+// One tab's area: a plain container in the panel (SimGui::Control, like a game's own screens
+// use). Labels, buttons and lines made with the tab as their panel are put inside it.
+Class::create("HudTab");
+
+// Obj::named("Key", "HudTab", panel, y, number)
+function HudTab::init(%this, %panel, %y, %number)
+{
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitTab" @ %this;
+    }
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "panel", %panel);
+    $HudKit::IsTab[%name] = 1;
+    $HudKit::PageOf[%name] = %number;
+    if (!HudKit::check()) {
+        return;
+    }
+    if ($HudKit::LabelMade[%name] != 1) {
+        $HudKit::LabelMade[%name] = 1;
+        %h = Obj::get(%panel, "h") - %y;
+        if (%h < 10) {
+            %h = 10;
+        }
+        newObject(%name, SimGui::Control, 0, %y, Obj::get(%panel, "w"), %h);
+        HudKit::addChild(Obj::get(%panel, "name"), %name);
+    }
+}
+
+// 1 if this page (a tab's area) is the one showing, or the control is not a page at all
+function HudKit::onPage(%panelName, %kid)
+{
+    %p = $HudKit::PageOf[%kid];
+    if (String::len(%p) == 0) {
+        return 1;
+    }
+    if (%p == $HudKit::Cur[%panelName]) {
+        return 1;
+    }
+    return 0;
+}
+
+function HudKit::applyPages(%panel)
+{
+    if (Obj::get(%panel, "collapsed") == 1) {
+        return;                             // a minimized panel shows none; expand applies it
+    }
+    %name = Obj::get(%panel, "name");
+    %n = $HudKit::KidCount[%name];
+    for (%i = 0; %i < %n; %i++) {
+        %kid = $HudKit::Kid[%name @ "_" @ %i];
+        Control::SetVisible(%kid, HudKit::onPage(%name, %kid));
+    }
+}
 
 // ------------------------------------------------------------
 // HudLines

@@ -48,6 +48,7 @@ Obj::new("Greeter");
 
 | Library | What it does |
 |---|---|
+| `std.break` | a "you have been playing for over two hours, take a break?" box on a dimmed screen: Break::every(120) |
 | `std.class` | classes, instances, inheritance, mixins |
 | `std.cmd` | chat commands: Cmd::add("!kit", "MyMod::kit") runs a function and keeps the text out of chat |
 | `std.confirm` | a yes or no question on screen (needs the HUD manager) |
@@ -57,7 +58,7 @@ Obj::new("Greeter");
 | `std.help` | look up a library function from inside the game |
 | `std.hook` | run your function before or after another one, change its arguments or result, or stop it |
 | `std.hub` | one key that opens a list of your panels (scripts, settings, when rules, your own): Hub::openKey("F7") |
-| `std.hud` | `HudBox`, a box with text on screen (needs a `Hud::New` manager script) |
+| `std.hud` | `HudBox`, a box with text on screen, framed panels, buttons, boxes and tabs (needs a `Hud::New` manager script) |
 | `std.item` | count and use the items you carry: Item::count, has, useIf |
 | `std.list` | lists, with sorting, joining and splitting |
 | `std.listen` | advanced: turn server text into method calls |

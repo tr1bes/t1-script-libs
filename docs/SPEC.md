@@ -61,6 +61,11 @@ A note on the examples: `%name` variables only last for one function or one type
 ### Contents
 
 - [Quick start](#quick-start)
+- [std.break: take a break?](#stdbreak-take-a-break)
+  - [Break::every](#breakevery)
+  - [Break::ask](#breakask)
+  - [Break::stop](#breakstop)
+  - [Break::observe](#breakobserve)
 - [std.class: classes and objects](#stdclass-classes-and-objects)
   - [Class::create](#classcreate)
   - [Class::extend](#classextend)
@@ -149,6 +154,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Obj::named HudPanel](#objnamed-hudpanel)
   - [HudPanel::setTitle](#hudpanelsettitle)
   - [HudPanel::center](#hudpanelcenter)
+  - [HudPanel::fill](#hudpanelfill)
   - [HudPanel::setColor](#hudpanelsetcolor)
   - [HudPanel::collapse, expand and toggle](#hudpanelcollapse-expand-and-toggle)
   - [HudPanel::onClose](#hudpanelonclose)
@@ -156,6 +162,12 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudButton::setLabel](#hudbuttonsetlabel)
   - [HudButton::onClick](#hudbuttononclick)
   - [HudButton::align](#hudbuttonalign)
+  - [Obj::named HudTabs](#objnamed-hudtabs)
+  - [HudTabs::add](#hudtabsadd)
+  - [HudTabs::select](#hudtabsselect)
+  - [HudTabs::current](#hudtabscurrent)
+  - [HudTabs::onSelect](#hudtabsonselect)
+  - [Obj::named HudBoxButton](#objnamed-hudboxbutton)
   - [Adding your own controls to a panel](#adding-your-own-controls-to-a-panel)
 - [std.item: the items you carry](#stditem-the-items-you-carry)
   - [Item::count](#itemcount)
@@ -439,6 +451,59 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Library::files](#libraryfiles)
 
 ---
+
+### std.break: take a break?
+
+A reminder for long play sessions. The screen dims and a framed box in the middle asks "You have been playing for over 2 hours. Take a break?" with two buttons: **Yes** puts you in observer mode and **No** closes the box and you play on. It needs your HUD manager script, like `std.hud`, and turns the mouse on while the box is open.
+
+```
+import("std.break");
+Break::every(120);
+```
+
+Time counts from when the script loaded. The first words come from the minutes you give (120 gives "over 2 hours", 60 gives "over an hour", 45 gives "over 45 minutes"); set `$Break::Text` for your own sentence and `$Break::Title` for the box title before the first ask.
+
+#### Break::every
+
+`Break::every(120)`
+
+Ask after this many minutes, and again every this many minutes. Calling it again starts the time over.
+
+```
+Break::every(120);
+```
+
+#### Break::ask
+
+`Break::ask()`
+
+Show the box right now.
+
+```
+Break::ask();
+```
+
+#### Break::stop
+
+`Break::stop()`
+
+Stop asking. A box that is already open stays until you click it.
+
+```
+Break::stop();
+```
+
+#### Break::observe
+
+`Break::observe()`
+
+What Yes does: the three steps of the game's own Options, Change Teams, Observer menu. You can call it from your own button. If the server will not let you change team (tournament mode in a running match), nothing happens.
+
+```
+Break::observe();
+```
+
+To try it: `exec("demos\break_demo.cs"); BreakDemo::run();`.
 
 ### std.class: classes and objects
 
@@ -1467,6 +1532,16 @@ Move the panel to the middle of the screen. Call it when you open the panel. Men
 HudPanel::center($P);
 ```
 
+#### HudPanel::fill
+
+`HudPanel::fill(%panel)`
+
+Make the panel cover the whole screen, in the play screen's size. Call it each time you show it. A panel made with the shaded look (1) dims what is behind it, so a full-screen one makes a dimmed background.
+
+```
+HudPanel::fill($Dim);
+```
+
 #### HudPanel::setColor
 
 `HudPanel::setColor(%panel, "0.2 0.7 1")`
@@ -1527,6 +1602,74 @@ Where the text sits in the button: `left`, `center` or `right`.
 
 ```
 HudButton::align(%b, "left");
+```
+
+#### Obj::named HudTabs
+
+`Obj::named("MyTabs", "HudTabs", %panel, x, y)`
+
+A row of bordered tabs along the top of a panel (the one you are on is filled green), starting at `x, y` inside it (a framed panel's content starts 28 pixels down, so `14, 28` is a good place). Each tab is its own area that shows when you click the tab, and hides when you click another. Add the tabs, then make the labels, buttons and lines for each tab with that tab where you would pass the panel:
+
+```
+%tabs = Obj::named("MyTabs", "HudTabs", %panel, 14, 28);
+%rules = HudTabs::add(%tabs, "Rules");
+%opts = HudTabs::add(%tabs, "Options");
+%l = Obj::named("RulesText", "HudLabel", %rules, 14, 8, 300, 14);      // only on the Rules tab
+%b = Obj::named("OptButton", "HudButton", %opts, 14, 8, 200, 16);     // only on the Options tab
+```
+
+A tab's area starts 26 pixels under the row and fills the rest of the panel, so the `x, y` of what you put on a tab count from the top left of that area. Inside a tab it is the same as a panel: a click, a label's text and a line's push all work, and what is on a tab you are not looking at keeps its state. Controls you put on the panel itself (not on a tab) show on every tab. The mouse must be on, as for any button.
+
+#### HudTabs::add
+
+`HudTabs::add(%tabs, "label")`
+
+Add a tab and return it, to give to labels, buttons and lines as their panel. The first tab you add shows at once. Adding the same label again gives back the same tab, so running your script again is safe.
+
+```
+%rules = HudTabs::add(%tabs, "Rules");
+```
+
+#### HudTabs::select
+
+`HudTabs::select(%tabs, "label")`
+
+Show a tab, by its label or its number (1 is the first). A click on the tab does the same.
+
+```
+HudTabs::select(%tabs, "Options");
+```
+
+#### HudTabs::current
+
+`HudTabs::current(%tabs)`
+
+The label of the tab that shows now.
+
+```
+echo(HudTabs::current(%tabs));
+```
+
+#### HudTabs::onSelect
+
+`HudTabs::onSelect(%tabs, "Function", arg)`
+
+Call `Function(arg, label)` each time a tab is shown, for example to fill it with fresh numbers.
+
+```
+HudTabs::onSelect(%tabs, "MyMod::shown", "");
+```
+
+#### Obj::named HudBoxButton
+
+`Obj::named("MyButton", "HudBoxButton", %panel, x, y, width, "Label")`
+
+A clickable box with a border and centered text, the look of a tab. It is 20 pixels high and the border is the panel's frame color. Then:
+
+```
+HudBoxButton::onClick(%b, "MyMod::clicked", "some arg");    // MyMod::clicked(%arg, %label)
+HudBoxButton::setOn(%b, 1);                                      // 1 fills it green, 0 black
+HudBoxButton::setLabel(%b, "New text");
 ```
 
 #### Adding your own controls to a panel
@@ -4658,6 +4801,8 @@ config\
     cycle_demo.cs               step through a list, in order or at random
     profiles_demo.cs             switch between sets of settings
     when_demo.cs                do something when something happens
+    break_demo.cs                the take-a-break box
+    tabs_demo.cs                a panel with tabs, each with its own controls
     hub_demo.cs                 one key for all your panels
     scripts_demo.cs             the script manager window (needs the HUD manager)
     settings_demo.cs            a settings panel (needs the HUD manager)
@@ -4674,6 +4819,9 @@ config\
     MACkillPop.acs.cs         a custom sound for a mid-air on the flag carrier (uses std.listen and std.quiet)
   libs\
     lib.cs                    the import system
+    std.break\                a take-a-break reminder
+      library.cs
+      break.cs
     std.class\                classes, instances, mixins
       library.cs
       class.cs
@@ -4968,6 +5116,15 @@ Loaded once from `autoexec.cs`. It does not depend on any other library.
 
 ## 8. Reference: the standard libraries
 
+### `std.break`: reference
+
+```
+import("std.break");
+Break::every(120);   Break::ask();   Break::stop();
+```
+
+The box is two `HudPanel`s made on the first ask: `BreakDim`, a shaded panel (look 1) that `HudPanel::fill` stretches to the play screen's size each time, and `BreakPanel` (look 2, framed) with two `HudLabel` lines, centered by setting their position from `Text::width`, and two `HudBoxButton`s. The dim is attached first so it is under the box. `Break::every` keeps the minutes in `$Break::Minutes` and starts `Timer::every(BreakApp, "onTime", minutes * 60, 0)`; the id is in `$Break::Timer`. Yes calls `Break::observe`, which sends `remoteEval(2048, "SelectClient", getManagerId())`, then `menuSelect` with `changeteams` and `-2`: the same messages the game's menus send, handled by `remoteSelectClient`, `processMenuSelf` and `processMenuChangeTeams` in the server scripts, which answers "became an observer" (checked on the local test server). One second later `Break::cleanMenu` deletes the `CurServerMenu` the server pops up. Requires `std.hud` 1.5.
+
 ### `std.cmd`: reference
 
 ```
@@ -5200,6 +5357,10 @@ Map::incr(%f, "Zed");
 | `HudButton::setLabel(%b, text)`, `onClick(%b, "Fn", arg)`, `align(%b, "left")` | text, click function (called with `(arg, label)`), alignment |
 
 `HudButton` is a `FearGuiFormattedText` label with an unskinned `FearGui::FGUniversalButton` added after it. Only `FGUniversalButton` runs its `consoleCommand` on a click: `FGMenuItem` highlights but never runs it. A label added after the button would swallow the click. There is no hover look. The mouse must be on (`cursorOn(MainWindow)`). `<jc>` and `<jr>` are used for center and right alignment and have not been checked in game.
+
+### `std.hud` additions: tabs
+
+A tab's area is a `SimGui::Control` (the container the game's own screens use, as in FlappyBird) added to the panel with `HudKit::addChild`, below the tab row. `HudTab` objects (`Obj::named(key @ "P" @ i, "HudTab", panel, y, number)`) own it. A label, button or line whose panel is a tab goes through `HudKit::addChild(tabName, child)`, which sees `$HudKit::IsTab[tabName]` and uses `addToSet(Control::getId(tabName), child)`, so it lands inside the container and takes its position from it. The container's number is kept in `$HudKit::PageOf[name]`, and the number of the tab showing in `$HudKit::Cur[panelName]`. `HudKit::applyPages` hides every container but that one, and `HudPanel::setOpen` uses `HudKit::onPage` the same way, so expanding a minimized panel does not show the hidden tabs. The row is `HudButton`s (`key @ "H" @ i`) with `HudTabs::pick` as their click; a click gives `HudTabs::pick("tabsObject number", label)`. Each tab is a bordered `FGControl` box (filled dark green when selected) under its button, and the label is a `HudLabel` placed in the middle of the box, with the button on top of it, because the `<jc>` center tag did not center text in a button as small as a tab (checked in the game).
 
 ### `std.item`: reference
 
@@ -5712,6 +5873,8 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 24. Cycle and profile: `exec("demos\cycle_demo.cs"); CycleDemo::run();` and `exec("demos\profiles_demo.cs"); ProfilesDemo::run();` print the lines in their comments (checked in the game).
 25. When: `exec("demos\\when_demo.cs"); WhenDemo::run();` prints the `run:` lines, the rule list and the ticks in its comments (checked in the game).
 26. Hub: `exec("demos\\hub_demo.cs"); HubDemo::run();` opens a list with Scripts, When rules and Say hello; down and space opens When rules, and F7 opens and closes the list (checked in the game).
+27. Tabs: `exec("demos\tabs_demo.cs"); TabsDemo::run();` opens a panel with tabs Info, Colors and About; `TabsDemo::go("Colors")` switches, and each tab shows only its own controls (checked in the game with function calls; clicking the tabs and the button on Colors is for you to check).
+28. Break: `exec("demos\break_demo.cs"); BreakDemo::run();` dims the screen and shows the box in the middle; `HudBoxButton::click(Obj::named("BreakYes"), "")` puts you in observer mode ("became an observer" came back from the local server) and takes the box down (checked in the game with a function call; clicking Yes and No with the mouse is for you to check).
 
 ---
 
