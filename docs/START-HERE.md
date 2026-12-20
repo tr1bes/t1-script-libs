@@ -2400,12 +2400,20 @@ KeyMenu::open($Main);
 
 ### KeyMenu::claim
 
-`KeyMenu::claim("MyPanel::close")`
+`KeyMenu::claim("MyPanel::close")` or `KeyMenu::claim("MyPanel::close", "MyPanel::arrow")`
 
 For a panel that is not a menu (a clickable window, like Scripts and Settings). Call it when your panel opens. It closes any menu or other claiming panel that was open, so only one is open at a time, turns the mouse on, and makes escape call your close function.
 
+Give a second function to get the arrow keys too. While your panel is open, up, down, left and right call it with `"up"`, `"down"`, `"left"` or `"right"`; a slider does not move by itself when you press an arrow, so this is how a panel makes them work. `KeyMenu::release` stops them.
+
 ```
-KeyMenu::claim("MyPanel::close");
+KeyMenu::claim("MyPanel::close", "MyPanel::arrow");
+
+function MyPanel::arrow(%dir)
+{
+    if (%dir == "left") { MyPanel::change(-1); }
+    if (%dir == "right") { MyPanel::change(1); }
+}
 ```
 
 ### KeyMenu::release

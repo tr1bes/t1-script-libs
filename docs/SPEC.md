@@ -1693,7 +1693,7 @@ Everything in a panel is a child of one container, so the game cleans it all up 
 
 #### HudKit::color and HudKit::hex
 
-`HudKit::color` strips a leading `#`, and if six characters are left reads them as three hex bytes (`HudKit::byte`, upper or lower case) divided by 255; anything else is returned unchanged, so a Tribes color passes through. `HudKit::hex` is the reverse (each part times 255, rounded). `HudKit::onColor` returns `$HudKit::OnColor` through `HudKit::color`, or green when it is not set; `HudBoxButton::setOn` and the tab row use it. The border of a box button falls back to `$HudKit::FrameColor` before the green default. Demonstrated by `examples/TangerineStyle.acs.cs`.
+`HudKit::color` strips a leading `#`, and if six characters are left reads them as three hex bytes (`HudKit::byte`, upper or lower case) divided by 255; anything else is returned unchanged, so a Tribes color passes through. `HudKit::hex` is the reverse (each part times 255, rounded). `HudKit::onColor` returns `$HudKit::OnColor` through `HudKit::color`, or green when it is not set; `HudBoxButton::setOn` and the tab row use it. The border of a box button falls back to `$HudKit::FrameColor` before the green default.
 
 #### HudKit::overlay
 
@@ -2348,7 +2348,7 @@ KeyMenu::open($Main);
 
 #### KeyMenu::claim
 
-`KeyMenu::claim("MyPanel::close")`
+`KeyMenu::claim("MyPanel::close")` or `KeyMenu::claim("MyPanel::close", "MyPanel::arrow")`
 
 For a panel that is not a menu (a clickable window, like Scripts and Settings). Call it when your panel opens. It closes any menu or other claiming panel that was open, so only one is open at a time, turns the mouse on, and makes escape call your close function.
 
@@ -2359,6 +2359,8 @@ KeyMenu::claim("MyPanel::close");
 #### KeyMenu::release
 
 `KeyMenu::release("MyPanel::close")`
+
+With a second argument, `$KeyMenu::ArrowFn` is set (and cleared by `KeyMenu::release`). `KeyMenu::keysOn` binds left and right as well as up and down (default keys `left` and `right`, changeable with `KeyMenu::setKey("Left", ...)`); `KeyMenu::keyUp`, `keyDown`, `keyLeft` and `keyRight` call `Fn::call($KeyMenu::ArrowFn, dir)` when no menu is open. The game's own `FGSlider` does not move on arrow keys even when it has been clicked (checked in game), so a panel has to do it; make the slider with `active` "False", because an active one takes every key before the action map sees it (checked in game: no arrow or escape reached `KeyMenu` with one on screen). A panel with rows typically uses up and down to pick a row and left and right to change it (checked in game with a test panel: real arrow presses picked rows and moved a slider).
 
 The other half of `KeyMenu::claim`: call it when your panel closes, so the keys and the mouse are given back.
 
@@ -5634,7 +5636,7 @@ Settings::slider("Label", "$pref::MyMod::Below", 20, 90, 65);     // label, vari
 Settings::on("$pref::MyMod::On");   Settings::openKey("f9");   Settings::open();   Settings::close();   Settings::flip();
 ```
 
-A `HudPanel` (frame 2) whose rows start 28 pixels down, 20 pixels apart. A checkbox is an `FGUniversalButton` with `bitmapRoot "BTN_Checkbox"`, `isCheckbox`, `consoleVariable` and `mirrorConsoleVar`; it stores `True` or `False`. A slider is an `FGSlider` set to 0..1 whose command (`Settings::onSlide`) maps the value to the range and writes it. Variables named `$pref::` are saved by the game to `ClientPrefs.cs`. Variables are read and written with `eval`. `$Settings::X`, `Y`, `Width`, `Rows` and `Cursor` change the panel.
+A `HudPanel` (frame 2) whose rows start 28 pixels down, 20 pixels apart. A checkbox is an `FGUniversalButton` with `bitmapRoot "BTN_Checkbox"`, `isCheckbox`, `consoleVariable` and `mirrorConsoleVar`; it stores `True` or `False`. A slider is an `FGSlider` set to 0..1 whose command (`Settings::onSlide`) maps the value to the range and writes it. Sliders are made with `active` "False": an active `FGSlider` took every key, escape and the arrows included, so no panel key worked while one was on screen, and an inactive one still takes clicks (both checked in game). A slider ignores a value set before it has been on the screen, so `Settings::open` places the sliders (`Settings::placeAll`) 0.2 seconds after showing the panel. Variables named `$pref::` are saved by the game to `ClientPrefs.cs`. Variables are read and written with `eval`. `$Settings::X`, `Y`, `Width`, `Rows` and `Cursor` change the panel.
 
 ### `std.signal`: reference
 

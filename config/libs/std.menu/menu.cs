@@ -32,7 +32,10 @@
 // KeyMenu::bindKey("m", "Command();")   bind any key to a command, for the whole game
 // KeyMenu::onDelete(%menu, "Function")             the delete key calls it for the chosen item, with (arg, label)
 // KeyMenu::select(%menu, 3)                        move the choice to item 3
-// KeyMenu::setKey("Up", "up")    change a key: Up, Down, Select, Back or Delete
+// KeyMenu::claim("Panel::close", "Panel::arrow")   for a panel that is not a menu: escape calls the first
+//                                               function, and up, down, left, right call the second with
+//                                               "up", "down", "left" or "right". KeyMenu::release("Panel::close") gives them back.
+// KeyMenu::setKey("Up", "up")    change a key: Up, Down, Left, Right, Select, Back or Delete
 //
 // Hand-driven (handy for testing): KeyMenu::keyUp(); KeyMenu::keyDown(); KeyMenu::keySelect();
 //
@@ -311,11 +314,12 @@ function KeyMenu::dropClaim()
     }
 }
 
-function KeyMenu::claim(%closeFn)
+function KeyMenu::claim(%closeFn, %arrowFn)
 {
     if (!Str::eq($KeyMenu::Claimed, %closeFn)) {
         KeyMenu::dropClaim();
     }
+    $KeyMenu::ArrowFn = %arrowFn;
     KeyMenu::close();                     // menus that are open
     $KeyMenu::Claimed = %closeFn;
     KeyMenu::keysOn();                    // escape (the Back key) now closes the panel
@@ -328,6 +332,7 @@ function KeyMenu::release(%closeFn)
         return;
     }
     $KeyMenu::Claimed = "";
+    $KeyMenu::ArrowFn = "";
     if (!KeyMenu::isOpen()) {
         KeyMenu::keysOff();
     }
@@ -350,6 +355,8 @@ function KeyMenu::key(%which)
     }
     if (%which == "Up")     { return "up"; }
     if (%which == "Down")   { return "down"; }
+    if (%which == "Left")   { return "left"; }
+    if (%which == "Right")  { return "right"; }
     if (%which == "Select") { return "space"; }
     if (%which == "Delete") { return "delete"; }
     return "escape";
@@ -389,6 +396,8 @@ function KeyMenu::keysOn()
     PushActionMap("stdMenuMap.sae");
     KeyMenu::bindOne(KeyMenu::key("Up"), "KeyMenu::keyUp();");
     KeyMenu::bindOne(KeyMenu::key("Down"), "KeyMenu::keyDown();");
+    KeyMenu::bindOne(KeyMenu::key("Left"), "KeyMenu::keyLeft();");
+    KeyMenu::bindOne(KeyMenu::key("Right"), "KeyMenu::keyRight();");
     KeyMenu::bindOne(KeyMenu::key("Select"), "KeyMenu::keySelect();");
     KeyMenu::bindOne(KeyMenu::key("Back"), "KeyMenu::back();");
     KeyMenu::bindOne(KeyMenu::key("Delete"), "KeyMenu::keyDelete();");
@@ -451,11 +460,30 @@ function KeyMenu::openKey(%m, %key)
     KeyMenu::bindKey(%key, "KeyMenu::toggle(" @ %m @ ");");
 }
 
+// left and right: for a panel's own function (see KeyMenu::claim); a menu does not use them
+function KeyMenu::keyLeft()
+{
+    KeyMenu::arrow("left");
+}
+
+function KeyMenu::keyRight()
+{
+    KeyMenu::arrow("right");
+}
+
+function KeyMenu::arrow(%dir)
+{
+    if (String::len($KeyMenu::ArrowFn) > 0 && !KeyMenu::isOpen()) {
+        Fn::call($KeyMenu::ArrowFn, %dir);
+    }
+}
+
 function KeyMenu::keyUp()
 {
     KeyMenu::say("up");
     %m = KeyMenu::current();
     if (String::len(%m) == 0) {
+        KeyMenu::arrow("up");
         return;
     }
     %n = Obj::get(%m, "n");
@@ -476,6 +504,7 @@ function KeyMenu::keyDown()
     KeyMenu::say("down");
     %m = KeyMenu::current();
     if (String::len(%m) == 0) {
+        KeyMenu::arrow("down");
         return;
     }
     %n = Obj::get(%m, "n");

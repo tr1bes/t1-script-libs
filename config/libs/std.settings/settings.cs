@@ -158,7 +158,7 @@ function Settings::slider(%label, %var, %min, %max, %default)
     %s.maxVal = "1";
     %s.numDiscreteValues = "0";
     %s.consoleCommand = "Settings::onSlide(" @ %i @ ");";
-    %s.active = "True";
+    %s.active = "False";                   // still clicks; "True" takes every key, escape too (checked in game)
     FGSlider::setDiscretePositions("SettingsS" @ %i, 0);
     Settings::control("SettingsV" @ %i, FearGuiFormattedText, $Settings::Width - 54, %y, 44, 16);
     Settings::place(%i);
@@ -187,16 +187,22 @@ function Settings::onSlide(%i)
     Control::SetValue("SettingsV" @ %i, "<f1>" @ %v);
 }
 
-function Settings::open()
+// put every slider where its variable says (a script may have changed one)
+function Settings::placeAll()
 {
     for (%i = 0; %i < $Settings::N; %i++) {
         if ($Settings::Max[%i] != "" && $Settings::Max[%i] != $Settings::Min[%i]) {
-            Settings::place(%i);              // a script may have changed the variable
+            Settings::place(%i);
         }
     }
+}
+
+function Settings::open()
+{
     HudPanel::expand(Settings::panel());
     HudPanel::center(Settings::panel());
     HudPanel::show(Settings::panel());
+    schedule("Settings::placeAll();", 0.2); // a slider takes a value only once it has been on the screen a moment
     KeyMenu::claim("Settings::close");      // closes other panels; escape closes this one
     cursorOn(MainWindow);
     $Settings::Open = 1;
