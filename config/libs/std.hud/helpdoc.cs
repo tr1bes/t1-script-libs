@@ -28,6 +28,8 @@ Help::add("std.hud", "Obj::named HudPanel", "Obj::named(\"MyPanel\", \"HudPanel\
 Help::line("$P = Obj::named(\"MyPanel\", \"HudPanel\", 200, 100, 240, 90, 2);");
 Help::line("HudPanel::setTitle($P, \"My panel\");");
 Help::add("std.hud", "HudPanel::setTitle", "HudPanel::setTitle(%panel, \"text\")", "Set the title on the tab. The tab fits itself to the title each time you change it; a title too long for the panel is cut with \"...\". A framed panel needs a width of at least 150. The content area starts 28 pixels from the top of the panel, below the tab.");
+Help::add("std.hud", "HudPanel::center", "HudPanel::center(%panel)", "Move the panel to the middle of the screen. Call it when you open the panel. Menus, the scripts list and the settings panel do this for you each time they open, so a panel you dragged comes back to the middle.");
+Help::line("HudPanel::center($P);");
 Help::add("std.hud", "HudPanel::setColor", "HudPanel::setColor(%panel, \"0.2 0.7 1\")", "Change the color of the outline and the tab border. The three numbers are red, green and blue, each 0 to 1.");
 Help::add("std.hud", "HudPanel::collapse, expand and toggle", "HudPanel::toggle(%panel)", "HudPanel::collapse(%panel) and HudPanel::expand(%panel) do each half. Minimize shrinks the panel to its title tab and hides everything else; expand brings it back at its original height. Clicking the - box does toggle for you.");
 Help::add("std.hud", "HudPanel::onClose", "HudPanel::onClose(%panel, \"Function\", arg)", "The x on the tab hides the panel. If you set a function with onClose, it is called afterward with (arg), so you can free keys or turn the mouse off. HudPanel::close(%panel) does the same from your own code.");

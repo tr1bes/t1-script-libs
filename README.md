@@ -56,6 +56,7 @@ Obj::new("Greeter");
 | `std.goals` | be told when a stat reaches a number |
 | `std.help` | look up a library function from inside the game |
 | `std.hook` | run your function before or after another one, change its arguments or result, or stop it |
+| `std.hub` | one key that opens a list of your panels (scripts, settings, when rules, your own): Hub::openKey("F7") |
 | `std.hud` | `HudBox`, a box with text on screen (needs a `Hud::New` manager script) |
 | `std.item` | count and use the items you carry: Item::count, has, useIf |
 | `std.list` | lists, with sorting, joining and splitting |
@@ -67,7 +68,7 @@ Obj::new("Greeter");
 | `std.once` | run something only one time per map, per match or per session |
 | `std.phase` | offline, loading, warmup, playing or ended, with a signal when it changes |
 | `std.pile` | a pile of items, last in first out (named Pile to avoid clashing with other Stack:: scripts) |
-| `std.profile` | named sets of variable values, applied in one call or when a map loads |
+| `std.profiles` | named sets of variable values, applied in one call or when a map loads |
 | `std.queue` | a line of items, first in first out, with a one-at-a-time hand out |
 | `std.quiet` | keep a server's sound from playing: Quiet::always("buysell"), Quiet::next("buysell") |
 | `std.roster` | who is on the server and which team they are on, kept up to date |

@@ -4,7 +4,7 @@
 //   SelfTest::run();
 //
 // It tests std.list, std.map, std.set, std.queue, std.pile, std.textfit,
-// std.hook, std.once, std.mock, std.trace, std.help, std.cycle, std.profile and std.when. Nothing here touches the live game: stats, session, goals, phase and
+// std.hook, std.once, std.mock, std.trace, std.help, std.cycle, std.profiles and std.when. Nothing here touches the live game: stats, session, goals, phase and
 // the HUD libraries are tried with their own demos instead, because they would
 // reset or draw on the real game.
 //
@@ -24,7 +24,7 @@ import("std.mock");
 import("std.trace");
 import("std.help");
 import("std.cycle");
-import("std.profile");
+import("std.profiles");
 import("std.when");
 
 // ---- std.list
@@ -281,28 +281,28 @@ function SelfTest::profile()
 {
     $SelfTest::PSens = 1;
     $SelfTest::PZoom = "False";
-    Profile::set("stSniper", "$SelfTest::PSens", 0.3);
-    Profile::set("stSniper", "$SelfTest::PZoom", "True");
-    Profile::set("stSniper", "$SelfTest::PSens", 0.4);      // same variable again: replaced, not added
-    Assert::true(Profile::exists("stSniper"), "exists");
-    Assert::equal(Profile::apply("stSniper"), 2, "apply gives the number of variables");
+    Profiles::set("stSniper", "$SelfTest::PSens", 0.3);
+    Profiles::set("stSniper", "$SelfTest::PZoom", "True");
+    Profiles::set("stSniper", "$SelfTest::PSens", 0.4);      // same variable again: replaced, not added
+    Assert::true(Profiles::exists("stSniper"), "exists");
+    Assert::equal(Profiles::apply("stSniper"), 2, "apply gives the number of variables");
     Assert::equal($SelfTest::PSens, 0.4, "number set");
     Assert::equal($SelfTest::PZoom, "True", "text set");
-    Assert::equal(Profile::current(), "stSniper", "current");
+    Assert::equal(Profiles::current(), "stSniper", "current");
     $SelfTest::PSens = 7;
-    Profile::capture("stNow", "$SelfTest::PSens $SelfTest::PZoom");
+    Profiles::capture("stNow", "$SelfTest::PSens $SelfTest::PZoom");
     $SelfTest::PSens = 9;
-    Profile::apply("stNow");
+    Profiles::apply("stNow");
     Assert::equal($SelfTest::PSens, 7, "capture keeps the value from then");
-    Profile::byMap("SelfTestMap", "stSniper");
-    ProfileTracker::onMapLoaded(0, "selftestmap", "CTF");     // the handler the game event calls
-    Assert::equal(Profile::current(), "stSniper", "a map rule applies its profile (case does not matter)");
+    Profiles::byMap("SelfTestMap", "stSniper");
+    ProfilesTracker::onMapLoaded(0, "selftestmap", "CTF");     // the handler the game event calls
+    Assert::equal(Profiles::current(), "stSniper", "a map rule applies its profile (case does not matter)");
     Assert::equal($SelfTest::PSens, 0.4, "map rule set the values");
-    Assert::equal(Profile::apply("noSuchProfile"), 0, "unknown profile gives 0");
-    Profile::remove("stSniper");
-    Profile::remove("stNow");
-    Assert::equal(Profile::forMap("SelfTestMap"), "", "removing a profile removes its map rule");
-    Assert::equal(Profile::count(), $SelfTest::Profiles, "no profiles left");
+    Assert::equal(Profiles::apply("noSuchProfile"), 0, "unknown profile gives 0");
+    Profiles::remove("stSniper");
+    Profiles::remove("stNow");
+    Assert::equal(Profiles::forMap("SelfTestMap"), "", "removing a profile removes its map rule");
+    Assert::equal(Profiles::count(), $SelfTest::Profiles, "no profiles left");
 }
 
 function SelfTest::whenName(%cl)
@@ -355,7 +355,7 @@ function SelfTest::when()
 function SelfTest::run()
 {
     $SelfTest::Hooks = Hook::count();            // hooks other scripts already made are not ours to count
-    $SelfTest::Profiles = Profile::count();
+    $SelfTest::Profiles = Profiles::count();
     Test::clear();
     Test::add("libs", "std.list", "SelfTest::list");
     Test::add("libs", "std.map", "SelfTest::map");
@@ -369,7 +369,7 @@ function SelfTest::run()
     Test::add("libs", "std.trace", "SelfTest::trace");
     Test::add("libs", "std.help", "SelfTest::help");
     Test::add("libs", "std.cycle", "SelfTest::cycle");
-    Test::add("libs", "std.profile", "SelfTest::profile");
+    Test::add("libs", "std.profiles", "SelfTest::profile");
     Test::add("libs", "std.when", "SelfTest::when");
     return Test::run();
 }

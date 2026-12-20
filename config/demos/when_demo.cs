@@ -9,6 +9,10 @@
 
 import("std.when");
 
+// To put the toast near the bottom of the screen, set these before the first toast
+// (pixels from the top left; this example is for a 2560 x 1440 screen):
+//   $Toast::Lines = 1;  $Toast::X = 1060;  $Toast::Y = 1240;
+
 // turns a client number into a name, so no server is needed
 function WhenDemo::name(%cl)
 {

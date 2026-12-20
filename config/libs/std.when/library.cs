@@ -1,4 +1,4 @@
-Library::declare("std.when", "1.0.0");
+Library::declare("std.when", "1.1.0");
 Library::requires("std.class", "1.0");
 Library::requires("std.events", "1.1");
 Library::requires("std.hook", "1.0");
@@ -6,5 +6,6 @@ Library::requires("std.listen", "1.1");
 Library::requires("std.watch", "1.0");
 Library::requires("std.timer", "1.2");
 Library::requires("std.toast", "1.0");
+Library::requires("std.menu", "1.5");
 Library::provides("When WhenTracker");
 Library::files("when.cs");

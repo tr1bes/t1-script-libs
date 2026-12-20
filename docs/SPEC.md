@@ -126,6 +126,13 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Hook::has](#hookhas)
   - [Hook::count](#hookcount)
   - [Hook::list](#hooklist)
+- [std.hub: one key for all your panels](#stdhub-one-key-for-all-your-panels)
+  - [Hub::openKey](#hubopenkey)
+  - [Hub::add](#hubadd)
+  - [Hub::remove](#hubremove)
+  - [Hub::open](#hubopen)
+  - [Hub::close](#hubclose)
+  - [Hub::flip](#hubflip)
 - [std.hud: boxes on screen](#stdhud-boxes-on-screen)
   - [Obj::named HudBox](#objnamed-hudbox)
   - [HudBox::setTitle](#hudboxsettitle)
@@ -141,6 +148,7 @@ A note on the examples: `%name` variables only last for one function or one type
 - [std.hud panels: a titled frame with buttons](#stdhud-panels-a-titled-frame-with-buttons)
   - [Obj::named HudPanel](#objnamed-hudpanel)
   - [HudPanel::setTitle](#hudpanelsettitle)
+  - [HudPanel::center](#hudpanelcenter)
   - [HudPanel::setColor](#hudpanelsetcolor)
   - [HudPanel::collapse, expand and toggle](#hudpanelcollapse-expand-and-toggle)
   - [HudPanel::onClose](#hudpanelonclose)
@@ -207,12 +215,16 @@ A note on the examples: `%name` variables only last for one function or one type
   - [KeyMenu::add](#keymenuadd)
   - [KeyMenu::addMenu](#keymenuaddmenu)
   - [KeyMenu::keepOpen](#keymenukeepopen)
+  - [KeyMenu::onDelete](#keymenuondelete)
   - [KeyMenu::open](#keymenuopen)
+  - [KeyMenu::claim](#keymenuclaim)
+  - [KeyMenu::release](#keymenurelease)
   - [KeyMenu::close](#keymenuclose)
   - [KeyMenu::back](#keymenuback)
   - [KeyMenu::toggle](#keymenutoggle)
   - [KeyMenu::openKey](#keymenuopenkey)
   - [KeyMenu::isOpen](#keymenuisopen)
+  - [KeyMenu::select](#keymenuselect)
   - [KeyMenu::title](#keymenutitle)
   - [KeyMenu::setKey](#keymenusetkey)
   - [KeyMenu::bindKey](#keymenubindkey)
@@ -243,16 +255,16 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Pile::isEmpty](#pileisempty)
   - [Pile::clear](#pileclear)
   - [Pile::destroy](#piledestroy)
-- [std.profile: switch between sets of settings](#stdprofile-switch-between-sets-of-settings)
-  - [Profile::set](#profileset)
-  - [Profile::capture](#profilecapture)
-  - [Profile::apply](#profileapply)
-  - [Profile::byMap](#profilebymap)
-  - [Profile::noMap](#profilenomap)
-  - [Profile::current](#profilecurrent)
-  - [Profile::exists](#profileexists)
-  - [Profile::list](#profilelist)
-  - [Profile::remove](#profileremove)
+- [std.profiles: switch between sets of settings](#stdprofiles-switch-between-sets-of-settings)
+  - [Profiles::set](#profilesset)
+  - [Profiles::capture](#profilescapture)
+  - [Profiles::apply](#profilesapply)
+  - [Profiles::byMap](#profilesbymap)
+  - [Profiles::noMap](#profilesnomap)
+  - [Profiles::current](#profilescurrent)
+  - [Profiles::exists](#profilesexists)
+  - [Profiles::list](#profileslist)
+  - [Profiles::remove](#profilesremove)
 - [std.queue: a line of items](#stdqueue-a-line-of-items)
   - [Queue::create](#queuecreate)
   - [Queue::push](#queuepush)
@@ -409,6 +421,8 @@ A note on the examples: `%name` variables only last for one function or one type
   - [When::list](#whenlist)
   - [When::off](#whenoff)
   - [When::on](#whenon)
+  - [When::panel](#whenpanel)
+  - [When::panelKey](#whenpanelkey)
   - [When::remove](#whenremove)
   - [When::clear](#whenclear)
   - [When::count](#whencount)
@@ -1218,6 +1232,76 @@ To try everything without a game: `exec("demos\\hook_demo.cs"); HookDemo::run();
 
 ---
 
+### std.hub: one key for all your panels
+
+One key opens a short list of your panels: Scripts, Settings and When rules show up by themselves when their library is loaded, and you can add your own. Up and down choose, space opens the panel, escape closes the list. It needs your HUD manager script, like `std.menu`.
+
+```
+import("std.hub");
+```
+
+#### Hub::openKey
+
+`Hub::openKey("F7")`
+
+A key that opens and closes the list. Call it once from your script.
+
+```
+Hub::openKey("F7");
+```
+
+#### Hub::add
+
+`Hub::add("label", "Function")`
+
+Add a panel to the list. The function is called with no arguments after the list closes. Adding the same label again only changes its function, so running your script again is safe.
+
+```
+Hub::add("My panel", "MyMod::openPanel");
+```
+
+#### Hub::remove
+
+`Hub::remove("label")`
+
+Take a panel out of the list. This works for the built-in ones too, such as "Settings".
+
+```
+Hub::remove("Settings");
+```
+
+#### Hub::open
+
+`Hub::open()`
+
+Show the list. It is built each time, so a library you imported since the last time shows up.
+
+```
+Hub::open();
+```
+
+#### Hub::close
+
+`Hub::close()`
+
+Close the list.
+
+```
+Hub::close();
+```
+
+#### Hub::flip
+
+`Hub::flip()`
+
+Open the list, or close it if it is open.
+
+```
+Hub::flip();
+```
+
+To try it: `exec("demos\\hub_demo.cs"); HubDemo::run();`. It opens the list and binds F7; the comments in that file say what to press.
+
 ### std.hud: boxes on screen
 
 A `HudBox` is a box on the play screen with text in it. It sits on top of the HUD manager script you already load (the one with `Hud::New`), and it adds itself to the play screen when you create it.
@@ -1372,6 +1456,16 @@ HudPanel::setTitle($P, "My panel");
 `HudPanel::setTitle(%panel, "text")`
 
 Set the title on the tab. The tab fits itself to the title each time you change it; a title too long for the panel is cut with "...". A framed panel needs a width of at least 150. The content area starts 28 pixels from the top of the panel, below the tab.
+
+#### HudPanel::center
+
+`HudPanel::center(%panel)`
+
+Move the panel to the middle of the screen. Call it when you open the panel. Menus, the scripts list and the settings panel do this for you each time they open, so a panel you dragged comes back to the middle.
+
+```
+HudPanel::center($P);
+```
 
 #### HudPanel::setColor
 
@@ -2005,7 +2099,7 @@ A list menu that you move through with the keyboard. It needs your HUD manager s
 import("std.menu");
 ```
 
-While a menu is open, **up** and **down** move, **space** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. Like any T1 key bind, each key gets a make line (pressed) and a break line (released); the break lines do nothing. Enter did not work as the picking key (its name is not `return`), so space is the default; change it with `KeyMenu::setKey("Select", "key")` before opening a menu.
+While a menu is open, **up** and **down** move, **space** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. Like any T1 key bind, each key gets a make line (pressed) and a break line (released); the break lines do nothing. Enter did not work as the picking key (its name is not `return`), so space is the default; change it with `KeyMenu::setKey("Select", "key")` before opening a menu. The mouse is turned on (`cursorOn(MainWindow)`) while a menu is open and off again when the last one closes, because the panels are clicked too.
 
 To open a menu with a key, call this once from your script. Nothing goes in `config.cs`:
 
@@ -2058,6 +2152,16 @@ Make the menu stay open after something is picked, which suits toggles. Use 0 to
 KeyMenu::keepOpen($Main, 1);
 ```
 
+#### KeyMenu::onDelete
+
+`KeyMenu::onDelete(%menu, "Function")`
+
+Make the delete key do something for the chosen item. The function gets the item's argument and label, as with `KeyMenu::add`. The menu stays open, so redraw it from your function if the list changed.
+
+```
+KeyMenu::onDelete($Main, "MyMod::remove");
+```
+
 #### KeyMenu::open
 
 `KeyMenu::open(%menu)`
@@ -2066,6 +2170,26 @@ Show a menu and start listening for its keys.
 
 ```
 KeyMenu::open($Main);
+```
+
+#### KeyMenu::claim
+
+`KeyMenu::claim("MyPanel::close")`
+
+For a panel that is not a menu (a clickable window, like Scripts and Settings). Call it when your panel opens. It closes any menu or other claiming panel that was open, so only one is open at a time, turns the mouse on, and makes escape call your close function.
+
+```
+KeyMenu::claim("MyPanel::close");
+```
+
+#### KeyMenu::release
+
+`KeyMenu::release("MyPanel::close")`
+
+The other half of `KeyMenu::claim`: call it when your panel closes, so the keys and the mouse are given back.
+
+```
+KeyMenu::release("MyPanel::close");
 ```
 
 #### KeyMenu::close
@@ -2116,6 +2240,16 @@ KeyMenu::openKey($Main, "m");
 
 ```
 if (KeyMenu::isOpen()) { echo("a menu is open"); }
+```
+
+#### KeyMenu::select
+
+`KeyMenu::select(%menu, 3)`
+
+Move the choice to item 3 (counting from 0). It is kept inside the list and scrolled into view.
+
+```
+KeyMenu::select($Main, 0);
 ```
 
 #### KeyMenu::title
@@ -2468,108 +2602,108 @@ To try it: `exec("demos\\pile_demo.cs"); PileDemo::run();`.
 
 ---
 
-### std.profile: switch between sets of settings
+### std.profiles: switch between sets of settings
 
 A profile is a name and a list of variables with the values they should have. Apply a profile to set them all in one call, or tell the library to apply one by itself when a map loads.
 
 ```
-import("std.profile");
+import("std.profiles");
 ```
 
-A profile only sets the variables you put in it, so profiles can overlap. Use `$pref::` variables (see `std.settings`) to have the values remembered between games. Values are text or numbers and must not contain a double quote. Names, variables and map names are not case sensitive. Write your `Profile::set` lines in a script that runs at every start: the profiles themselves are not saved, only the values the variables end up with.
+A profile only sets the variables you put in it, so profiles can overlap. Use `$pref::` variables (see `std.settings`) to have the values remembered between games. Values are text or numbers and must not contain a double quote. Names, variables and map names are not case sensitive. Write your `Profiles::set` lines in a script that runs at every start: the profiles themselves are not saved, only the values the variables end up with.
 
-#### Profile::set
+#### Profiles::set
 
-`Profile::set("profile", "$variable", value)`
+`Profiles::set("profile", "$variable", value)`
 
 Add a variable and its value to a profile. The profile is made the first time. Setting the same variable again replaces its value.
 
 ```
-Profile::set("sniper", "$pref::Sens", 0.3);
-Profile::set("sniper", "$pref::Zoom", "True");
+Profiles::set("sniper", "$pref::Sens", 0.3);
+Profiles::set("sniper", "$pref::Zoom", "True");
 ```
 
-#### Profile::capture
+#### Profiles::capture
 
-`Profile::capture("profile", "$var1 $var2")`
+`Profiles::capture("profile", "$var1 $var2")`
 
 Make a profile from what the variables hold right now. Give the names separated by spaces. Handy after you have tuned things by hand.
 
 ```
-Profile::capture("mine", "$pref::Sens $pref::Zoom");
+Profiles::capture("mine", "$pref::Sens $pref::Zoom");
 ```
 
-#### Profile::apply
+#### Profiles::apply
 
-`Profile::apply("profile")`
+`Profiles::apply("profile")`
 
 Set every variable in the profile. Returns how many were set, or 0 (and prints a message) if there is no such profile.
 
 ```
-Profile::apply("sniper");
+Profiles::apply("sniper");
 ```
 
-#### Profile::byMap
+#### Profiles::byMap
 
-`Profile::byMap("MapName", "profile")`
+`Profiles::byMap("MapName", "profile")`
 
 Apply the profile by itself whenever that map loads. A second call for the same map replaces the first.
 
 ```
-Profile::byMap("Raindance", "sniper");
+Profiles::byMap("Raindance", "sniper");
 ```
 
-#### Profile::noMap
+#### Profiles::noMap
 
-`Profile::noMap("MapName")`
+`Profiles::noMap("MapName")`
 
 Remove the rule for a map.
 
 ```
-Profile::noMap("Raindance");
+Profiles::noMap("Raindance");
 ```
 
-#### Profile::current
+#### Profiles::current
 
-`Profile::current()`
+`Profiles::current()`
 
 The name of the profile applied last, or nothing if none has been.
 
 ```
-echo(Profile::current());
+echo(Profiles::current());
 ```
 
-#### Profile::exists
+#### Profiles::exists
 
-`Profile::exists("profile")`
+`Profiles::exists("profile")`
 
 1 if there is a profile with that name, otherwise 0.
 
 ```
-if (Profile::exists("sniper")) { Profile::apply("sniper"); }
+if (Profiles::exists("sniper")) { Profiles::apply("sniper"); }
 ```
 
-#### Profile::list
+#### Profiles::list
 
-`Profile::list()`
+`Profiles::list()`
 
 Print every profile with its variables, the map rules and the current profile.
 
 ```
-Profile::list();
+Profiles::list();
 ```
 
-#### Profile::remove
+#### Profiles::remove
 
-`Profile::remove("profile")`
+`Profiles::remove("profile")`
 
 Forget a profile, and the map rules that use it.
 
 ```
-Profile::remove("sniper");
+Profiles::remove("sniper");
 ```
 
-To try it: `exec("demos\\profile_demo.cs"); ProfileDemo::run();`. The comments in that file show what is printed.
+To try it: `exec("demos\\profiles_demo.cs"); ProfilesDemo::run();`. The comments in that file show what is printed.
 
 ---
 
@@ -3006,7 +3140,7 @@ Scripts::openKey("f10");
 
 #### The window
 
-Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(restart)` until the next start. A script that is off and was never loaded says `(off)`. A script that is on but was not loaded yet also says `(restart)`. If you have more scripts than fit, use the arrows at the bottom. The `-` box minimizes and the `x` box in the top right corner closes, like any framed panel. The mouse is turned on while the window is open; set `$Scripts::Cursor = 0` if you manage the mouse yourself.
+Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(restart)` until the next start. A script that is off and was never loaded says `(off)`. A script that is on but was not loaded yet also says `(restart)`. If you have more scripts than fit, use the arrows at the bottom. The `-` box minimizes and the `x` box in the top right corner closes, like any framed panel. The mouse is turned on while the window is open.
 
 #### Scripts::openKey, open, close and flip
 
@@ -3308,7 +3442,7 @@ Add a slider: label, variable, minimum, maximum and default. If both ends are wh
 
 `Settings::openKey("f9")`
 
-Makes a key that opens and closes the panel. Or call `Settings::open()`, `Settings::close()` or `Settings::flip()` yourself. Adding the same variable again only changes its label, so reloading your script is safe. To move or size the panel set `$Settings::X`, `$Settings::Y` and `$Settings::Width` before the first call; `$Settings::Rows` is how many rows it has (default 8). If your setup needs the mouse turned on, set `$Settings::Cursor = 1` and open and close do it for you.
+Makes a key that opens and closes the panel. Or call `Settings::open()`, `Settings::close()` or `Settings::flip()` yourself. Adding the same variable again only changes its label, so reloading your script is safe. To move or size the panel set `$Settings::X`, `$Settings::Y` and `$Settings::Width` before the first call; `$Settings::Rows` is how many rows it has (default 8). Open turns the mouse on and close turns it off again.
 
 To try it: `exec("demos\\settings_demo.cs"); SettingsDemo::run();`.
 
@@ -4222,6 +4356,26 @@ Switch rule 3 on again.
 When::on(3);
 ```
 
+#### When::panel
+
+`When::panel()`
+
+Open a list of every rule on screen. Up and down choose a rule, space turns it on or off, delete removes it and escape closes the panel. It shows `[x]` for a rule that is on and `[ ]` for one that is off.
+
+```
+When::panel();
+```
+
+#### When::panelKey
+
+`When::panelKey("F8")`
+
+A key that opens and closes the rules panel. Call it once from your script.
+
+```
+When::panelKey("F8");
+```
+
 #### When::remove
 
 `When::remove(3)`
@@ -4502,8 +4656,9 @@ config\
     my_events_demo.cs           onMyKill, onMyDeath and the other "my" events
     quiet_demo.cs               muting a server's sound
     cycle_demo.cs               step through a list, in order or at random
-    profile_demo.cs             switch between sets of settings
+    profiles_demo.cs             switch between sets of settings
     when_demo.cs                do something when something happens
+    hub_demo.cs                 one key for all your panels
     scripts_demo.cs             the script manager window (needs the HUD manager)
     settings_demo.cs            a settings panel (needs the HUD manager)
   examples\
@@ -4591,9 +4746,9 @@ config\
     std.cycle\                step through a list
       library.cs
       cycle.cs
-    std.profile\              switch between sets of settings
+    std.profiles\              switch between sets of settings
       library.cs
-      profile.cs
+      profiles.cs
     std.when\                 do something when something happens
       library.cs
       when.cs
@@ -4627,6 +4782,9 @@ config\
     std.goals\                be told when a stat reaches a number
       library.cs
       goals.cs
+    std.hub\                  one key for all your panels
+      library.cs
+      hub.cs
     std.hud\                  HUD panels, labels and feeds (sits on the Hud.cs manager)
       library.cs
       hud.cs
@@ -4918,6 +5076,15 @@ Hook::has("MyMod::hook");   Hook::count();   Hook::list();
 
 A thin layer over the game's function extending (`fn.attach(target, before|after)` and `fn.detach()`, confirmed by `tests\probe_engine.cs` with plain names, `::` names and names built from text through `eval`). Your hook function does the work and needs the **same parameters** as its target: a before hook changes the target's arguments by assigning to them, can `halt "value"` to stop the call (after hooks are then skipped), and an after hook reads `%ret` and calls `return_chained`. Functions marked `noextend` cannot be hooked. The library checks that the hook function exists (`isFunction`), warns if the target is not a known function, records each hook as target, function and `before` or `after` in `$Hook::*`, refuses to attach one function to two targets, and re-attaches an identical pair, which keeps re-running a script safe. A hook that does not fit its target makes the game print an error and not attach; the library cannot detect that, so it still appears in `Hook::list` until `Hook::remove`. Requires `std.class`.
 
+### `std.hub`: reference
+
+```
+import("std.hub");
+Hub::openKey("F7");   Hub::add("label", "Function");   Hub::open();
+```
+
+The list is one `KeyMenu` (the object `HubMenu`, built by `Obj::named`) filled again on every `Hub::open`, so it needs no events. The built-in items are chosen with `isFunction`: `Scripts::open`, `Settings::open` and `When::panel`. Added items are kept in `$Hub::Label[i]` and `$Hub::Fn[i]`; a built-in one taken away with `Hub::remove` is remembered in `$Hub::Skipped` as `|label|`. Every item calls `Hub::go`, which calls the function after the menu has closed, so a panel that is a key menu can open itself. `Hub::openKey` uses `KeyMenu::bindKey`, so the same key closes any open menu. Requires `std.menu` 1.5.
+
 ### `std.hud`: on-screen pieces
 
 Sits on top of the HUD manager script most T1 setups already load (the one providing `Hud::New`, `Hud::New::Shaded` and `Hud::Add`). It does not replace it.
@@ -5176,14 +5343,14 @@ Pile::size(%s);   Pile::isEmpty(%s);   Pile::clear(%s);   Pile::destroy(%s);
 
 A pile (stack) with a name that avoids clashing with other scripts' `Stack::` functions (T1 ignores letter case). Items sit in `$Pile::Item[id_n]` with one size counter; push and pop touch only the top. Requires `std.class`.
 
-### `std.profile`: reference
+### `std.profiles`: reference
 
 ```
-import("std.profile");
-Profile::set("p", "$var", value);   Profile::apply("p");   Profile::byMap("Map", "p");   Profile::capture("p", "$a $b");
+import("std.profiles");
+Profiles::set("p", "$var", value);   Profiles::apply("p");   Profiles::byMap("Map", "p");   Profiles::capture("p", "$a $b");
 ```
 
-Profiles are kept in `$Profile::Name[i]`, with their variables in `$Profile::Var[i_j]` and values in `$Profile::Val[i_j]`. `Profile::apply` sets each variable with `eval(var @ " = \"" @ value @ "\";")`, which is why a value cannot hold a double quote, and `Profile::capture` reads one with `eval("$Profile::Tmp = " @ var @ ";")`. Map rules are in `$Profile::MapName[m]` and `$Profile::MapProfile[m]`. The `ProfileTracker` class (the object `ProfileApp`) listens to `onMapLoaded` with `Obj::Event` and applies the rule for the map name, if there is one. `Profile::remove` moves the last profile into the freed slot and drops the map rules that named it.
+Profiles are kept in `$Profiles::Name[i]`, with their variables in `$Profiles::Var[i_j]` and values in `$Profiles::Val[i_j]`. `Profiles::apply` sets each variable with `eval(var @ " = \"" @ value @ "\";")`, which is why a value cannot hold a double quote, and `Profiles::capture` reads one with `eval("$Profiles::Tmp = " @ var @ ";")`. Map rules are in `$Profiles::MapName[m]` and `$Profiles::MapProfile[m]`. The `ProfilesTracker` class (the object `ProfilesApp`) listens to `onMapLoaded` with `Obj::Event` and applies the rule for the map name, if there is one. `Profiles::remove` moves the last profile into the freed slot and drops the map rules that named it.
 
 ### `std.queue`: reference
 
@@ -5542,8 +5709,9 @@ Whenever you connect to a server, it prints a message. Teaching order: example f
 21. Once and confirm: `exec("demos\\once_demo.cs"); OnceDemo::run();` prints the lines and counts in its comments. With the HUD manager loaded, `exec("demos\\confirm_demo.cs"); ConfirmDemo::run();` shows a yes or no box; pick Yes with space and it prints `yes, 7`.
 22. Trace, mock and help: `exec("demos\\trace_demo.cs"); TraceDemo::run();`, `exec("demos\\mock_demo.cs"); MockDemo::run();` and `exec("demos\\help_demo.cs"); HelpDemo::run();` print what their comments say. The probe's section 12g must say PASS, because trace and mock build functions from text.
 23. The rewritten stat sheet: `exec("examples\\StatHUD.acs.cs");` (with your Collector loaded, and the old `StatHUD.acs.cs` NOT loaded), then `$StatHUD::Echo = 1; StatHUD::fake(); StatHUD::Show();` prints the sheet to the console for three made-up players. Without `$StatHUD::Echo` it uses the same `remoteCP` centerprint as the original, so compare it with the original on a real server.
-24. Cycle and profile: `exec("demos\cycle_demo.cs"); CycleDemo::run();` and `exec("demos\profile_demo.cs"); ProfileDemo::run();` print the lines in their comments (checked in the game).
+24. Cycle and profile: `exec("demos\cycle_demo.cs"); CycleDemo::run();` and `exec("demos\profiles_demo.cs"); ProfilesDemo::run();` print the lines in their comments (checked in the game).
 25. When: `exec("demos\\when_demo.cs"); WhenDemo::run();` prints the `run:` lines, the rule list and the ticks in its comments (checked in the game).
+26. Hub: `exec("demos\\hub_demo.cs"); HubDemo::run();` opens a list with Scripts, When rules and Say hello; down and space opens When rules, and F7 opens and closes the list (checked in the game).
 
 ---
 

@@ -7,7 +7,7 @@
 // script to turn it on or off. Use the arrows at the bottom for more than one page, the
 // x in the top right corner to close it, and the - next to it to minimize it. Your choices are saved in
 // scripts_off.cs in your config folder, so the game keeps them. The mouse is turned on
-// while the window is open (set $Scripts::Cursor = 0 to leave that to you).
+// while the window is open.
 //
 //   [x] Name     on
 //   [ ] Name     off
@@ -259,20 +259,19 @@ function Scripts::open()
     %p = Scripts::panel();
     Scripts::draw();
     HudPanel::expand(%p);
+    HudPanel::center(%p);
     HudPanel::show(%p);
-    if ($Scripts::Cursor != 0) {
-        cursorOn(MainWindow);              // the list is clicked, so the mouse must be on
-    }
+    KeyMenu::claim("Scripts::close");      // closes other panels; escape closes this one
+    cursorOn(MainWindow);
     $Scripts::Open = 1;
 }
 
 function Scripts::close()
 {
     HudPanel::hide(Scripts::panel());
-    if ($Scripts::Cursor != 0) {
-        cursorOff(MainWindow);
-    }
+    cursorOff(MainWindow);
     $Scripts::Open = 0;
+    KeyMenu::release("Scripts::close");
 }
 
 function Scripts::flip()

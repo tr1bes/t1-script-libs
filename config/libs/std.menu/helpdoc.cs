@@ -15,8 +15,14 @@ Help::add("std.menu", "KeyMenu::addMenu", "KeyMenu::addMenu(%menu, \"label\", %s
 Help::line("KeyMenu::addMenu($Main, \"Colors\", $ColorMenu);");
 Help::add("std.menu", "KeyMenu::keepOpen", "KeyMenu::keepOpen(%menu, 1)", "Make the menu stay open after something is picked, which suits toggles. Use 0 to go back to closing.");
 Help::line("KeyMenu::keepOpen($Main, 1);");
+Help::add("std.menu", "KeyMenu::onDelete", "KeyMenu::onDelete(%menu, \"Function\")", "Make the delete key do something for the chosen item. The function gets the item's argument and label, as with KeyMenu::add. The menu stays open, so redraw it from your function if the list changed.");
+Help::line("KeyMenu::onDelete($Main, \"MyMod::remove\");");
 Help::add("std.menu", "KeyMenu::open", "KeyMenu::open(%menu)", "Show a menu and start listening for its keys.");
 Help::line("KeyMenu::open($Main);");
+Help::add("std.menu", "KeyMenu::claim", "KeyMenu::claim(\"MyPanel::close\")", "For a panel that is not a menu (a clickable window, like Scripts and Settings). Call it when your panel opens. It closes any menu or other claiming panel that was open, so only one is open at a time, turns the mouse on, and makes escape call your close function.");
+Help::line("KeyMenu::claim(\"MyPanel::close\");");
+Help::add("std.menu", "KeyMenu::release", "KeyMenu::release(\"MyPanel::close\")", "The other half of KeyMenu::claim: call it when your panel closes, so the keys and the mouse are given back.");
+Help::line("KeyMenu::release(\"MyPanel::close\");");
 Help::add("std.menu", "KeyMenu::close", "KeyMenu::close()", "Close every open menu.");
 Help::line("KeyMenu::close();");
 Help::add("std.menu", "KeyMenu::back", "KeyMenu::back()", "Close the open menu and show the one it was opened from, if any. This is what escape does.");
@@ -27,6 +33,8 @@ Help::add("std.menu", "KeyMenu::openKey", "KeyMenu::openKey(%menu, \"key\")", "B
 Help::line("KeyMenu::openKey($Main, \"m\");");
 Help::add("std.menu", "KeyMenu::isOpen", "KeyMenu::isOpen()", "1 if any menu is open. KeyMenu::current() gives which one.");
 Help::line("if (KeyMenu::isOpen()) { echo(\"a menu is open\"); }");
+Help::add("std.menu", "KeyMenu::select", "KeyMenu::select(%menu, 3)", "Move the choice to item 3 (counting from 0). It is kept inside the list and scrolled into view.");
+Help::line("KeyMenu::select($Main, 0);");
 Help::add("std.menu", "KeyMenu::title", "KeyMenu::title(%menu, \"text\")", "Change the title. KeyMenu::clear(%menu) removes every item.");
 Help::line("KeyMenu::title($Main, \"Options\");");
 Help::add("std.menu", "KeyMenu::setKey", "KeyMenu::setKey(\"Select\", \"key\")", "Change one of the four keys: Up, Down, Select or Back. Do it before the menu is opened.");

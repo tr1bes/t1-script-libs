@@ -40,6 +40,11 @@
 //   When::remove(3)     delete rule 3              When::clear() delete every rule
 //   When::count()       how many rules there are
 //
+// The rules panel (keys, no mouse needed):
+//   When::panel()          open it; up and down choose a rule, space turns it on or off,
+//                          delete removes it, escape closes it
+//   When::panelKey("F8")   a key that opens and closes it (call once from your script)
+//
 // Adding a rule that is exactly the same as one you have (same trigger, action and text) does
 // nothing, so running your script again is safe. Rules are not saved: put the lines in a
 // script that runs at every start.
@@ -441,3 +446,93 @@ function When::feed(%msg)
 }
 
 Obj::named("WhenApp", "WhenTracker");
+
+// ------------------------------------------------------------
+// The rules panel: a key menu with one line per rule
+// ------------------------------------------------------------
+
+function When::label(%i)
+{
+    if ($When::On[%i] == 1) {
+        %s = "[x] ";
+    }
+    else {
+        %s = "[ ] ";
+    }
+    %s = %s @ %i @ ": " @ $When::Kind[%i];
+    if (String::len($When::Arg[%i]) > 0) {
+        %s = %s @ " [" @ $When::Arg[%i] @ "]";
+    }
+    return %s @ "  " @ $When::Act[%i] @ " " @ $When::Text[%i];
+}
+
+function When::menu()
+{
+    %m = Obj::named("WhenMenu", "KeyMenu", 40, 60, 640, 14);
+    KeyMenu::title(%m, "When rules   space: on/off   delete: remove   esc: close");
+    KeyMenu::keepOpen(%m, 1);
+    KeyMenu::onDelete(%m, "When::menuRemove");
+    return %m;
+}
+
+// rebuild the lines, keeping the choice where it was
+function When::menuFill(%m, %sel)
+{
+    KeyMenu::clear(%m);
+    for (%i = 0; %i < $When::N; %i++) {
+        if (String::len($When::Kind[%i]) > 0) {
+            KeyMenu::add(%m, When::label(%i), "When::menuToggle", %i);
+        }
+    }
+    if (Obj::get(%m, "n") == 0) {
+        KeyMenu::add(%m, "(no rules yet)", "", "");
+    }
+    KeyMenu::select(%m, %sel);
+}
+
+function When::menuToggle(%i, %label)
+{
+    if (String::len(%i) == 0) {
+        return;
+    }
+    if ($When::On[%i] == 1) {
+        When::off(%i);
+    }
+    else {
+        When::on(%i);
+    }
+    %m = When::menu();
+    When::menuFill(%m, Obj::get(%m, "sel"));
+}
+
+function When::menuRemove(%i, %label)
+{
+    if (String::len(%i) == 0) {
+        return;
+    }
+    When::remove(%i);
+    %m = When::menu();
+    When::menuFill(%m, Obj::get(%m, "sel"));
+}
+
+function When::panel()
+{
+    %m = When::menu();
+    When::menuFill(%m, 0);
+    KeyMenu::open(%m);
+}
+
+function When::panelFlip()
+{
+    if (KeyMenu::isOpen()) {
+        KeyMenu::close();
+    }
+    else {
+        When::panel();
+    }
+}
+
+function When::panelKey(%key)
+{
+    KeyMenu::bindKey(%key, "When::panelFlip();");
+}

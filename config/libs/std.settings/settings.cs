@@ -23,7 +23,7 @@
 // The panel has room for $Settings::Rows rows (default 8) and is built by the first
 // Settings:: call. To move or size it, set $Settings::X, $Settings::Y and $Settings::Width
 // before that. The mouse must be on the screen to click: if your setup needs
-// cursorOn(MainWindow), set $Settings::Cursor = 1 and open() and close() do it for you.
+// open() turns it on with cursorOn(MainWindow) and close() turns it off.
 
 function Settings::read(%var)
 {
@@ -195,20 +195,19 @@ function Settings::open()
         }
     }
     HudPanel::expand(Settings::panel());
+    HudPanel::center(Settings::panel());
     HudPanel::show(Settings::panel());
-    if ($Settings::Cursor == 1) {
-        cursorOn(MainWindow);
-    }
+    KeyMenu::claim("Settings::close");      // closes other panels; escape closes this one
+    cursorOn(MainWindow);
     $Settings::Open = 1;
 }
 
 function Settings::close()
 {
     HudPanel::hide(Settings::panel());
-    if ($Settings::Cursor == 1) {
-        cursorOff(MainWindow);
-    }
+    cursorOff(MainWindow);
     $Settings::Open = 0;
+    KeyMenu::release("Settings::close");
 }
 
 function Settings::flip()

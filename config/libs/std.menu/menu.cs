@@ -30,9 +30,13 @@
 // KeyMenu::isOpen()     1 if any menu is open        KeyMenu::current()   the open menu
 // KeyMenu::openKey(%menu, "m")   a key that toggles the menu (bound once, from your script)
 // KeyMenu::bindKey("m", "Command();")   bind any key to a command, for the whole game
-// KeyMenu::setKey("Up", "up")    change a key: Up, Down, Select or Back
+// KeyMenu::onDelete(%menu, "Function")             the delete key calls it for the chosen item, with (arg, label)
+// KeyMenu::select(%menu, 3)                        move the choice to item 3
+// KeyMenu::setKey("Up", "up")    change a key: Up, Down, Select, Back or Delete
 //
 // Hand-driven (handy for testing): KeyMenu::keyUp(); KeyMenu::keyDown(); KeyMenu::keySelect();
+//
+// The mouse is turned on while a menu is open and off when the last one closes.
 //
 // How the keys work: like any T1 key bind, each key has a make (pressed) and a break
 // (released) line. While a menu is open an action map with the four keys is pushed on
@@ -66,6 +70,7 @@ function KeyMenu::init(%this, %x, %y, %w, %rows)
     Obj::set(%this, "sel", 0);
     Obj::set(%this, "top", 0);
     Obj::set(%this, "keep", 0);
+    Obj::set(%this, "delfn", "");
     Obj::set(%this, "title", "");
     for (%r = 0; %r < %rows; %r++) {
         %ry = 28 + %r * %lh;
@@ -109,6 +114,27 @@ function KeyMenu::clear(%m)
 function KeyMenu::keepOpen(%m, %on)
 {
     Obj::set(%m, "keep", %on);
+}
+
+// the delete key calls this function for the chosen item, with (arg, label)
+function KeyMenu::onDelete(%m, %fn)
+{
+    Obj::set(%m, "delfn", %fn);
+}
+
+// move the choice to item number %i (it is kept inside the list and the visible rows)
+function KeyMenu::select(%m, %i)
+{
+    %n = Obj::get(%m, "n");
+    if (%i >= %n) {
+        %i = %n - 1;
+    }
+    if (%i < 0) {
+        %i = 0;
+    }
+    Obj::set(%m, "sel", %i);
+    KeyMenu::scrollTo(%m);
+    KeyMenu::draw(%m);
 }
 
 function KeyMenu::add(%m, %label, %fn, %arg)
@@ -208,6 +234,7 @@ function KeyMenu::isOpen()
 
 function KeyMenu::open(%m)
 {
+    KeyMenu::dropClaim();                 // a panel that claimed the keys (Scripts, Settings) closes first
     %st = KeyMenu::stack();
     if (!Pile::isEmpty(%st) && Pile::peek(%st) == %m) {
         Obj::set(%m, "sel", 0);       // already open (asked twice): just start again
@@ -225,6 +252,7 @@ function KeyMenu::open(%m)
     Obj::set(%m, "sel", 0);
     Obj::set(%m, "top", 0);
     HudPanel::expand(Obj::get(%m, "panel"));
+    HudPanel::center(Obj::get(%m, "panel"));
     HudPanel::show(Obj::get(%m, "panel"));
     KeyMenu::draw(%m);
 }
@@ -235,6 +263,7 @@ function KeyMenu::back()
     KeyMenu::say("back");
     %st = KeyMenu::stack();
     if (Pile::isEmpty(%st)) {
+        KeyMenu::dropClaim();             // escape closes the panel that claimed the keys, if any
         return;
     }
     %m = Pile::pop(%st);
@@ -244,6 +273,7 @@ function KeyMenu::back()
     }
     else {
         %t = Pile::peek(%st);
+        HudPanel::center(Obj::get(%t, "panel"));
         HudPanel::show(Obj::get(%t, "panel"));
         KeyMenu::draw(%t);
     }
@@ -267,6 +297,43 @@ function KeyMenu::toggle(%m)
 }
 
 // ------------------------------------------------------------
+// One panel at a time. A panel that is not a menu (Scripts, Settings) calls
+// KeyMenu::claim("MyPanel::close") when it opens and KeyMenu::release("MyPanel::close")
+// when it closes. Claiming closes whatever else was open, so the mouse and the keys never
+// belong to a panel that is hidden, and escape closes the claimed panel.
+// ------------------------------------------------------------
+
+function KeyMenu::dropClaim()
+{
+    %old = $KeyMenu::Claimed;
+    if (String::len(%old) > 0) {
+        Fn::call(%old);                   // its close calls KeyMenu::release
+    }
+}
+
+function KeyMenu::claim(%closeFn)
+{
+    if (!Str::eq($KeyMenu::Claimed, %closeFn)) {
+        KeyMenu::dropClaim();
+    }
+    KeyMenu::close();                     // menus that are open
+    $KeyMenu::Claimed = %closeFn;
+    KeyMenu::keysOn();                    // escape (the Back key) now closes the panel
+    cursorOn(MainWindow);
+}
+
+function KeyMenu::release(%closeFn)
+{
+    if (!Str::eq($KeyMenu::Claimed, %closeFn)) {
+        return;
+    }
+    $KeyMenu::Claimed = "";
+    if (!KeyMenu::isOpen()) {
+        KeyMenu::keysOff();
+    }
+}
+
+// ------------------------------------------------------------
 // Keys
 // ------------------------------------------------------------
 
@@ -284,6 +351,7 @@ function KeyMenu::key(%which)
     if (%which == "Up")     { return "up"; }
     if (%which == "Down")   { return "down"; }
     if (%which == "Select") { return "space"; }
+    if (%which == "Delete") { return "delete"; }
     return "escape";
 }
 
@@ -316,12 +384,14 @@ function KeyMenu::keysOn()
         return;                    # already on: never push the map twice
     }
     $KeyMenu::KeysOn = 1;
+    cursorOn(MainWindow);              // the panels are clicked too, so the mouse is on while a menu is open
     EditActionMap("stdMenuMap.sae");
     PushActionMap("stdMenuMap.sae");
     KeyMenu::bindOne(KeyMenu::key("Up"), "KeyMenu::keyUp();");
     KeyMenu::bindOne(KeyMenu::key("Down"), "KeyMenu::keyDown();");
     KeyMenu::bindOne(KeyMenu::key("Select"), "KeyMenu::keySelect();");
     KeyMenu::bindOne(KeyMenu::key("Back"), "KeyMenu::back();");
+    KeyMenu::bindOne(KeyMenu::key("Delete"), "KeyMenu::keyDelete();");
 }
 
 function KeyMenu::keysOff()
@@ -331,6 +401,7 @@ function KeyMenu::keysOff()
     }
     $KeyMenu::KeysOn = 0;
     PopActionMap("stdMenuMap.sae");
+    cursorOff(MainWindow);
 }
 
 // bind a key to any command, for the whole game (not just while a menu is open)
@@ -415,6 +486,21 @@ function KeyMenu::keySelect()
     if (String::len(%fn) > 0) {
         Fn::call(%fn, %arg, %label);
     }
+}
+
+function KeyMenu::keyDelete()
+{
+    KeyMenu::say("delete");
+    %m = KeyMenu::current();
+    if (String::len(%m) == 0) {
+        return;
+    }
+    %fn = Obj::get(%m, "delfn");
+    if (String::len(%fn) == 0 || Obj::get(%m, "n") == 0) {
+        return;
+    }
+    %sel = Obj::get(%m, "sel");
+    Fn::call(%fn, Obj::get(%m, "arg" @ %sel), Obj::get(%m, "label" @ %sel));
 }
 
 function KeyMenu::onDestroy(%this)

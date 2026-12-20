@@ -39,6 +39,10 @@ Help::add("std.when", "When::off", "When::off(3)", "Switch rule 3 off. It stays 
 Help::line("When::off(3);");
 Help::add("std.when", "When::on", "When::on(3)", "Switch rule 3 on again.");
 Help::line("When::on(3);");
+Help::add("std.when", "When::panel", "When::panel()", "Open a list of every rule on screen. Up and down choose a rule, space turns it on or off, delete removes it and escape closes the panel. It shows [x] for a rule that is on and [ ] for one that is off.");
+Help::line("When::panel();");
+Help::add("std.when", "When::panelKey", "When::panelKey(\"F8\")", "A key that opens and closes the rules panel. Call it once from your script.");
+Help::line("When::panelKey(\"F8\");");
 Help::add("std.when", "When::remove", "When::remove(3)", "Delete rule 3. The other rules keep their numbers.");
 Help::line("When::remove(3);");
 Help::add("std.when", "When::clear", "When::clear()", "Delete every rule.");

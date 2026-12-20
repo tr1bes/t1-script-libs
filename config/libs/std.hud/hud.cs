@@ -158,6 +158,18 @@ function HudPanel::show(%this)
     Control::SetVisible(Obj::get(%this, "name"), true);
 }
 
+// Move the panel to the middle of the screen (the play screen's size and the panel's own).
+// Call it when you open the panel; a panel you dragged goes back to the middle.
+function HudPanel::center(%this)
+{
+    %obj = Control::getId(Obj::get(%this, "name"));
+    %w = getWord(playGui.extent, 0);
+    %h = getWord(playGui.extent, 1);
+    %x = floor(%w / 2 - getWord(%obj.extent, 0) / 2);
+    %y = floor(%h / 2 - getWord(%obj.extent, 1) / 2);
+    %obj.position = %x @ " " @ %y;
+}
+
 function HudPanel::hide(%this)
 {
     Control::SetVisible(Obj::get(%this, "name"), false);
