@@ -170,6 +170,10 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudTabs::onSelect](#hudtabsonselect)
   - [Obj::named HudBoxButton](#objnamed-hudboxbutton)
   - [Adding your own controls to a panel](#adding-your-own-controls-to-a-panel)
+  - [HudKit::color and HudKit::hex](#hudkitcolor-and-hudkithex)
+  - [HudKit::overlay](#hudkitoverlay)
+  - [HudKit::picture, HudKit::image and HudKit::fit](#hudkitpicture-hudkitimage-and-hudkitfit)
+  - [HudKit::alpha](#hudkitalpha)
 - [std.item: the items you carry](#stditem-the-items-you-carry)
   - [Item::count](#itemcount)
   - [Item::has](#itemhas)
@@ -1686,6 +1690,22 @@ HudBoxButton::setLabel(%b, "New text");
 #### Adding your own controls to a panel
 
 Everything in a panel is a child of one container, so the game cleans it all up on exit. Add your own with `HudKit::addChild("MyPanelName", "ControlName")`. A minimized panel hides every child added this way. The panel's name is `Obj::get(%panel, "name")`.
+
+#### HudKit::color and HudKit::hex
+
+`HudKit::color` strips a leading `#`, and if six characters are left reads them as three hex bytes (`HudKit::byte`, upper or lower case) divided by 255; anything else is returned unchanged, so a Tribes color passes through. `HudKit::hex` is the reverse (each part times 255, rounded). `HudKit::onColor` returns `$HudKit::OnColor` through `HudKit::color`, or green when it is not set; `HudBoxButton::setOn` and the tab row use it. The border of a box button falls back to `$HudKit::FrameColor` before the green default. Demonstrated by `examples/TangerineStyle.acs.cs`.
+
+#### HudKit::overlay
+
+One `HudPanel` named `<name>Panel` (0, 0, 800, 600, unshaded) holding one picture `<name>Image`, made by `HudKit::picture` on the first call (`$HudKit::OverlayMade[name]`). Each call runs `HudPanel::fill`, `HudKit::image`, `HudKit::fit`, `HudKit::alpha`, `HudPanel::show` and `HudPanel::toBack` (the layer goes first in `playGui`, so it draws under every HUD and clicks reach them). Making it while a script loads drew nothing in the game, so it is made on first use. `HudKit::overlayOff` hides the panel. NightMode is built on it.
+
+#### HudKit::picture, HudKit::image and HudKit::fit
+
+`HudKit::picture(%panelName, %name, %tag)` makes a `FearGui::FGBitmapCtrl` with `bmpTag` set and `alpha` 0, and adds it with `HudKit::addChild`. `transparent` is left unset on purpose: with it "True", a picture changed later by setting `bmpTag` drew nothing at an alpha of about 0.6 or less (checked in game by switching four pictures on one control; unset or "False" drew at 0.3). One control can therefore show several pictures: `HudKit::image(%name, %tag)` sets `bmpTag` through a local variable and leaves `alpha` alone. `HudKit::fit(%name)` sets position "0 0" and extent to `playGui.extent`.
+
+#### HudKit::alpha
+
+`HudKit::alpha(%name, %value)` sets `Control::getId(%name).alpha`: 0 is invisible, 1 is solid. It is a named shortcut for the property, so scripts do not write `.alpha` by hand. It does something on a `FearGui::FGBitmapCtrl` (NightMode keeps one picture control, sets its `bmpTag` to the chosen color and only `alpha` for the level).
 
 ---
 

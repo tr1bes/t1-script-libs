@@ -229,7 +229,7 @@ function HudPanel::makeFrame(%this, %w, %h)
     Obj::set(%this, "h", %h);
     if ($HudKit::LabelMade[%outline] != 1) {
         $HudKit::LabelMade[%outline] = 1;
-        %color = $HudKit::FrameColor;
+        %color = HudKit::color($HudKit::FrameColor);
         if (String::len(%color) == 0) {
             %color = "0.172549 0.6 0.070588";
         }
@@ -377,6 +377,7 @@ function HudPanel::close(%this)
 // Each number is 0 to 1: red, green, blue.
 function HudPanel::setColor(%this, %rgb)
 {
+    %rgb = HudKit::color(%rgb);
     %o = Control::getId(Obj::get(%this, "outline"));
     %o.borderColor = %rgb;
     $HudKit::TabColor[Obj::get(%this, "name")] = %rgb;
@@ -392,6 +393,108 @@ function HudPanel::setColor(%this, %rgb)
     if (%x != -1) {
         %x.borderColor = %rgb;
     }
+}
+
+// Add a picture to a panel: a bitmap control (resource tag %tag, for example "IDBMP_MY_PIC"),
+// clear at first. Show it with HudKit::alpha; stretch it with HudKit::fit; change what it
+// shows with HudKit::image. It does not set "transparent": with that on, a changed picture
+// stops showing at a low alpha.
+function HudKit::picture(%panelName, %name, %tag)
+{
+    newObject(%name, FearGui::FGBitmapCtrl, 0, 0, 800, 600);
+    HudKit::addChild(%panelName, %name);
+    %f = Control::getId(%name);
+    %f.alpha = "0";
+    HudKit::image(%name, %tag);
+}
+
+// Change the picture a bitmap control shows: HudKit::image("MyFade", "IDBMP_OTHER"). The tag
+// goes through a variable first, because the game wants a plain string here.
+function HudKit::image(%name, %tag)
+{
+    %f = Control::getId(%name);
+    %f.bmpTag = %tag;
+}
+
+// A picture over the whole game view, behind every HUD, so the HUDs stay bright and clickable.
+// HudKit::overlay("Dim", "IDBMP_DIM_PIC", 0.4) shows it (the first call makes it) and calling it
+// again changes the picture or the alpha; HudKit::overlayOff("Dim") hides it. Call it from a
+// function that runs after the game has started, not while the script is loading.
+function HudKit::overlay(%name, %tag, %alpha)
+{
+    %panel = Obj::named(%name @ "Panel", "HudPanel", 0, 0, 800, 600, 0);
+    if ($HudKit::OverlayMade[%name] != 1) {
+        $HudKit::OverlayMade[%name] = 1;
+        HudKit::picture(%name @ "Panel", %name @ "Image", %tag);
+    }
+    HudPanel::fill(%panel);
+    HudKit::image(%name @ "Image", %tag);
+    HudKit::fit(%name @ "Image");
+    HudKit::alpha(%name @ "Image", %alpha);
+    HudPanel::show(%panel);
+    HudPanel::toBack(%panel);
+}
+
+function HudKit::overlayOff(%name)
+{
+    HudPanel::hide(Obj::named(%name @ "Panel"));
+}
+
+// Stretch a control over the whole play screen, at the screen's size right now.
+function HudKit::fit(%name)
+{
+    %f = Control::getId(%name);
+    %f.position = "0 0";
+    %f.extent = playGui.extent;
+}
+
+// A color for a control's fillColor or borderColor. Give a hex color ("#f08020" or "f08020") or
+// a Tribes color ("0.94 0.5 0.12", returned as it is); you get the Tribes "r g b" back.
+function HudKit::color(%in)
+{
+    if (String::getSubStr(%in, 0, 1) == "#") {
+        %in = String::getSubStr(%in, 1, 6);
+    }
+    if (String::len(%in) != 6) {
+        return %in;
+    }
+    %r = HudKit::byte(String::getSubStr(%in, 0, 2)) / 255;
+    %g = HudKit::byte(String::getSubStr(%in, 2, 2)) / 255;
+    %b = HudKit::byte(String::getSubStr(%in, 4, 2)) / 255;
+    return %r @ " " @ %g @ " " @ %b;
+}
+
+// The other way: a Tribes color ("0.94 0.5 0.12") as hex ("f08020").
+function HudKit::hex(%rgb)
+{
+    %out = "";
+    for (%i = 0; %i < 3; %i++) {
+        %v = floor(getWord(%rgb, %i) * 255 + 0.5);
+        %out = %out @ String::getSubStr("0123456789abcdef", floor(%v / 16), 1) @ String::getSubStr("0123456789abcdef", %v % 16, 1);
+    }
+    return %out;
+}
+
+// two hex digits as a number from 0 to 255
+function HudKit::byte(%two)
+{
+    %n = 0;
+    for (%i = 0; %i < 2; %i++) {
+        %c = String::getSubStr(%two, %i, 1);
+        %d = String::findSubStr("0123456789abcdef", %c);
+        if (%d < 0) {
+            %d = 10 + String::findSubStr("ABCDEF", %c);
+        }
+        %n = %n * 16 + %d;
+    }
+    return %n;
+}
+
+// Set how see-through any control is: 0 is invisible, 1 is solid. Works on a picture
+// (FGBitmapCtrl) you added to a panel; give its name, the way HudKit::addChild does.
+function HudKit::alpha(%name, %value)
+{
+    Control::getId(%name).alpha = %value;
 }
 
 // Add a child (a label) to a panel. A panel that is on the play screen is found by
@@ -596,6 +699,9 @@ function HudBoxButton::init(%this, %panel, %x, %y, %w, %label)
         %o.fillColor = "0 0 0";
         %c = $HudKit::TabColor[%pn];
         if (String::len(%c) == 0) {
+            %c = HudKit::color($HudKit::FrameColor);
+        }
+        if (String::len(%c) == 0) {
             %c = "0.172549 0.6 0.070588";
         }
         %o.borderColor = %c;
@@ -626,11 +732,20 @@ function HudBoxButton::getLabel(%this)
 }
 
 // 1 fills the box green (the one that is chosen), 0 makes it black
+// the fill of a chosen box button or tab: green unless $HudKit::OnColor is set
+function HudKit::onColor()
+{
+    if (String::len($HudKit::OnColor) == 0) {
+        return "0 0.27 0.08";
+    }
+    return HudKit::color($HudKit::OnColor);
+}
+
 function HudBoxButton::setOn(%this, %on)
 {
     %o = Control::getId(Obj::get(%this, "box"));
     if (%on == 1) {
-        %o.fillColor = "0 0.27 0.08";
+        %o.fillColor = HudKit::onColor();
     }
     else {
         %o.fillColor = "0 0 0";

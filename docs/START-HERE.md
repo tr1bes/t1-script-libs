@@ -164,6 +164,13 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudTabs::onSelect](#hudtabsonselect)
   - [Obj::named HudBoxButton](#objnamed-hudboxbutton)
   - [Adding your own controls to a panel](#adding-your-own-controls-to-a-panel)
+  - [HudKit::color](#hudkitcolor)
+  - [HudKit::hex](#hudkithex)
+  - [HudKit::picture](#hudkitpicture)
+  - [HudKit::image](#hudkitimage)
+  - [HudKit::overlay](#hudkitoverlay)
+  - [HudKit::fit](#hudkitfit)
+  - [HudKit::alpha](#hudkitalpha)
 - [std.item: the items you carry](#stditem-the-items-you-carry)
   - [Item::count](#itemcount)
   - [Item::has](#itemhas)
@@ -1677,6 +1684,78 @@ HudBoxButton::setLabel(%b, "New text");
 ### Adding your own controls to a panel
 
 Everything in a panel is a child of one container, so the game cleans it all up on exit. Add your own with `HudKit::addChild("MyPanelName", "ControlName")`. A minimized panel hides every child added this way. The panel's name is `Obj::get(%panel, "name")`.
+
+### HudKit::color
+
+`HudKit::color(%in)`
+
+Turns a color into the Tribes `"r g b"` form (each from 0 to 1) that `fillColor` and `borderColor` want. Give hex (`"#f08020"` or `"f08020"`); a Tribes color passes through as it is. `$HudKit::FrameColor`, `$HudKit::OnColor` and `HudPanel::setColor` all take either form.
+
+```
+%o.fillColor = HudKit::color("#f08020");     // "0.941176 0.501961 0.12549"
+$HudKit::OnColor = "#964a0e";                // the fill of a chosen tab or box button (green by default)
+```
+
+### HudKit::hex
+
+`HudKit::hex(%rgb)`
+
+The other way: a Tribes color as six hex digits.
+
+```
+echo(HudKit::hex("0.941176 0.501961 0.12549"));     // f08020
+```
+
+### HudKit::picture
+
+`HudKit::picture(%panelName, %name, %tag)`
+
+Adds a picture to a panel: a bitmap control named `%name` using the resource tag `%tag` (for example `IDBMP_MY_PIC`, set with a line like `IDBMP_MY_PIC = 00160040, "Modules/pic.png";`). It starts clear; show it with `HudKit::alpha`. Change the picture later with `HudKit::image`.
+
+```
+HudKit::picture("MyPanel", "MyFade", "IDBMP_MY_PIC");
+```
+
+### HudKit::image
+
+`HudKit::image(%name, %tag)`
+
+Changes the picture a bitmap control shows, for example from one color to another. `%tag` is a resource tag like the one you gave `HudKit::picture`. The alpha stays as it was.
+
+```
+HudKit::image("MyFade", "IDBMP_OTHER_PIC");
+```
+
+### HudKit::overlay
+
+`HudKit::overlay(%name, %tag, %alpha)`
+
+Shows a picture over the whole game view, behind every HUD, so your HUDs stay bright and keep their clicks. The first call makes it; call it again to change the picture or the alpha (0 to 1). Call it from a function that runs after the game has started, not while the script loads. `HudKit::overlayOff(%name)` hides it.
+
+```
+HudKit::overlay("Dim", "IDBMP_DIM_PIC", 0.4);
+HudKit::overlayOff("Dim");
+```
+
+### HudKit::fit
+
+`HudKit::fit(%name)`
+
+Stretches a control over the whole play screen, at the screen's size right now. Call it again after a match starts, because the screen size can change.
+
+```
+HudKit::fit("MyFade");
+```
+
+### HudKit::alpha
+
+`HudKit::alpha(%name, %value)`
+
+Sets how see-through a picture control is: 0 is invisible, 1 is solid, 0.25 is a quarter. Give the control's name, the same one you gave `HudKit::addChild`. It works on a `FearGui::FGBitmapCtrl` (the fade pictures); a control that is not a picture ignores it.
+
+```
+HudKit::alpha("NightModeFade_black", 0.25);
+```
 
 
 ---
