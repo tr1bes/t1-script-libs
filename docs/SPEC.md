@@ -155,6 +155,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudPanel::setTitle](#hudpanelsettitle)
   - [HudPanel::center](#hudpanelcenter)
   - [HudPanel::fill](#hudpanelfill)
+  - [HudPanel::toBack](#hudpaneltoback)
   - [HudPanel::setColor](#hudpanelsetcolor)
   - [HudPanel::collapse, expand and toggle](#hudpanelcollapse-expand-and-toggle)
   - [HudPanel::onClose](#hudpanelonclose)
@@ -1542,6 +1543,16 @@ Make the panel cover the whole screen, in the play screen's size. Call it each t
 HudPanel::fill($Dim);
 ```
 
+#### HudPanel::toBack
+
+`HudPanel::toBack(%panel)`
+
+Send the panel to the back of the play screen, so every other HUD draws over it and gets the clicks first. Good for a full-screen layer that must not cover or block anything. Call it when you show the panel.
+
+```
+HudPanel::toBack($Dim);
+```
+
 #### HudPanel::setColor
 
 `HudPanel::setColor(%panel, "0.2 0.7 1")`
@@ -2423,7 +2434,7 @@ To try it: `exec("demos\\menu_demo.cs"); MenuDemo::run();`. A box appears with a
 
 `KeyMenu::bindKey("m", "Command();")`
 
-Bind any key to any command, for the whole game, not only while a menu is open.
+Bind any key to any command, for the whole game, not only while a menu is open. Call it from a script that loads at startup if you like: the game drops keys bound while it was loading when a mission starts, so the keys are bound again at every match start.
 
 ```
 KeyMenu::bindKey("m", "echo(1);");

@@ -39,5 +39,5 @@ Help::add("std.menu", "KeyMenu::title", "KeyMenu::title(%menu, \"text\")", "Chan
 Help::line("KeyMenu::title($Main, \"Options\");");
 Help::add("std.menu", "KeyMenu::setKey", "KeyMenu::setKey(\"Select\", \"key\")", "Change one of the four keys: Up, Down, Select or Back. Do it before the menu is opened.");
 Help::line("KeyMenu::setKey(\"Select\", \"space\");");
-Help::add("std.menu", "KeyMenu::bindKey", "KeyMenu::bindKey(\"m\", \"Command();\")", "Bind any key to any command, for the whole game, not only while a menu is open.");
+Help::add("std.menu", "KeyMenu::bindKey", "KeyMenu::bindKey(\"m\", \"Command();\")", "Bind any key to any command, for the whole game, not only while a menu is open. Call it from a script that loads at startup if you like: the game drops keys bound while it was loading when a mission starts, so the keys are bound again at every match start.");
 Help::line("KeyMenu::bindKey(\"m\", \"echo(1);\");");

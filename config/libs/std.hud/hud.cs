@@ -181,6 +181,25 @@ function HudPanel::fill(%this)
     %obj.extent = getWord(playGui.extent, 0) @ " " @ getWord(playGui.extent, 1);
 }
 
+// Send the panel to the back of the play screen: every other HUD draws over it and gets the
+// clicks first. (The play screen draws its objects in order, and a click goes to the one on top.)
+// It takes everything out of playGui and puts it back after this panel, so call it when you show
+// the panel, not many times a second.
+function HudPanel::toBack(%this)
+{
+    %handle = $Hud::Huds[Obj::get(%this, "name")];
+    removeFromSet(playGui, %handle);
+    %count = Group::objectCount(playGui);
+    for (%i = 0; %i < %count; %i++) {
+        $HudKit::Tail[%i] = Group::getObject(playGui, 0);
+        removeFromSet(playGui, $HudKit::Tail[%i]);
+    }
+    addToSet(playGui, %handle);
+    for (%i = 0; %i < %count; %i++) {
+        addToSet(playGui, $HudKit::Tail[%i]);
+    }
+}
+
 function HudPanel::hide(%this)
 {
     Control::SetVisible(Obj::get(%this, "name"), false);

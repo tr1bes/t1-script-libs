@@ -413,7 +413,37 @@ function KeyMenu::bindKey(%key, %command)
         PushActionMap("stdMenuOpen.sae");
     }
     KeyMenu::bindOne(%key, %command);
+    KeyMenu::remember(%key, %command);
 }
+
+// the keys are kept so they can be bound again (see KeyMenu::rebind)
+function KeyMenu::remember(%key, %command)
+{
+    for (%i = 0; %i < $KeyMenu::OpenN; %i++) {
+        if (Str::eq($KeyMenu::OpenKey[%i], %key)) {
+            $KeyMenu::OpenCmd[%i] = %command;
+            return;
+        }
+    }
+    $KeyMenu::OpenKey[$KeyMenu::OpenN + 0] = %key;
+    $KeyMenu::OpenCmd[$KeyMenu::OpenN + 0] = %command;
+    $KeyMenu::OpenN = $KeyMenu::OpenN + 1;
+}
+
+// The game drops keys that were bound while scripts were loading when a mission starts, so every
+// key from KeyMenu::bindKey is bound again at each match start.
+function KeyMenu::rebind()
+{
+    if ($KeyMenu::OpenN > 0) {
+        EditActionMap("stdMenuOpen.sae");
+        PushActionMap("stdMenuOpen.sae");
+        for (%i = 0; %i < $KeyMenu::OpenN; %i++) {
+            KeyMenu::bindOne($KeyMenu::OpenKey[%i], $KeyMenu::OpenCmd[%i]);
+        }
+    }
+}
+
+Event::Attach(eventMatchStarted, "KeyMenu::rebind();");
 
 // a key that opens the menu and closes it again; call it once from your script
 function KeyMenu::openKey(%m, %key)
@@ -542,3 +572,4 @@ function KeyMenu::panelClosed(%m)
         KeyMenu::back();
     }
 }
+

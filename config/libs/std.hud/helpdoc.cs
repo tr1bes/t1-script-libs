@@ -32,6 +32,8 @@ Help::add("std.hud", "HudPanel::center", "HudPanel::center(%panel)", "Move the p
 Help::line("HudPanel::center($P);");
 Help::add("std.hud", "HudPanel::fill", "HudPanel::fill(%panel)", "Make the panel cover the whole screen, in the play screen's size. Call it each time you show it. A panel made with the shaded look (1) dims what is behind it, so a full-screen one makes a dimmed background.");
 Help::line("HudPanel::fill($Dim);");
+Help::add("std.hud", "HudPanel::toBack", "HudPanel::toBack(%panel)", "Send the panel to the back of the play screen, so every other HUD draws over it and gets the clicks first. Good for a full-screen layer that must not cover or block anything. Call it when you show the panel.");
+Help::line("HudPanel::toBack($Dim);");
 Help::add("std.hud", "HudPanel::setColor", "HudPanel::setColor(%panel, \"0.2 0.7 1\")", "Change the color of the outline and the tab border. The three numbers are red, green and blue, each 0 to 1.");
 Help::add("std.hud", "HudPanel::collapse, expand and toggle", "HudPanel::toggle(%panel)", "HudPanel::collapse(%panel) and HudPanel::expand(%panel) do each half. Minimize shrinks the panel to its title tab and hides everything else; expand brings it back at its original height. Clicking the - box does toggle for you.");
 Help::add("std.hud", "HudPanel::onClose", "HudPanel::onClose(%panel, \"Function\", arg)", "The x on the tab hides the panel. If you set a function with onClose, it is called afterward with (arg), so you can free keys or turn the mouse off. HudPanel::close(%panel) does the same from your own code.");
