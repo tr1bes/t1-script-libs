@@ -83,6 +83,21 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Fn::exists](#fnexists)
   - [Str::eq](#streq)
   - [Str::isEmpty](#strisempty)
+- [std.cmd: chat commands](#stdcmd-chat-commands)
+  - [Cmd::add](#cmdadd)
+  - [Cmd::remove](#cmdremove)
+  - [Cmd::count and Cmd::list](#cmdcount-and-cmdlist)
+- [std.confirm: a yes or no question](#stdconfirm-a-yes-or-no-question)
+  - [Confirm::ask](#confirmask)
+- [std.cycle: step through a list](#stdcycle-step-through-a-list)
+  - [Cycle::add](#cycleadd)
+  - [Cycle::create](#cyclecreate)
+  - [Cycle::next](#cyclenext)
+  - [Cycle::random](#cyclerandom)
+  - [Cycle::peek](#cyclepeek)
+  - [Cycle::count](#cyclecount)
+  - [Cycle::reset](#cyclereset)
+  - [Cycle::clear](#cycleclear)
 - [std.events: the game's events](#stdevents-the-games-events)
   - [Connecting and the match](#connecting-and-the-match)
   - [Players and teams](#players-and-teams)
@@ -90,95 +105,6 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Kills that are about you](#kills-that-are-about-you)
   - [Items and stations](#items-and-stations)
   - [Flags](#flags)
-- [std.signal: your own events](#stdsignal-your-own-events)
-  - [Signal::define](#signaldefine)
-  - [Signal::emit](#signalemit)
-- [std.list: using lists](#stdlist-using-lists)
-  - [List::create](#listcreate)
-  - [List::add](#listadd)
-  - [List::get](#listget)
-  - [List::set](#listset)
-  - [List::size](#listsize)
-  - [List::indexOf](#listindexof)
-  - [List::removeAt](#listremoveat)
-  - [List::each](#listeach)
-  - [List::clear](#listclear)
-  - [List::destroy](#listdestroy)
-  - [List::sort](#listsort)
-  - [List::sortNum](#listsortnum)
-  - [List::reverse](#listreverse)
-  - [List::join](#listjoin)
-  - [List::split](#listsplit)
-  - [List::sum](#listsum)
-  - [List::max](#listmax)
-  - [List::min](#listmin)
-- [std.map: names and numbers](#stdmap-names-and-numbers)
-  - [Map::create](#mapcreate)
-  - [Map::set](#mapset)
-  - [Map::get](#mapget)
-  - [Map::getOr](#mapgetor)
-  - [Map::incr](#mapincr)
-  - [Map::has](#maphas)
-  - [Map::remove](#mapremove)
-  - [Map::size](#mapsize)
-  - [Map::keyAt](#mapkeyat)
-  - [Map::valueAt](#mapvalueat)
-  - [Map::sortByValue](#mapsortbyvalue)
-  - [Map::each](#mapeach)
-  - [Map::dump](#mapdump)
-  - [Map::clear](#mapclear)
-  - [Map::destroy](#mapdestroy)
-- [std.stats: kills, deaths and flag counts](#stdstats-kills-deaths-and-flag-counts)
-  - [PlayerStats::get](#playerstatsget)
-  - [PlayerStats::players](#playerstatsplayers)
-  - [PlayerStats::sort](#playerstatssort)
-  - [PlayerStats::nameAt](#playerstatsnameat)
-  - [PlayerStats::valueAt](#playerstatsvalueat)
-  - [PlayerStats::add](#playerstatsadd)
-  - [PlayerStats::reset](#playerstatsreset)
-  - [PlayerStats::seed](#playerstatsseed)
-  - [PlayerStats::stats](#playerstatsstats)
-  - [PlayerStats::dump](#playerstatsdump)
-- [std.set: things with no duplicates](#stdset-things-with-no-duplicates)
-  - [Set::create](#setcreate)
-  - [Set::add](#setadd)
-  - [Set::has](#sethas)
-  - [Set::remove](#setremove)
-  - [Set::size](#setsize)
-  - [Set::nameAt](#setnameat)
-  - [Set::each](#seteach)
-  - [Set::union](#setunion)
-  - [Set::intersect](#setintersect)
-  - [Set::minus](#setminus)
-  - [Set::copy](#setcopy)
-  - [Set::clear](#setclear)
-  - [Set::destroy](#setdestroy)
-- [std.textfit: make text fit](#stdtextfit-make-text-fit)
-  - [Text::width](#textwidth)
-  - [Text::fit](#textfit)
-  - [Text::wrap](#textwrap)
-  - [Text::setFont](#textsetfont)
-  - [Text::font](#textfont)
-- [std.match: where you are](#stdmatch-where-you-are)
-  - [Match::map](#matchmap)
-  - [Match::type](#matchtype)
-  - [Match::server](#matchserver)
-  - [Match::mod](#matchmod)
-  - [Match::version](#matchversion)
-  - [Match::info](#matchinfo)
-  - [Match::clock](#matchclock)
-  - [Match::carrier](#matchcarrier)
-  - [Match::lastCarrier](#matchlastcarrier)
-- [std.session: totals across matches](#stdsession-totals-across-matches)
-  - [Session::get](#sessionget)
-  - [Session::getOn](#sessiongeton)
-  - [Session::matches](#sessionmatches)
-  - [Session::players](#sessionplayers)
-  - [Session::sort](#sessionsort)
-  - [Session::nameAt](#sessionnameat)
-  - [Session::valueAt](#sessionvalueat)
-  - [Session::reset](#sessionreset)
-  - [Session::dump](#sessiondump)
 - [std.goals: be told when a stat reaches a number](#stdgoals-be-told-when-a-stat-reaches-a-number)
   - [Goal::add](#goaladd)
   - [Goal::me](#goalme)
@@ -186,35 +112,11 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Goal::clear](#goalclear)
   - [Goal::count](#goalcount)
   - [Goal::list](#goallist)
-- [std.queue: a line of items](#stdqueue-a-line-of-items)
-  - [Queue::create](#queuecreate)
-  - [Queue::push](#queuepush)
-  - [Queue::pop](#queuepop)
-  - [Queue::peek](#queuepeek)
-  - [Queue::size](#queuesize)
-  - [Queue::isEmpty](#queueisempty)
-  - [Queue::drain](#queuedrain)
-  - [Queue::stopDrain](#queuestopdrain)
-  - [Queue::clear](#queueclear)
-  - [Queue::destroy](#queuedestroy)
-- [std.toast: short messages on screen](#stdtoast-short-messages-on-screen)
-  - [Toast::show](#toastshow)
-  - [Toast::clear](#toastclear)
-  - [Toast::count](#toastcount)
-- [std.pile: a pile of items](#stdpile-a-pile-of-items)
-  - [Pile::create](#pilecreate)
-  - [Pile::push](#pilepush)
-  - [Pile::pop](#pilepop)
-  - [Pile::peek](#pilepeek)
-  - [Pile::size](#pilesize)
-  - [Pile::isEmpty](#pileisempty)
-  - [Pile::clear](#pileclear)
-  - [Pile::destroy](#piledestroy)
-- [std.phase: what stage the match is in](#stdphase-what-stage-the-match-is-in)
-  - [Phase::now](#phasenow)
-  - [Phase::is](#phaseis)
-  - [Phase::since](#phasesince)
-  - [Phase::set](#phaseset)
+- [std.help: look up a function from inside the game](#stdhelp-look-up-a-function-from-inside-the-game)
+  - [Help::libs](#helplibs)
+  - [Help::lib](#helplib)
+  - [Help::fn](#helpfn)
+  - [Help::find](#helpfind)
 - [std.hook: run your function before or after another](#stdhook-run-your-function-before-or-after-another)
   - [Hook::before](#hookbefore)
   - [Hook::after](#hookafter)
@@ -224,92 +126,6 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Hook::has](#hookhas)
   - [Hook::count](#hookcount)
   - [Hook::list](#hooklist)
-- [std.test: checks and tests for your scripts](#stdtest-checks-and-tests-for-your-scripts)
-  - [Assert::equal](#assertequal)
-  - [Assert::exact](#assertexact)
-  - [Assert::notEqual](#assertnotequal)
-  - [Assert::true](#asserttrue)
-  - [Assert::false](#assertfalse)
-  - [Assert::greater](#assertgreater)
-  - [Assert::near](#assertnear)
-  - [Assert::contains](#assertcontains)
-  - [Assert::fail](#assertfail)
-  - [Assert::report](#assertreport)
-  - [Test::add](#testadd)
-  - [Test::run](#testrun)
-  - [Test::setup](#testsetup)
-  - [Test::verbose](#testverbose)
-  - [Test::list](#testlist)
-- [std.roster: who is on the server](#stdroster-who-is-on-the-server)
-  - [Roster::count](#rostercount)
-  - [Roster::has](#rosterhas)
-  - [Roster::team](#rosterteam)
-  - [Roster::nameAt](#rosternameat)
-  - [Roster::teamAt](#rosterteamat)
-  - [Roster::onTeam](#rosteronteam)
-  - [Roster::all](#rosterall)
-  - [Roster::refresh](#rosterrefresh)
-  - [Roster::dump](#rosterdump)
-  - [Roster::name](#rostername)
-  - [Roster::hasClient](#rosterhasclient)
-  - [Roster::teamOfClient](#rosterteamofclient)
-  - [Roster::clientOf](#rosterclientof)
-  - [Roster::ids](#rosterids)
-- [std.menu: a keyboard menu on screen](#stdmenu-a-keyboard-menu-on-screen)
-  - [KeyMenu::create](#keymenucreate)
-  - [KeyMenu::add](#keymenuadd)
-  - [KeyMenu::addMenu](#keymenuaddmenu)
-  - [KeyMenu::keepOpen](#keymenukeepopen)
-  - [KeyMenu::open](#keymenuopen)
-  - [KeyMenu::close](#keymenuclose)
-  - [KeyMenu::back](#keymenuback)
-  - [KeyMenu::toggle](#keymenutoggle)
-  - [KeyMenu::openKey](#keymenuopenkey)
-  - [KeyMenu::isOpen](#keymenuisopen)
-  - [KeyMenu::title](#keymenutitle)
-  - [KeyMenu::setKey](#keymenusetkey)
-  - [KeyMenu::bindKey](#keymenubindkey)
-- [std.once: run something only one time](#stdonce-run-something-only-one-time)
-  - [Once::map](#oncemap)
-  - [Once::match](#oncematch)
-  - [Once::session](#oncesession)
-  - [Once::done](#oncedone)
-  - [Once::forget](#onceforget)
-- [std.confirm: a yes or no question](#stdconfirm-a-yes-or-no-question)
-  - [Confirm::ask](#confirmask)
-- [std.trace: watch a function being called](#stdtrace-watch-a-function-being-called)
-  - [Trace::on](#traceon)
-  - [Trace::off](#traceoff)
-  - [Trace::offAll](#traceoffall)
-  - [Trace::count](#tracecount)
-  - [Trace::list](#tracelist)
-- [std.mock: stand in for a function while you test](#stdmock-stand-in-for-a-function-while-you-test)
-  - [Mock::returns](#mockreturns)
-  - [Mock::with](#mockwith)
-  - [Mock::calls](#mockcalls)
-  - [Mock::restore](#mockrestore)
-  - [Mock::restoreAll](#mockrestoreall)
-  - [Mock::list](#mocklist)
-- [std.help: look up a function from inside the game](#stdhelp-look-up-a-function-from-inside-the-game)
-  - [Help::libs](#helplibs)
-  - [Help::lib](#helplib)
-  - [Help::fn](#helpfn)
-  - [Help::find](#helpfind)
-- [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
-  - [Timer::after](#timerafter)
-  - [Timer::every](#timerevery)
-  - [Timer::cancel](#timercancel)
-  - [Timer::cancelAll](#timercancelall)
-  - [Timer::isActive](#timerisactive)
-  - [Cooldown::try](#cooldowntry)
-  - [Cooldown::start](#cooldownstart)
-  - [Cooldown::ready](#cooldownready)
-- [std.watch: react when a variable changes](#stdwatch-react-when-a-variable-changes)
-  - [Watch::var](#watchvar)
-  - [Watch::stop](#watchstop)
-  - [Watch::stopAll](#watchstopall)
-  - [Watch::count](#watchcount)
-  - [Watch::list](#watchlist)
 - [std.hud: boxes on screen](#stdhud-boxes-on-screen)
   - [Obj::named HudBox](#objnamed-hudbox)
   - [HudBox::setTitle](#hudboxsettitle)
@@ -338,36 +154,95 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Item::has](#itemhas)
   - [Item::useIf](#itemuseif)
   - [Item::known](#itemknown)
-- [std.cmd: chat commands](#stdcmd-chat-commands)
-  - [Cmd::add](#cmdadd)
-  - [Cmd::remove](#cmdremove)
-  - [Cmd::count and Cmd::list](#cmdcount-and-cmdlist)
-- [std.settings: a panel of checkboxes and sliders](#stdsettings-a-panel-of-checkboxes-and-sliders)
-  - [Settings::toggle](#settingstoggle)
-  - [Settings::slider](#settingsslider)
-  - [Settings::on](#settingson)
-  - [Settings::openKey, open, close and flip](#settingsopenkey-open-close-and-flip)
-- [std.scripts: switch your scripts on or off](#stdscripts-switch-your-scripts-on-or-off)
-  - [The window](#the-window)
-  - [Scripts::openKey, open, close and flip](#scriptsopenkey-open-close-and-flip)
-  - [Scripts::isOff and setOff](#scriptsisoff-and-setoff)
-  - [Scripts::count and name](#scriptscount-and-name)
-- [std.quiet: keep a server's sound from playing](#stdquiet-keep-a-servers-sound-from-playing)
-  - [Quiet::always](#quietalways)
-  - [Quiet::next](#quietnext)
-  - [Quiet::off](#quietoff)
-  - [Quiet::watch](#quietwatch)
-  - [Quiet::list](#quietlist)
-  - [What it cannot do](#what-it-cannot-do)
-- [std.cycle: step through a list](#stdcycle-step-through-a-list)
-  - [Cycle::add](#cycleadd)
-  - [Cycle::create](#cyclecreate)
-  - [Cycle::next](#cyclenext)
-  - [Cycle::random](#cyclerandom)
-  - [Cycle::peek](#cyclepeek)
-  - [Cycle::count](#cyclecount)
-  - [Cycle::reset](#cyclereset)
-  - [Cycle::clear](#cycleclear)
+- [std.list: using lists](#stdlist-using-lists)
+  - [List::create](#listcreate)
+  - [List::add](#listadd)
+  - [List::get](#listget)
+  - [List::set](#listset)
+  - [List::size](#listsize)
+  - [List::indexOf](#listindexof)
+  - [List::removeAt](#listremoveat)
+  - [List::each](#listeach)
+  - [List::clear](#listclear)
+  - [List::destroy](#listdestroy)
+  - [List::sort](#listsort)
+  - [List::sortNum](#listsortnum)
+  - [List::reverse](#listreverse)
+  - [List::join](#listjoin)
+  - [List::split](#listsplit)
+  - [List::sum](#listsum)
+  - [List::max](#listmax)
+  - [List::min](#listmin)
+- [std.listen: server text to method calls](#stdlisten-server-text-to-method-calls)
+  - [Listen::on](#listenon)
+  - [Listen::feed](#listenfeed)
+- [std.map: names and numbers](#stdmap-names-and-numbers)
+  - [Map::create](#mapcreate)
+  - [Map::set](#mapset)
+  - [Map::get](#mapget)
+  - [Map::getOr](#mapgetor)
+  - [Map::incr](#mapincr)
+  - [Map::has](#maphas)
+  - [Map::remove](#mapremove)
+  - [Map::size](#mapsize)
+  - [Map::keyAt](#mapkeyat)
+  - [Map::valueAt](#mapvalueat)
+  - [Map::sortByValue](#mapsortbyvalue)
+  - [Map::each](#mapeach)
+  - [Map::dump](#mapdump)
+  - [Map::clear](#mapclear)
+  - [Map::destroy](#mapdestroy)
+- [std.match: where you are](#stdmatch-where-you-are)
+  - [Match::map](#matchmap)
+  - [Match::type](#matchtype)
+  - [Match::server](#matchserver)
+  - [Match::mod](#matchmod)
+  - [Match::version](#matchversion)
+  - [Match::info](#matchinfo)
+  - [Match::clock](#matchclock)
+  - [Match::carrier](#matchcarrier)
+  - [Match::lastCarrier](#matchlastcarrier)
+- [std.menu: a keyboard menu on screen](#stdmenu-a-keyboard-menu-on-screen)
+  - [KeyMenu::create](#keymenucreate)
+  - [KeyMenu::add](#keymenuadd)
+  - [KeyMenu::addMenu](#keymenuaddmenu)
+  - [KeyMenu::keepOpen](#keymenukeepopen)
+  - [KeyMenu::open](#keymenuopen)
+  - [KeyMenu::close](#keymenuclose)
+  - [KeyMenu::back](#keymenuback)
+  - [KeyMenu::toggle](#keymenutoggle)
+  - [KeyMenu::openKey](#keymenuopenkey)
+  - [KeyMenu::isOpen](#keymenuisopen)
+  - [KeyMenu::title](#keymenutitle)
+  - [KeyMenu::setKey](#keymenusetkey)
+  - [KeyMenu::bindKey](#keymenubindkey)
+- [std.mock: stand in for a function while you test](#stdmock-stand-in-for-a-function-while-you-test)
+  - [Mock::returns](#mockreturns)
+  - [Mock::with](#mockwith)
+  - [Mock::calls](#mockcalls)
+  - [Mock::restore](#mockrestore)
+  - [Mock::restoreAll](#mockrestoreall)
+  - [Mock::list](#mocklist)
+- [std.once: run something only one time](#stdonce-run-something-only-one-time)
+  - [Once::map](#oncemap)
+  - [Once::match](#oncematch)
+  - [Once::session](#oncesession)
+  - [Once::done](#oncedone)
+  - [Once::forget](#onceforget)
+- [std.phase: what stage the match is in](#stdphase-what-stage-the-match-is-in)
+  - [Phase::now](#phasenow)
+  - [Phase::is](#phaseis)
+  - [Phase::since](#phasesince)
+  - [Phase::set](#phaseset)
+- [std.pile: a pile of items](#stdpile-a-pile-of-items)
+  - [Pile::create](#pilecreate)
+  - [Pile::push](#pilepush)
+  - [Pile::pop](#pilepop)
+  - [Pile::peek](#pilepeek)
+  - [Pile::size](#pilesize)
+  - [Pile::isEmpty](#pileisempty)
+  - [Pile::clear](#pileclear)
+  - [Pile::destroy](#piledestroy)
 - [std.profile: switch between sets of settings](#stdprofile-switch-between-sets-of-settings)
   - [Profile::set](#profileset)
   - [Profile::capture](#profilecapture)
@@ -378,6 +253,143 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Profile::exists](#profileexists)
   - [Profile::list](#profilelist)
   - [Profile::remove](#profileremove)
+- [std.queue: a line of items](#stdqueue-a-line-of-items)
+  - [Queue::create](#queuecreate)
+  - [Queue::push](#queuepush)
+  - [Queue::pop](#queuepop)
+  - [Queue::peek](#queuepeek)
+  - [Queue::size](#queuesize)
+  - [Queue::isEmpty](#queueisempty)
+  - [Queue::drain](#queuedrain)
+  - [Queue::stopDrain](#queuestopdrain)
+  - [Queue::clear](#queueclear)
+  - [Queue::destroy](#queuedestroy)
+- [std.quiet: keep a server's sound from playing](#stdquiet-keep-a-servers-sound-from-playing)
+  - [Quiet::always](#quietalways)
+  - [Quiet::next](#quietnext)
+  - [Quiet::off](#quietoff)
+  - [Quiet::watch](#quietwatch)
+  - [Quiet::list](#quietlist)
+  - [What it cannot do](#what-it-cannot-do)
+- [std.roster: who is on the server](#stdroster-who-is-on-the-server)
+  - [Roster::count](#rostercount)
+  - [Roster::has](#rosterhas)
+  - [Roster::team](#rosterteam)
+  - [Roster::nameAt](#rosternameat)
+  - [Roster::teamAt](#rosterteamat)
+  - [Roster::onTeam](#rosteronteam)
+  - [Roster::all](#rosterall)
+  - [Roster::refresh](#rosterrefresh)
+  - [Roster::dump](#rosterdump)
+  - [Roster::name](#rostername)
+  - [Roster::hasClient](#rosterhasclient)
+  - [Roster::teamOfClient](#rosterteamofclient)
+  - [Roster::clientOf](#rosterclientof)
+  - [Roster::ids](#rosterids)
+- [std.scoreboard: a ranked player panel](#stdscoreboard-a-ranked-player-panel)
+  - [Scoreboard::create](#scoreboardcreate)
+  - [Scoreboard::sortBy](#scoreboardsortby)
+  - [Scoreboard::show](#scoreboardshow)
+  - [Scoreboard::hide](#scoreboardhide)
+  - [Scoreboard::redraw](#scoreboardredraw)
+- [std.scripts: switch your scripts on or off](#stdscripts-switch-your-scripts-on-or-off)
+  - [The window](#the-window)
+  - [Scripts::openKey, open, close and flip](#scriptsopenkey-open-close-and-flip)
+  - [Scripts::isOff and setOff](#scriptsisoff-and-setoff)
+  - [Scripts::count and name](#scriptscount-and-name)
+- [std.session: totals across matches](#stdsession-totals-across-matches)
+  - [Session::get](#sessionget)
+  - [Session::getOn](#sessiongeton)
+  - [Session::matches](#sessionmatches)
+  - [Session::players](#sessionplayers)
+  - [Session::sort](#sessionsort)
+  - [Session::nameAt](#sessionnameat)
+  - [Session::valueAt](#sessionvalueat)
+  - [Session::reset](#sessionreset)
+  - [Session::dump](#sessiondump)
+- [std.set: things with no duplicates](#stdset-things-with-no-duplicates)
+  - [Set::create](#setcreate)
+  - [Set::add](#setadd)
+  - [Set::has](#sethas)
+  - [Set::remove](#setremove)
+  - [Set::size](#setsize)
+  - [Set::nameAt](#setnameat)
+  - [Set::each](#seteach)
+  - [Set::union](#setunion)
+  - [Set::intersect](#setintersect)
+  - [Set::minus](#setminus)
+  - [Set::copy](#setcopy)
+  - [Set::clear](#setclear)
+  - [Set::destroy](#setdestroy)
+- [std.settings: a panel of checkboxes and sliders](#stdsettings-a-panel-of-checkboxes-and-sliders)
+  - [Settings::toggle](#settingstoggle)
+  - [Settings::slider](#settingsslider)
+  - [Settings::on](#settingson)
+  - [Settings::openKey, open, close and flip](#settingsopenkey-open-close-and-flip)
+- [std.signal: your own events](#stdsignal-your-own-events)
+  - [Signal::define](#signaldefine)
+  - [Signal::emit](#signalemit)
+- [std.stats: kills, deaths and flag counts](#stdstats-kills-deaths-and-flag-counts)
+  - [PlayerStats::get](#playerstatsget)
+  - [PlayerStats::players](#playerstatsplayers)
+  - [PlayerStats::sort](#playerstatssort)
+  - [PlayerStats::nameAt](#playerstatsnameat)
+  - [PlayerStats::valueAt](#playerstatsvalueat)
+  - [PlayerStats::add](#playerstatsadd)
+  - [PlayerStats::reset](#playerstatsreset)
+  - [PlayerStats::seed](#playerstatsseed)
+  - [PlayerStats::stats](#playerstatsstats)
+  - [PlayerStats::dump](#playerstatsdump)
+- [std.test: checks and tests for your scripts](#stdtest-checks-and-tests-for-your-scripts)
+  - [Assert::equal](#assertequal)
+  - [Assert::exact](#assertexact)
+  - [Assert::notEqual](#assertnotequal)
+  - [Assert::true](#asserttrue)
+  - [Assert::false](#assertfalse)
+  - [Assert::greater](#assertgreater)
+  - [Assert::near](#assertnear)
+  - [Assert::contains](#assertcontains)
+  - [Assert::fail](#assertfail)
+  - [Assert::report](#assertreport)
+  - [Test::add](#testadd)
+  - [Test::run](#testrun)
+  - [Test::setup](#testsetup)
+  - [Test::verbose](#testverbose)
+  - [Test::list](#testlist)
+- [std.textfit: make text fit](#stdtextfit-make-text-fit)
+  - [Text::width](#textwidth)
+  - [Text::fit](#textfit)
+  - [Text::wrap](#textwrap)
+  - [Text::setFont](#textsetfont)
+  - [Text::font](#textfont)
+- [std.timer: delays and cooldowns](#stdtimer-delays-and-cooldowns)
+  - [Timer::after](#timerafter)
+  - [Timer::every](#timerevery)
+  - [Timer::cancel](#timercancel)
+  - [Timer::cancelAll](#timercancelall)
+  - [Timer::isActive](#timerisactive)
+  - [Cooldown::try](#cooldowntry)
+  - [Cooldown::start](#cooldownstart)
+  - [Cooldown::ready](#cooldownready)
+- [std.timer: running a plain function on a timer](#stdtimer-running-a-plain-function-on-a-timer)
+  - [Timer::run](#timerrun)
+  - [Timer::stop](#timerstop)
+- [std.toast: short messages on screen](#stdtoast-short-messages-on-screen)
+  - [Toast::show](#toastshow)
+  - [Toast::clear](#toastclear)
+  - [Toast::count](#toastcount)
+- [std.trace: watch a function being called](#stdtrace-watch-a-function-being-called)
+  - [Trace::on](#traceon)
+  - [Trace::off](#traceoff)
+  - [Trace::offAll](#traceoffall)
+  - [Trace::count](#tracecount)
+  - [Trace::list](#tracelist)
+- [std.watch: react when a variable changes](#stdwatch-react-when-a-variable-changes)
+  - [Watch::var](#watchvar)
+  - [Watch::stop](#watchstop)
+  - [Watch::stopAll](#watchstopall)
+  - [Watch::count](#watchcount)
+  - [Watch::list](#watchlist)
 - [std.when: do something when something happens](#stdwhen-do-something-when-something-happens)
   - [When::onMyKill](#whenonmykill)
   - [When::onMyDeath](#whenonmydeath)
@@ -400,18 +412,6 @@ A note on the examples: `%name` variables only last for one function or one type
   - [When::remove](#whenremove)
   - [When::clear](#whenclear)
   - [When::count](#whencount)
-- [std.timer: running a plain function on a timer](#stdtimer-running-a-plain-function-on-a-timer)
-  - [Timer::run](#timerrun)
-  - [Timer::stop](#timerstop)
-- [std.scoreboard: a ranked player panel](#stdscoreboard-a-ranked-player-panel)
-  - [Scoreboard::create](#scoreboardcreate)
-  - [Scoreboard::sortBy](#scoreboardsortby)
-  - [Scoreboard::show](#scoreboardshow)
-  - [Scoreboard::hide](#scoreboardhide)
-  - [Scoreboard::redraw](#scoreboardredraw)
-- [std.listen: server text to method calls](#stdlisten-server-text-to-method-calls)
-  - [Listen::on](#listenon)
-  - [Listen::feed](#listenfeed)
 - [The import system](#the-import-system)
   - [import](#import)
   - [Library::isLoaded](#libraryisloaded)
@@ -699,6 +699,161 @@ function Demo::run()
 
 ---
 
+### std.cmd: chat commands
+
+Type `!kit now` in chat and a function runs. The command is kept out of chat, so nobody else sees it. Words you have not registered are sent as normal chat.
+
+```
+import("std.cmd");
+```
+
+#### Cmd::add
+
+`Cmd::add("!kit", "MyMod::kit", "use a repair kit")`
+
+Register a command. The word includes its `!` or `/`, so you choose the style. Case does not matter. Your function gets `(args, channel)`: everything after the command word, and the chat channel (0 is normal chat). Registering the same word again replaces it, so reloading is safe.
+
+```
+function MyMod::kit(%args, %channel)
+{
+    echo("kit command, args: " @ %args);
+}
+Cmd::add("!kit", "MyMod::kit", "use a repair kit");
+```
+
+#### Cmd::remove
+
+`Cmd::remove("!kit")`
+
+Remove a command.
+
+#### Cmd::count and Cmd::list
+
+`Cmd::count()` gives how many are registered; `Cmd::list()` prints them with their help text.
+
+The first `Cmd::add` puts a hook on the game's `say()` function (see `std.hook`). Only one hook can sit on `say()`, so if another script already hooks it, `Cmd::add` tells you. To try it: `exec("demos\\cmd_demo.cs");`, then type `!hello` in chat.
+
+---
+
+### std.confirm: a yes or no question
+
+A small box that asks a yes or no question. It is built on `std.menu`, so it uses the same keys: up and down move, space picks and escape closes the box without calling anything. It needs your HUD manager script, like `std.menu`.
+
+```
+import("std.confirm");
+```
+
+#### Confirm::ask
+
+`Confirm::ask("Question?", "YesFunction", "NoFunction", arg)`
+
+Show the question with Yes and No. The chosen function is called with the optional argument, after the box has closed, so it may ask another question. The No function and the argument can be left out. Keep the question short, because it is the box title.
+
+```
+Confirm::ask("Reset all stats?", "MyMod::doReset", "MyMod::cancelled");
+```
+
+To place the box, set `$Confirm::X`, `$Confirm::Y` and `$Confirm::Width` before you ask (the defaults are 200, 120 and 260).
+
+To try it: `exec("demos\\confirm_demo.cs"); ConfirmDemo::run();`.
+
+---
+
+### std.cycle: step through a list
+
+Go through a list of things one at a time and start over at the end, or pick one at random without repeating until all have been used. Good for tips, taunts and rotating messages.
+
+```
+import("std.cycle");
+```
+
+A cycle has a name of your choice. Items are text and may have spaces. Asking a cycle that is empty or does not exist gives nothing (an empty string).
+
+#### Cycle::add
+
+`Cycle::add("name", "item")`
+
+Put an item at the end of the cycle. Returns how many items there are now.
+
+```
+Cycle::add("tips", "Press F10 for scripts");
+Cycle::add("tips", "Press F9 for settings");
+```
+
+#### Cycle::create
+
+`Cycle::create("name", "one", "two", "three")`
+
+Start the cycle again from the items you give (up to eight). Anything that was in it is removed.
+
+```
+Cycle::create("colors", "red", "green", "blue");
+```
+
+#### Cycle::next
+
+`Cycle::next("name")`
+
+The next item in order. After the last one it gives the first again.
+
+```
+echo(Cycle::next("tips"));
+```
+
+#### Cycle::random
+
+`Cycle::random("name")`
+
+A random item. None comes up twice until every item has been used, and a new round never starts with the item that ended the last one.
+
+```
+echo(Cycle::random("tips"));
+```
+
+#### Cycle::peek
+
+`Cycle::peek("name")`
+
+The item `Cycle::next` would give, without moving on.
+
+```
+echo(Cycle::peek("tips"));
+```
+
+#### Cycle::count
+
+`Cycle::count("name")`
+
+How many items are in the cycle.
+
+```
+echo(Cycle::count("tips"));
+```
+
+#### Cycle::reset
+
+`Cycle::reset("name")`
+
+`Cycle::next` starts from the first item again, and `Cycle::random` forgets which items it used.
+
+```
+Cycle::reset("tips");
+```
+
+#### Cycle::clear
+
+`Cycle::clear("name")`
+
+Remove every item.
+
+```
+Cycle::clear("tips");
+```
+
+To try it: `exec("demos\\cycle_demo.cs"); CycleDemo::run();`. The comments in that file show what is printed.
+
+---
+
 ### std.events: the game's events
 
 Run your function when something happens in the game. Import it, then hook an event with `Obj::Event` (see std.class).
@@ -803,955 +958,6 @@ Test without a server: `GameEvents::fireClientKilled(7, 9, "Disc");` or `GameEve
 
 ---
 
-### std.signal: your own events
-
-Announce something from your mod, and let other mods listen for it with the same `Obj::Event` they use for game events. Neither side needs to know about the other.
-
-```
-import("std.signal");
-```
-
-#### Signal::define
-
-`Signal::define("onScoreChanged")`
-
-Say that a signal exists. Do this once, in the mod that owns it, before anything listens. Safe to call again.
-
-```
-Signal::define("onScoreChanged");
-```
-
-#### Signal::emit
-
-`Signal::emit("onScoreChanged", arg1, arg2, ...)`
-
-Tell everyone who is listening, in the order they signed up. Up to five arguments. Nothing happens if nobody listens.
-
-```
-Signal::emit("onScoreChanged", "Ana", 7);
-```
-
-Listen with `Obj::Event`, exactly as for a game event:
-
-```
-function Board::init(%this)
-{
-    Obj::Event(%this, "onScoreChanged");
-}
-
-function Board::onScoreChanged(%this, %name, %score)
-{
-    echo(%name @ " now has " @ %score);
-}
-```
-
-`std.stats` uses it: it emits `onStatChanged` (with the player and the stat) and `onStatsReset`. As with game events, do not add or remove handlers, or destroy objects, from inside a handler. To try it: `exec("demos\\signal_demo.cs"); SignalDemo::run();`.
-
----
-
-### std.list: using lists
-
-An ordered list of values, counted from 0.
-
-```
-import("std.list");
-```
-
-#### List::create
-
-`List::create()`
-
-Make an empty list. Returns its number.
-
-```
-%l = List::create();
-```
-
-#### List::add
-
-`List::add(%list, value)`
-
-Add to the end. Returns the new item's position.
-
-```
-List::add(%l, "apple");
-```
-
-#### List::get
-
-`List::get(%list, position)`
-
-Read an item. Empty if the position does not exist.
-
-```
-echo(List::get(%l, 0));    // apple
-```
-
-#### List::set
-
-`List::set(%list, position, value)`
-
-Replace an item. Returns 1, or 0 if the position does not exist.
-
-```
-List::set(%l, 0, "pear");
-```
-
-#### List::size
-
-`List::size(%list)`
-
-How many items.
-
-```
-echo(List::size(%l));
-```
-
-#### List::indexOf
-
-`List::indexOf(%list, value)`
-
-Position of the first matching item, or -1.
-
-```
-if (List::indexOf(%l, "pear") >= 0) { echo("found"); }
-```
-
-#### List::removeAt
-
-`List::removeAt(%list, position)`
-
-Remove an item. The items after it move up. Returns 1, or 0 if the position does not exist.
-
-```
-List::removeAt(%l, 0);
-```
-
-#### List::each
-
-`List::each(%list, "Function", extra)`
-
-Call `Function(item, position, extra)` for every item.
-
-```
-function Demo::show(%item, %i, %extra)
-{
-    echo(%i @ ": " @ %item);
-}
-
-List::each(%l, "Demo::show");
-```
-
-#### List::clear
-
-`List::clear(%list)`
-
-Remove every item.
-
-```
-List::clear(%l);
-```
-
-#### List::destroy
-
-`List::destroy(%list)`
-
-Throw the list away completely.
-
-```
-List::destroy(%l);
-```
-
-#### List::sort
-
-`List::sort(%list)`
-
-Put the items in text order, ignoring upper and lower case. Equal items keep their order.
-
-```
-List::sort(%l);
-echo(List::join(%l, ", "));    // Apple, apple pie, banana
-```
-
-#### List::sortNum
-
-`List::sortNum(%list, ascending)`
-
-Put number items in order, highest first. Pass 1 to put the lowest first.
-
-```
-List::sortNum(%n);        // 100 10 9 2
-List::sortNum(%n, 1);     // 2 9 10 100
-```
-
-#### List::reverse
-
-`List::reverse(%list)`
-
-Turn the list around.
-
-```
-List::reverse(%l);
-```
-
-#### List::join
-
-`List::join(%list, separator)`
-
-All the items as one text. The separator is optional and defaults to a space.
-
-```
-echo(List::join(%l, ", "));    // Ana, Zed, Bob
-```
-
-#### List::split
-
-`List::split(text, separator)`
-
-Cut a text into pieces and give back a new list of them. The separator is optional and defaults to a space.
-
-```
-%parts = List::split("red,green,blue", ",");
-echo(List::size(%parts));    // 3
-```
-
-#### List::sum
-
-`List::sum(%list)`
-
-Add up the items, which must be numbers.
-
-```
-echo(List::sum(%n));    // 121
-```
-
-#### List::max
-
-`List::max(%list)`
-
-The biggest number, or empty for an empty list.
-
-```
-echo(List::max(%n));    // 100
-```
-
-#### List::min
-
-`List::min(%list)`
-
-The smallest number, or empty for an empty list.
-
-```
-echo(List::min(%n));    // 2
-```
-
-To try them: `exec("demos\\list_demo.cs"); ListDemo::run();`. Sorting uses `ord` and `String::tolower`, which `tests\probe.cs` checks.
-
----
-
-### std.map: names and numbers
-
-A map keeps a value for each key, such as a kill count for each player name. Keys ignore upper and lower case and can be any text. Entries stay in the order you added them until you sort.
-
-```
-import("std.map");
-```
-
-#### Map::create
-
-`Map::create()`
-
-Make an empty map. Returns its number.
-
-```
-%kills = Map::create();
-```
-
-#### Map::set
-
-`Map::set(%map, key, value)`
-
-Store a value. Replaces the old value for that key.
-
-```
-Map::set(%kills, "Ana", 3);
-```
-
-#### Map::get
-
-`Map::get(%map, key)`
-
-Read a value, or empty if the key is missing.
-
-```
-echo(Map::get(%kills, "Ana"));    // 3
-```
-
-#### Map::getOr
-
-`Map::getOr(%map, key, default)`
-
-Read a value, or your default if the key is missing.
-
-```
-echo(Map::getOr(%kills, "Bob", 0));    // 0
-```
-
-#### Map::incr
-
-`Map::incr(%map, key, by)`
-
-Add to a value, starting from 0 when the key is new. `by` is optional and defaults to 1. Returns the new value. `Map::incr(%m, key, 0)` adds the key without changing anything.
-
-```
-Map::incr(%kills, "Ana");        // 4
-Map::incr(%kills, "Zed", 5);      // Zed has 5
-```
-
-#### Map::has
-
-`Map::has(%map, key)`
-
-1 if the key exists, otherwise 0.
-
-```
-if (Map::has(%kills, "Zed")) { echo("yes"); }
-```
-
-#### Map::remove
-
-`Map::remove(%map, key)`
-
-Delete a key. Returns 1, or 0 if it was not there. The last entry moves into the gap, so do not rely on order afterwards.
-
-```
-Map::remove(%kills, "Zed");
-```
-
-#### Map::size
-
-`Map::size(%map)`
-
-How many keys.
-
-```
-echo(Map::size(%kills));
-```
-
-#### Map::keyAt
-
-`Map::keyAt(%map, position)`
-
-The key at a position, counted from 0. Together with `valueAt` this lets you loop over a map.
-
-```
-echo(Map::keyAt(%kills, 0));
-```
-
-#### Map::valueAt
-
-`Map::valueAt(%map, position)`
-
-The value at a position.
-
-```
-echo(Map::valueAt(%kills, 0));
-```
-
-#### Map::sortByValue
-
-`Map::sortByValue(%map, ascending)`
-
-Reorder by value, highest first. Pass 1 to put the lowest first.
-
-```
-Map::sortByValue(%kills);
-for (%i = 0; %i < Map::size(%kills); %i++) {
-    echo(Map::keyAt(%kills, %i) @ ": " @ Map::valueAt(%kills, %i));
-}
-```
-
-#### Map::each
-
-`Map::each(%map, "Function", extra)`
-
-Call `Function(key, value, extra)` for every entry. Do not add or remove keys inside it.
-
-```
-function Demo::line(%key, %value, %extra)
-{
-    echo(%key @ " = " @ %value);
-}
-
-Map::each(%kills, "Demo::line");
-```
-
-#### Map::dump
-
-`Map::dump(%map)`
-
-Print every entry to the console. Handy for checking.
-
-```
-Map::dump(%kills);
-```
-
-#### Map::clear
-
-`Map::clear(%map)`
-
-Remove every entry.
-
-```
-Map::clear(%kills);
-```
-
-#### Map::destroy
-
-`Map::destroy(%map)`
-
-Throw the map away completely.
-
-```
-Map::destroy(%kills);
-```
-
-For maps with hundreds of entries there is a faster kind, `Map::createFast()`. See *Fast maps* under Advanced in the full spec.
-
----
-
-### std.stats: kills, deaths and flag counts
-
-Keeps a tally for every player, with nothing to set up. As soon as you import it, it listens to the game's events and counts for you.
-
-```
-import("std.stats");
-```
-
-The stats it keeps are `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps`, `returns`, `assists`, `pickups`, `carrierkills` (flag carriers you killed) and `score` (the game's own score points, added up). `deaths` counts every death, including suicides and team kills. Numbers start again on a new connection, match or mission. If you join a match that is already running, they start from when you joined.
-
-#### PlayerStats::get
-
-`PlayerStats::get("name", "stat")`
-
-The number for a player and a stat, or 0 if there is none yet. Names ignore upper and lower case.
-
-```
-echo(PlayerStats::get("Ana", "kills"));    // 7
-```
-
-#### PlayerStats::players
-
-`PlayerStats::players()`
-
-How many players have been seen.
-
-```
-echo(PlayerStats::players());
-```
-
-#### PlayerStats::sort
-
-`PlayerStats::sort("stat")`
-
-Put the players in order of one stat, highest first. Then read them by position with `nameAt` and `valueAt`.
-
-```
-PlayerStats::sort("kills");
-```
-
-#### PlayerStats::nameAt
-
-`PlayerStats::nameAt(position)`
-
-The name at a position in the sorted order, counted from 0.
-
-```
-echo(PlayerStats::nameAt(0));    // the top player
-```
-
-#### PlayerStats::valueAt
-
-`PlayerStats::valueAt("stat", position)`
-
-The value of a stat for the player at that position.
-
-```
-PlayerStats::sort("kills");
-for (%i = 0; %i < PlayerStats::players(); %i++) {
-    echo(PlayerStats::nameAt(%i) @ ": " @ PlayerStats::valueAt("kills", %i));
-}
-```
-
-#### PlayerStats::add
-
-`PlayerStats::add("name", "stat", by)`
-
-Count something yourself. `by` is optional and defaults to 1. A new stat name is created on the fly (one word, letters, digits and underscores).
-
-```
-PlayerStats::add("Zed", "headshots");
-PlayerStats::add("Zed", "headshots", 4);    // 5 in total
-```
-
-#### PlayerStats::reset
-
-`PlayerStats::reset()`
-
-Forget every number and every player.
-
-```
-PlayerStats::reset();
-```
-
-#### PlayerStats::seed
-
-`PlayerStats::seed()`
-
-Add everyone on the server right now, with zeros, using `Client::getFirst` and `Client::getNext`. It runs for you when a match, mission or connection starts and when the library loads, so a player who has not done anything yet, or who was there before you joined, still shows up. Nothing happens if those functions are missing.
-
-```
-PlayerStats::seed();
-```
-
-#### PlayerStats::stats
-
-`PlayerStats::stats()`
-
-The names of all the stats, as one text with spaces.
-
-```
-echo(PlayerStats::stats());    // kills deaths teamkills ...
-```
-
-#### PlayerStats::dump
-
-`PlayerStats::dump()`
-
-Print the whole table to the console.
-
-```
-PlayerStats::dump();
-```
-
-Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat), `onStatsResetting` (just before everything is cleared, with the numbers still there) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("demos\\stats_demo.cs"); StatsDemo::run();`.
-
----
-
-### std.set: things with no duplicates
-
-A set is a bag of values where each value is in there once, for example the names of everyone you have seen. Values can be any text, ignore upper and lower case, and keep the order they were added in.
-
-```
-import("std.set");
-```
-
-#### Set::create
-
-`Set::create()`
-
-Make an empty set. Returns its number.
-
-```
-%seen = Set::create();
-```
-
-#### Set::add
-
-`Set::add(%set, value)`
-
-Add a value. Gives 1 if it was new and 0 if it was already there, which makes it easy to spot first times.
-
-```
-if (Set::add(%seen, "Ana")) {
-    echo("first time seeing Ana");
-}
-```
-
-#### Set::has
-
-`Set::has(%set, value)`
-
-1 if the value is in the set.
-
-```
-if (Set::has(%seen, "ana")) { echo("yes"); }
-```
-
-#### Set::remove
-
-`Set::remove(%set, value)`
-
-Take a value out. Gives 1, or 0 if it was not there.
-
-```
-Set::remove(%seen, "Ana");
-```
-
-#### Set::size
-
-`Set::size(%set)`
-
-How many values.
-
-```
-echo(Set::size(%seen));
-```
-
-#### Set::nameAt
-
-`Set::nameAt(%set, position)`
-
-The value at a position, counted from 0, in the order added.
-
-```
-echo(Set::nameAt(%seen, 0));
-```
-
-#### Set::each
-
-`Set::each(%set, "Function", extra)`
-
-Call `Function(value, position, extra)` for every value. Do not add or remove values inside it.
-
-```
-Set::each(%seen, "Demo::show");
-```
-
-#### Set::union
-
-`Set::union(%a, %b)`
-
-A new set of everything in either one.
-
-```
-%all = Set::union(%a, %b);
-```
-
-#### Set::intersect
-
-`Set::intersect(%a, %b)`
-
-A new set of what is in both.
-
-```
-%both = Set::intersect(%a, %b);
-```
-
-#### Set::minus
-
-`Set::minus(%a, %b)`
-
-A new set of what is in the first but not the second.
-
-```
-%only = Set::minus(%a, %b);
-```
-
-#### Set::copy
-
-`Set::copy(%set)`
-
-A new set with the same values.
-
-```
-%c = Set::copy(%a);
-```
-
-#### Set::clear
-
-`Set::clear(%set)`
-
-Remove every value.
-
-```
-Set::clear(%seen);
-```
-
-#### Set::destroy
-
-`Set::destroy(%set)`
-
-Throw the set away completely.
-
-```
-Set::destroy(%seen);
-```
-
-To try it: `exec("demos\\set_demo.cs"); SetDemo::run();`.
-
----
-
-### std.textfit: make text fit
-
-Measure text in pixels and make it fit a width. It uses the same font call as StatHUD (`sf_orange214_10.pft`) unless you change it.
-
-```
-import("std.textfit");
-```
-
-Fit or wrap the plain text **before** you add color tags or `HudText::escape`, because tags have no width of their own and would be counted.
-
-#### Text::width
-
-`Text::width("text")`
-
-How wide the text is in pixels.
-
-```
-echo(Text::width("Ana"));
-```
-
-#### Text::fit
-
-`Text::fit("text", pixels, "ending")`
-
-Cut the text so it, plus the ending, is no wider than that. Text that already fits comes back unchanged. The ending is optional and defaults to `...`.
-
-```
-echo(Text::fit("[TR] A very long player name", 90));    // [TR] A very lo...
-```
-
-#### Text::wrap
-
-`Text::wrap("text", pixels)`
-
-Add line breaks (`\n`) between words so no line is wider than that. A word is never split, so a single long word gets a line to itself.
-
-```
-$HudText = Text::wrap(%message, 140);
-```
-
-#### Text::setFont
-
-`Text::setFont("font.pft")`
-
-Choose which font to measure with. The measurement must match the font your HUD really uses.
-
-```
-Text::setFont("sf_orange214_10.pft");
-```
-
-To try it: `exec("demos\\textfit_demo.cs"); TextFitDemo::run();`.
-
-#### Text::font
-
-`Text::font()`
-
-The font the measuring uses: the one you set with `Text::setFont`, or the one StatHUD uses.
-
-```
-echo(Text::font());
-```
-
----
-
-### std.match: where you are
-
-Remembers the server and map you are on. The values are empty until the server sends them, the map and type are cleared when the mission changes, and everything is cleared when you leave the server.
-
-```
-import("std.match");
-```
-
-#### Match::map
-
-`Match::map()`
-
-The mission name.
-
-```
-echo(Match::map());
-```
-
-#### Match::type
-
-`Match::type()`
-
-The mission type, for example CTF.
-
-```
-echo(Match::type());
-```
-
-#### Match::server
-
-`Match::server()`
-
-The server's host name.
-
-```
-echo(Match::server());
-```
-
-#### Match::mod
-
-`Match::mod()`
-
-The server's mod.
-
-```
-echo(Match::mod());
-```
-
-#### Match::version
-
-`Match::version()`
-
-The server's version.
-
-```
-echo(Match::version());
-```
-
-#### Match::info
-
-`Match::info()`
-
-The server's info text.
-
-```
-echo(Match::info());
-```
-
-#### Match::clock
-
-`Match::clock()`
-
-The game clock as `mm:ss`, or empty until the first second has ticked. The once-a-second time event is hooked the first time you call this, and not before. The game's clock may count up or down; it is shown as the game reports it.
-
-```
-echo(Match::clock());    // 4:07
-```
-
-#### Match::carrier
-
-`Match::carrier(%flagTeam)`
-
-The name of the player carrying that team's flag right now, or empty. The number is the team whose **flag** it is, so `Match::carrier(Team::Friendly())` is the enemy who has **your** flag.
-
-```
-echo(Match::carrier(Team::Friendly()));
-```
-
-#### Match::lastCarrier
-
-`Match::lastCarrier(%flagTeam)`
-
-The same, but a dropped flag still names who dropped it, until the flag is returned, captured or taken again. Use it when a kill and the drop can arrive in either order, for example to check whether the player you just killed was the carrier. Both are cleared when the mission changes and when you leave the server.
-
-```
-echo(Match::lastCarrier(Team::Friendly()));
-```
-
-To try it without a server: `exec("demos\\match_demo.cs"); MatchDemo::run();`.
-
----
-
-### std.session: totals across matches
-
-`std.stats` starts again every match. This keeps running totals, so you can ask about everything since the game was opened. Each total includes the match in progress.
-
-```
-import("std.session");
-```
-
-Just before `std.stats` clears itself it announces `onStatsResetting`, and the session adds those numbers to its totals first. So a `PlayerStats::reset()` that you call by hand counts too. A finished match is one where something was counted (players who only sat there, with every number at 0, do not make a match), and it is filed under the last map the server reported (or `unknown`). Totals last until the game closes.
-
-#### Session::get
-
-`Session::get("name", "stat")`
-
-The total for a player and a stat over every match so far.
-
-```
-echo(Session::get("Ana", "kills"));    // 41
-```
-
-#### Session::getOn
-
-`Session::getOn("map", "name", "stat")`
-
-The same, but only on one map.
-
-```
-echo(Session::getOn("Raindance", "Ana", "kills"));
-```
-
-#### Session::matches
-
-`Session::matches()`
-
-How many finished matches are counted.
-
-```
-echo(Session::matches());
-```
-
-#### Session::players
-
-`Session::players()`
-
-How many players have been seen.
-
-```
-echo(Session::players());
-```
-
-#### Session::sort
-
-`Session::sort("stat")`
-
-Put the players in order of one stat, highest first. Then read them by position.
-
-```
-Session::sort("kills");
-```
-
-#### Session::nameAt
-
-`Session::nameAt(position)`
-
-The player at a position in the sorted order.
-
-```
-echo(Session::nameAt(0));
-```
-
-#### Session::valueAt
-
-`Session::valueAt("stat", position)`
-
-The total for the player at that position.
-
-```
-echo(Session::valueAt("kills", 0));
-```
-
-#### Session::reset
-
-`Session::reset()`
-
-Forget every total and start the session again.
-
-```
-Session::reset();
-```
-
-#### Session::dump
-
-`Session::dump()`
-
-Print the totals to the console.
-
-```
-Session::dump();
-```
-
-To try it without a server: `exec("demos\\session_demo.cs"); SessionDemo::run();`.
-
----
-
 ### std.goals: be told when a stat reaches a number
 
 Give it a stat and a target, and it calls your function when a player reaches it. Each goal fires once per player per match, and starts fresh when `std.stats` resets.
@@ -1831,345 +1037,55 @@ To try it without a server: `exec("demos\\goals_demo.cs"); GoalsDemo::run();`.
 
 ---
 
-### std.queue: a line of items
+### std.help: look up a function from inside the game
 
-A queue is a line: the first item in is the first item out. It can also hand items to a function one at a time, with a gap between them, which is handy when many things happen at once but you only want to show one every couple of seconds.
-
-```
-import("std.queue");
-```
-
-An empty item looks the same as an empty queue when you pop, so use `Queue::isEmpty` or `Queue::size` to tell them apart.
-
-#### Queue::create
-
-`Queue::create()`
-
-Make an empty queue. Returns its number.
+Look up what a library function does without leaving the game. The text is the same description the documentation uses; each library folder holds its own `helpdoc.cs`, made when the documentation is built. A library folder with no `helpdoc.cs` is listed as `(no help yet)`, so a missing description is easy to spot.
 
 ```
-%q = Queue::create();
+import("std.help");
 ```
 
-#### Queue::push
+#### Help::libs
 
-`Queue::push(%queue, item)`
+`Help::libs()`
 
-Join the back of the line. Returns how many are waiting.
-
-```
-Queue::push(%q, "one");
-```
-
-#### Queue::pop
-
-`Queue::pop(%queue)`
-
-Take the item at the front. Gives nothing if the queue is empty.
+List every library with a one-line title.
 
 ```
-echo(Queue::pop(%q));    // one
+Help::libs();
 ```
 
-#### Queue::peek
+#### Help::lib
 
-`Queue::peek(%queue)`
+`Help::lib("std.menu")`
 
-Look at the front item and leave it there.
-
-```
-echo(Queue::peek(%q));
-```
-
-#### Queue::size
-
-`Queue::size(%queue)`
-
-How many are waiting.
+List the functions in one library.
 
 ```
-echo(Queue::size(%q));
+Help::lib("std.menu");
 ```
 
-#### Queue::isEmpty
+#### Help::fn
 
-`Queue::isEmpty(%queue)`
+`Help::fn("KeyMenu::open")`
 
-1 if nothing is waiting.
-
-```
-if (Queue::isEmpty(%q)) { echo("nothing"); }
-```
-
-#### Queue::drain
-
-`Queue::drain(%queue, "Function", seconds)`
-
-Call `Function(item)` for each item, at most one every so many seconds, and keep going whenever more items are pushed. The first item goes out at once if the line has been quiet. Do not destroy the queue from inside the function.
+Show what one function does, with its example.
 
 ```
-function MyMod::show(%item)
-{
-    echo(%item);
-}
-
-Queue::drain(%q, "MyMod::show", 2);
+Help::fn("KeyMenu::open");
 ```
 
-#### Queue::stopDrain
+#### Help::find
 
-`Queue::stopDrain(%queue)`
+`Help::find("cooldown")`
 
-Stop handing items out. They stay in the queue.
-
-```
-Queue::stopDrain(%q);
-```
-
-#### Queue::clear
-
-`Queue::clear(%queue)`
-
-Throw away everything waiting.
+List every function whose name or description has the word. Letter case is ignored.
 
 ```
-Queue::clear(%q);
+Help::find("cooldown");
 ```
 
-#### Queue::destroy
-
-`Queue::destroy(%queue)`
-
-Throw the queue away completely.
-
-```
-Queue::destroy(%q);
-```
-
-To try it: `exec("demos\\queue_demo.cs"); QueueDemo::run();`. The second part takes about nine seconds.
-
----
-
-### std.toast: short messages on screen
-
-Messages that show for a few seconds and go away. They stack from the top down in the order they arrived. When every line is in use, new messages wait in a queue and appear as lines free up, so nothing is lost and nothing overlaps. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
-
-```
-import("std.toast");
-```
-
-The text is plain: it is cut to fit the width and made safe for the HUD, so player names and server text can go straight in.
-
-To move it or change its size, set these **before** the first `Toast::show` (they are used once, and your HUD manager remembers where you drag the panel after that):
-
-```
-$Toast::X = 170;  $Toast::Y = 40;  $Toast::Width = 300;  $Toast::Lines = 4;
-$Toast::Center = 1;     // 0 for left-aligned
-```
-
-#### Toast::show
-
-`Toast::show("text", seconds, color)`
-
-Show a message. `seconds` is optional and defaults to 4. `color` is optional and is a number as used by `HudText::color`.
-
-```
-Toast::show("Ana captured the flag");
-Toast::show("Warning!", 5, 3);
-```
-
-#### Toast::clear
-
-`Toast::clear()`
-
-Remove every message, including the ones waiting.
-
-```
-Toast::clear();
-```
-
-#### Toast::count
-
-`Toast::count()`
-
-How many are showing right now, not counting ones waiting.
-
-```
-echo(Toast::count());
-```
-
-To try it: `exec("demos\\toast_demo.cs"); ToastDemo::run();` (needs the HUD manager). Six messages go in and only four lines show; the other two appear as the first ones time out.
-
----
-
-### std.pile: a pile of items
-
-A pile (what is often called a stack) holds items so that the last item in is the first item out. The usual use is "go back": push where you are before moving on, and pop to return.
-
-```
-import("std.pile");
-```
-
-An empty item looks the same as an empty pile when you pop, so use `Pile::isEmpty` or `Pile::size` to tell them apart.
-
-#### Pile::create
-
-`Pile::create()`
-
-Make an empty pile. Returns its number.
-
-```
-%s = Pile::create();
-```
-
-#### Pile::push
-
-`Pile::push(%pile, item)`
-
-Put an item on top. Returns how many are in the pile.
-
-```
-Pile::push(%s, "main menu");
-```
-
-#### Pile::pop
-
-`Pile::pop(%pile)`
-
-Take the top item off. Gives nothing if the pile is empty.
-
-```
-echo(Pile::pop(%s));
-```
-
-#### Pile::peek
-
-`Pile::peek(%pile)`
-
-Look at the top item and leave it there.
-
-```
-echo(Pile::peek(%s));
-```
-
-#### Pile::size
-
-`Pile::size(%pile)`
-
-How many items.
-
-```
-echo(Pile::size(%s));
-```
-
-#### Pile::isEmpty
-
-`Pile::isEmpty(%pile)`
-
-1 if there is nothing in it.
-
-```
-if (Pile::isEmpty(%s)) { echo("empty"); }
-```
-
-#### Pile::clear
-
-`Pile::clear(%pile)`
-
-Remove every item.
-
-```
-Pile::clear(%s);
-```
-
-#### Pile::destroy
-
-`Pile::destroy(%pile)`
-
-Throw the pile away.
-
-```
-Pile::destroy(%s);
-```
-
-To try it: `exec("demos\\pile_demo.cs"); PileDemo::run();`.
-
----
-
-### std.phase: what stage the match is in
-
-Names the stage you are in, so a HUD can show itself while `playing` and hide otherwise, instead of every mod guessing from raw events.
-
-```
-import("std.phase");
-```
-
-| Phase | Meaning | Comes from |
-|---|---|---|
-| `unknown` | nothing seen yet (you loaded this while already in a game) | |
-| `offline` | not on a server | `onDisconnect`, `onExit` |
-| `loading` | connected, loading | `onConnect`, `onConnectionAccepted` |
-| `warmup` | mission loaded, match not started | `onMapLoaded` |
-| `playing` | the match is on | `onMatchStart` |
-| `ended` | the mission is ending | `onMissionChange` (`onMissionEnd`) |
-
-Every change is announced with the signal `onPhase`, which passes the new phase and the old one. If you join a match already running and the game never sends a match start, the phase stays `warmup` until the next mission.
-
-#### Phase::now
-
-`Phase::now()`
-
-The current phase.
-
-```
-echo(Phase::now());    // playing
-```
-
-#### Phase::is
-
-`Phase::is("phase")`
-
-1 if you are in that phase.
-
-```
-if (Phase::is("playing")) { HudBox::show($Box); }
-```
-
-#### Phase::since
-
-`Phase::since()`
-
-Seconds spent in the current phase, from `getSimTime`. It is 0 before the first change.
-
-```
-echo(Phase::since());
-```
-
-#### Phase::set
-
-`Phase::set("phase")`
-
-Change the phase yourself, for example to correct it. Listeners are told, unless it is already that phase.
-
-```
-Phase::set("playing");
-```
-
-Listen for changes with `Obj::Event`:
-
-```
-function MyHud::init(%this)
-{
-    Obj::Event(%this, "onPhase");
-}
-
-function MyHud::onPhase(%this, %phase, %old)
-{
-    echo(%old @ " -> " @ %phase);
-}
-```
-
-To try it without a server: `exec("demos\\phase_demo.cs"); PhaseDemo::run();`.
+To try it: `exec("demos\\help_demo.cs"); HelpDemo::run();`. To reload a library while you are editing it, use `Library::reload("std.menu");`, which is part of the import system.
 
 ---
 
@@ -2299,946 +1215,6 @@ Hook::before("Demo::double", "MyMod::block");
 ```
 
 To try everything without a game: `exec("demos\\hook_demo.cs"); HookDemo::run();`. The expected lines are in its comments.
-
----
-
-### std.test: checks and tests for your scripts
-
-Write down what your code should do, and the library tells you when it stops doing it. A **check** compares a result with what you expected. A **test** is a function full of checks, with a name. Checks print a line only when they fail, so a good run is quiet apart from one summary line.
-
-```
-import("std.test");
-```
-
-Equality ignores upper and lower case, because `==` does on this build. Use `Assert::exact` when case matters. A failing check does not stop the test; T1 cannot catch a script error, so a test that causes one stops the run where it happened.
-
-#### Assert::equal
-
-`Assert::equal(actual, expected, "label")`
-
-Pass when the two values are equal (case ignored). A failure prints what was expected and what you got.
-
-```
-Assert::equal(Maths::add(2, 3), 5, "2 + 3");
-```
-
-#### Assert::exact
-
-`Assert::exact(actual, expected, "label")`
-
-Pass when the two texts are the same, letter case included.
-
-```
-Assert::exact(List::join(%l, ", "), "Apple, banana", "sorted");
-```
-
-#### Assert::notEqual
-
-`Assert::notEqual(actual, other, "label")`
-
-Pass when the values differ.
-
-```
-Assert::notEqual(%a, %b, "different");
-```
-
-#### Assert::true
-
-`Assert::true(value, "label")`
-
-Pass for anything except empty and 0.
-
-```
-Assert::true(Set::has(%s, "Ana"), "Ana is in");
-```
-
-#### Assert::false
-
-`Assert::false(value, "label")`
-
-Pass for empty or 0.
-
-```
-Assert::false(Set::has(%s, "Bob"), "Bob is not in");
-```
-
-#### Assert::greater
-
-`Assert::greater(a, b, "label")`
-
-Pass when a is bigger than b. `Assert::less` is the other way round.
-
-```
-Assert::greater(Text::width("abcdef"), Text::width("abc"), "wider");
-```
-
-#### Assert::near
-
-`Assert::near(a, b, tolerance, "label")`
-
-Pass when two numbers are within a tolerance of each other.
-
-```
-Assert::near(%seconds, 10, 0.5, "about ten seconds");
-```
-
-#### Assert::contains
-
-`Assert::contains(text, part, "label")`
-
-Pass when the text includes the part.
-
-```
-Assert::contains(%msg, "flag", "mentions the flag");
-```
-
-#### Assert::fail
-
-`Assert::fail("label")`
-
-A check that always fails, for a spot that should never be reached.
-
-```
-Assert::fail("should not get here");
-```
-
-#### Assert::report
-
-`Assert::report()`
-
-Print the totals so far. `Assert::reset()` starts the count again. Use these for checks typed at the console.
-
-```
-Assert::report();    // Checks: 5, passed 5, failed 0
-```
-
-#### Test::add
-
-`Test::add("Suite", "name", "Function")`
-
-Register a test. The function takes no arguments and makes checks. Registering the same suite and name again replaces it, so running your script again is safe.
-
-```
-function Maths::testAdd()
-{
-    Assert::equal(Maths::add(2, 3), 5, "2 + 3");
-}
-
-Test::add("Maths", "adding", "Maths::testAdd");
-```
-
-#### Test::run
-
-`Test::run("Suite")`
-
-Run every test, or just one suite, and print a summary. Gives back how many tests failed, so `if (Test::run() == 0) { ... }` works.
-
-```
-Test::run();
-// FAIL  [Maths/adding] 2 + 3: expected [5] got [6]
-// Tests: 1 run, 0 passed, 1 failed  (1 checks, 1 failed)
-```
-
-#### Test::setup
-
-`Test::setup("Suite", "Function")`
-
-Run a function before each test in the suite. `Test::teardown` runs one after each.
-
-```
-Test::setup("Maths", "Maths::reset");
-```
-
-#### Test::verbose
-
-`Test::verbose(1)`
-
-Also print every check that passes. Use 0 to go quiet again.
-
-```
-Test::verbose(1);
-```
-
-#### Test::list
-
-`Test::list()`
-
-Print every registered test. `Test::count()` gives how many, and `Test::clear()` forgets them all.
-
-```
-Test::list();
-```
-
-To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("tests\\selftest.cs"); SelfTest::run();`. It ends with `Tests: 14 run, 14 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
-
----
-
-### std.roster: who is on the server
-
-The players on the server right now and which team each is on. It is read from the game when the library loads and when you connect or a map or match starts, then kept up to date as players join, leave and change team. Names ignore upper and lower case.
-
-```
-import("std.roster");
-```
-
-Functions that give back a list (`Roster::all`, `Roster::onTeam`) make a new one for you. It comes from `std.list`, so read it with `List::size` and `List::get`, and `List::destroy` it when you are done.
-
-#### Roster::count
-
-`Roster::count()`
-
-How many players are on the server.
-
-```
-echo(Roster::count());
-```
-
-#### Roster::has
-
-`Roster::has("name")`
-
-1 if that player is here.
-
-```
-if (Roster::has("Zed")) { echo("Zed is here"); }
-```
-
-#### Roster::team
-
-`Roster::team("name")`
-
-The player's team, or empty if they are not here.
-
-```
-echo(Roster::team("Zed"));    // 1
-```
-
-#### Roster::nameAt
-
-`Roster::nameAt(position)`
-
-The name at a position, counted from 0. With `teamAt` this lets you loop without making a list.
-
-```
-for (%i = 0; %i < Roster::count(); %i++) {
-    echo(Roster::nameAt(%i) @ " is on team " @ Roster::teamAt(%i));
-}
-```
-
-#### Roster::teamAt
-
-`Roster::teamAt(position)`
-
-The team of the player at that position.
-
-```
-echo(Roster::teamAt(0));
-```
-
-#### Roster::onTeam
-
-`Roster::onTeam(team)`
-
-A new list of the names on one team.
-
-```
-%names = Roster::onTeam(1);
-echo(List::join(%names, ", "));
-List::destroy(%names);
-```
-
-#### Roster::all
-
-`Roster::all()`
-
-A new list of every name.
-
-```
-%all = Roster::all();
-List::destroy(%all);
-```
-
-#### Roster::refresh
-
-`Roster::refresh()`
-
-Read everyone from the game again. This happens for you, so you rarely need it.
-
-```
-Roster::refresh();
-```
-
-#### Roster::dump
-
-`Roster::dump()`
-
-Print the roster to the console.
-
-```
-Roster::dump();
-```
-
-Listen for changes with the signal `onRosterChanged`, which passes the name, what happened (`join`, `drop` or `team`) and the team. After a full re-read it passes no name and `refresh`.
-
-```
-function MyMod::init(%this)
-{
-    Obj::Event(%this, "onRosterChanged");
-}
-
-function MyMod::onRosterChanged(%this, %name, %what, %team)
-{
-    echo(%name @ " " @ %what);
-}
-```
-
-To try it without a server: `exec("demos\\roster_demo.cs"); RosterDemo::run();`.
-
-#### Roster::name
-
-`Roster::name(%cl)`
-
-The player's name for a client id, or empty if that id is not on the server.
-
-```
-echo(Roster::name(2049));
-```
-
-#### Roster::hasClient
-
-`Roster::hasClient(%cl)`
-
-1 if that client id is on the server, 0 if not.
-
-#### Roster::teamOfClient
-
-`Roster::teamOfClient(%cl)`
-
-The team of a client id, or empty if that id is not here.
-
-#### Roster::clientOf
-
-`Roster::clientOf("Zed")`
-
-The client id for a name, or -1 if that player is not here.
-
-```
-echo(Roster::clientOf("Zed"));
-```
-
-#### Roster::ids
-
-`Roster::ids()`
-
-A map (see std.map) of client id to name, if you want to walk every player yourself.
-
----
-
-### std.menu: a keyboard menu on screen
-
-A list menu that you move through with the keyboard. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
-
-```
-import("std.menu");
-```
-
-While a menu is open, **up** and **down** move, **space** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. Like any T1 key bind, each key gets a make line (pressed) and a break line (released); the break lines do nothing. Enter did not work as the picking key (its name is not `return`), so space is the default; change it with `KeyMenu::setKey("Select", "key")` before opening a menu.
-
-To open a menu with a key, call this once from your script. Nothing goes in `config.cs`:
-
-```
-KeyMenu::openKey($Main, "m");
-```
-
-#### KeyMenu::create
-
-`KeyMenu::create("Key", "Title", x, y, width, rows)`
-
-Make a menu. The key must be unique (letters and digits only). `rows` is how many items show at once and defaults to 8; a longer menu scrolls. Running your script again gives back the same menu with its items cleared, so you just add them again.
-
-```
-$Main = KeyMenu::create("MyMenu", "My menu", 200, 100, 180, 6);
-```
-
-#### KeyMenu::add
-
-`KeyMenu::add(%menu, "label", "Function", arg)`
-
-Add an item. When it is picked the menu closes, then your function is called with `(arg, label)`, so it can open another menu if it wants. Long labels are cut to fit.
-
-```
-function MyMod::pick(%arg, %label)
-{
-    echo("picked " @ %label @ " (" @ %arg @ ")");
-}
-
-KeyMenu::add($Main, "Say hello", "MyMod::pick", "hi");
-```
-
-#### KeyMenu::addMenu
-
-`KeyMenu::addMenu(%menu, "label", %submenu)`
-
-Add an item that opens a sub-menu. Escape comes back to the menu you came from.
-
-```
-KeyMenu::addMenu($Main, "Colors", $ColorMenu);
-```
-
-#### KeyMenu::keepOpen
-
-`KeyMenu::keepOpen(%menu, 1)`
-
-Make the menu stay open after something is picked, which suits toggles. Use 0 to go back to closing.
-
-```
-KeyMenu::keepOpen($Main, 1);
-```
-
-#### KeyMenu::open
-
-`KeyMenu::open(%menu)`
-
-Show a menu and start listening for its keys.
-
-```
-KeyMenu::open($Main);
-```
-
-#### KeyMenu::close
-
-`KeyMenu::close()`
-
-Close every open menu.
-
-```
-KeyMenu::close();
-```
-
-#### KeyMenu::back
-
-`KeyMenu::back()`
-
-Close the open menu and show the one it was opened from, if any. This is what escape does.
-
-```
-KeyMenu::back();
-```
-
-#### KeyMenu::toggle
-
-`KeyMenu::toggle(%menu)`
-
-Open the menu if none is open, otherwise close it.
-
-```
-KeyMenu::toggle($Main);
-```
-
-#### KeyMenu::openKey
-
-`KeyMenu::openKey(%menu, "key")`
-
-Bind a key that opens the menu and closes it again. Call it once from your script; it has its own action map, so `config.cs` is left alone.
-
-```
-KeyMenu::openKey($Main, "m");
-```
-
-#### KeyMenu::isOpen
-
-`KeyMenu::isOpen()`
-
-1 if any menu is open. `KeyMenu::current()` gives which one.
-
-```
-if (KeyMenu::isOpen()) { echo("a menu is open"); }
-```
-
-#### KeyMenu::title
-
-`KeyMenu::title(%menu, "text")`
-
-Change the title. `KeyMenu::clear(%menu)` removes every item.
-
-```
-KeyMenu::title($Main, "Options");
-```
-
-#### KeyMenu::setKey
-
-`KeyMenu::setKey("Select", "key")`
-
-Change one of the four keys: `Up`, `Down`, `Select` or `Back`. Do it before the menu is opened.
-
-```
-KeyMenu::setKey("Select", "space");
-```
-
-You can also drive a menu without keys, which is handy for testing: `KeyMenu::keyUp();`, `KeyMenu::keyDown();` and `KeyMenu::keySelect();`.
-
-To try it: `exec("demos\\menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
-
-#### KeyMenu::bindKey
-
-`KeyMenu::bindKey("m", "Command();")`
-
-Bind any key to any command, for the whole game, not only while a menu is open.
-
-```
-KeyMenu::bindKey("m", "echo(1);");
-```
-
----
-
-### std.once: run something only one time
-
-Run a function the first time only, and skip it after that. You choose how long "once" lasts: until you leave the map, until the match restarts, or until you quit the game.
-
-```
-import("std.once");
-```
-
-Each call gives back 1 if the function ran and 0 if it had already run. The function is called with the one optional argument you give. The `map` scope starts fresh when you leave the map or disconnect. The `match` scope starts fresh when a match starts and when you leave the map. The `session` scope is never cleared.
-
-#### Once::map
-
-`Once::map("key", "Function", arg)`
-
-Run the function once per map. The key is any text you choose.
-
-```
-Once::map("welcome", "MyMod::welcome");
-```
-
-#### Once::match
-
-`Once::match("key", "Function", arg)`
-
-Run the function once per match.
-
-```
-Once::match("announce", "MyMod::say", "good luck");
-```
-
-#### Once::session
-
-`Once::session("key", "Function", arg)`
-
-Run the function once until you quit the game.
-
-```
-Once::session("tip", "MyMod::showTip");
-```
-
-#### Once::done
-
-`Once::done("map", "key")`
-
-1 if that key has already run in that scope (`map`, `match` or `session`).
-
-```
-if (Once::done("map", "welcome")) { echo("already shown"); }
-```
-
-#### Once::forget
-
-`Once::forget("map", "key")`
-
-Let one key run again.
-
-```
-Once::forget("map", "welcome");
-```
-
-To try it: `exec("demos\\once_demo.cs"); OnceDemo::run();`. It fires the map and match events by hand, and the comments in that file show what is printed.
-
----
-
-### std.confirm: a yes or no question
-
-A small box that asks a yes or no question. It is built on `std.menu`, so it uses the same keys: up and down move, space picks and escape closes the box without calling anything. It needs your HUD manager script, like `std.menu`.
-
-```
-import("std.confirm");
-```
-
-#### Confirm::ask
-
-`Confirm::ask("Question?", "YesFunction", "NoFunction", arg)`
-
-Show the question with Yes and No. The chosen function is called with the optional argument, after the box has closed, so it may ask another question. The No function and the argument can be left out. Keep the question short, because it is the box title.
-
-```
-Confirm::ask("Reset all stats?", "MyMod::doReset", "MyMod::cancelled");
-```
-
-To place the box, set `$Confirm::X`, `$Confirm::Y` and `$Confirm::Width` before you ask (the defaults are 200, 120 and 260).
-
-To try it: `exec("demos\\confirm_demo.cs"); ConfirmDemo::run();`.
-
----
-
-### std.trace: watch a function being called
-
-Prints every call to a function with its arguments and its result, so you can see what your own scripts are doing. It is built on `std.hook`.
-
-```
-import("std.trace");
-```
-
-You give the names of the function's parameters (without the `%`), in order, because a hook must have the same parameters as the function it hooks. Trace builds its two hook functions from those names with `eval`, so the probe's section 12g checks that your game can define a function from text. If it cannot, Trace says so and does nothing. It works best on your own functions and on the libraries, because built-in engine functions have no parameter names.
-
-#### Trace::on
-
-`Trace::on("Target::function", "name stat")`
-
-Start tracing a function. The second part lists its parameter names and can be left out for a function with none. Every call prints `trace: -> PlayerStats::get(Zed, kills)` and then `trace: <- PlayerStats::get(Zed, kills) = 5`. Gives 1, or 0 if it could not be set up.
-
-```
-Trace::on("PlayerStats::get", "name stat");
-```
-
-#### Trace::off
-
-`Trace::off("Target::function")`
-
-Stop tracing one function.
-
-```
-Trace::off("PlayerStats::get");
-```
-
-#### Trace::offAll
-
-`Trace::offAll()`
-
-Stop tracing everything.
-
-```
-Trace::offAll();
-```
-
-#### Trace::count
-
-`Trace::count("Target::function")`
-
-How many times the function has been called while it was traced.
-
-```
-echo(Trace::count("PlayerStats::get"));
-```
-
-#### Trace::list
-
-`Trace::list()`
-
-Print what is being traced, with the call counts.
-
-```
-Trace::list();
-```
-
-To try it: `exec("demos\\trace_demo.cs"); TraceDemo::run();`.
-
----
-
-### std.mock: stand in for a function while you test
-
-A mock replaces a function with a fixed answer, or with a function of your own, until you put it back. It is for tests: you can make `Client::getTeam` answer 1 without a server. It is built on `std.hook` (a "before" hook that stops the call and answers for it), so the real function is never changed and restoring is always safe.
-
-```
-import("std.mock");
-```
-
-Like `std.trace`, you give the names of the target's parameters (without the `%`), in order, and the hook is built from them with `eval`. The probe's section 12g checks that your game can do this.
-
-#### Mock::returns
-
-`Mock::returns("Target::function", value, "cl")`
-
-Make the function answer with a value without running. The last part lists its parameter names.
-
-```
-Mock::returns("Client::getTeam", 1, "cl");
-```
-
-#### Mock::with
-
-`Mock::with("Target::function", "MyTest::fake", "name stat")`
-
-Make the function answer from one of your own functions, which gets the same arguments.
-
-```
-function MyTest::fake(%name, %stat)
-{
-    return 99;
-}
-
-Mock::with("PlayerStats::get", "MyTest::fake", "name stat");
-```
-
-#### Mock::calls
-
-`Mock::calls("Target::function")`
-
-How many times the stand-in was called.
-
-```
-echo(Mock::calls("Client::getTeam"));
-```
-
-#### Mock::restore
-
-`Mock::restore("Target::function")`
-
-Put one function back.
-
-```
-Mock::restore("Client::getTeam");
-```
-
-#### Mock::restoreAll
-
-`Mock::restoreAll()`
-
-Put everything back. Call it at the end of a test.
-
-```
-Test::teardown("mysuite", "Mock::restoreAll");
-```
-
-#### Mock::list
-
-`Mock::list()`
-
-Print what is mocked.
-
-```
-Mock::list();
-```
-
-To try it: `exec("demos\\mock_demo.cs"); MockDemo::run();`.
-
----
-
-### std.help: look up a function from inside the game
-
-Look up what a library function does without leaving the game. The text is the same description the documentation uses; each library folder holds its own `helpdoc.cs`, made when the documentation is built. A library folder with no `helpdoc.cs` is listed as `(no help yet)`, so a missing description is easy to spot.
-
-```
-import("std.help");
-```
-
-#### Help::libs
-
-`Help::libs()`
-
-List every library with a one-line title.
-
-```
-Help::libs();
-```
-
-#### Help::lib
-
-`Help::lib("std.menu")`
-
-List the functions in one library.
-
-```
-Help::lib("std.menu");
-```
-
-#### Help::fn
-
-`Help::fn("KeyMenu::open")`
-
-Show what one function does, with its example.
-
-```
-Help::fn("KeyMenu::open");
-```
-
-#### Help::find
-
-`Help::find("cooldown")`
-
-List every function whose name or description has the word. Letter case is ignored.
-
-```
-Help::find("cooldown");
-```
-
-To try it: `exec("demos\\help_demo.cs"); HelpDemo::run();`. To reload a library while you are editing it, use `Library::reload("std.menu");`, which is part of the import system.
-
----
-
-### std.timer: delays and cooldowns
-
-Call a method later, repeatedly, or at most once every so often. Timers call a **method on an object**, so you give an object and a method name.
-
-```
-import("std.timer");
-```
-
-#### Timer::after
-
-`Timer::after(%obj, "method", seconds, arg)`
-
-Call the method once after a delay. `arg` is optional and is passed to the method. Returns a timer number. The shortest delay is 0.1 seconds.
-
-```
-function Warner::onWarn(%this, %msg)
-{
-    echo("Warning: " @ %msg);
-}
-
-Timer::after(%w, "onWarn", 5, "five seconds passed");
-```
-
-#### Timer::every
-
-`Timer::every(%obj, "method", seconds, arg)`
-
-Call the method again and again. Returns a timer number. The method may cancel its own timer.
-
-```
-%t = Timer::every(%w, "onWarn", 10, "still here");
-```
-
-#### Timer::cancel
-
-`Timer::cancel(%timer)`
-
-Stop one timer.
-
-```
-Timer::cancel(%t);
-```
-
-#### Timer::cancelAll
-
-`Timer::cancelAll(%obj)`
-
-Stop every timer belonging to an object.
-
-```
-Timer::cancelAll(%w);
-```
-
-#### Timer::isActive
-
-`Timer::isActive(%timer)`
-
-1 if the timer will still fire.
-
-```
-if (Timer::isActive(%t)) { echo("running"); }
-```
-
-#### Cooldown::try
-
-`Cooldown::try(%obj, "name", seconds)`
-
-The easy one. If the cooldown is over, it starts it and gives 1. Otherwise it gives 0.
-
-```
-if (Cooldown::try(%w, "greet", 30)) {
-    echo("hello");        // at most once every 30 seconds
-}
-```
-
-#### Cooldown::start
-
-`Cooldown::start(%obj, "name", seconds)`
-
-Begin a cooldown. Starting again restarts it.
-
-```
-Cooldown::start(%w, "greet", 30);
-```
-
-#### Cooldown::ready
-
-`Cooldown::ready(%obj, "name")`
-
-1 when the cooldown is over.
-
-```
-if (Cooldown::ready(%w, "greet")) { echo("ready"); }
-```
-
-A timer stops by itself when its object is destroyed. T1 cannot take back a scheduled call, so a cancelled timer simply does nothing when its time comes.
-
----
-
-### std.watch: react when a variable changes
-
-Call a function when a global variable changes value. A timer reads the variable every so often and calls you only when it differs from last time.
-
-```
-import("std.watch");
-```
-
-A change that comes and goes between two checks is missed, and each watch costs a little time, so keep it to a handful of variables. The shortest time between checks is 0.1 seconds.
-
-#### Watch::var
-
-`Watch::var("$variable", "Function", seconds)`
-
-Start watching. Your function gets `(name, oldValue, newValue)`. `seconds` is optional and defaults to 1. The name must start with `$`. Watching the same variable with the same function twice does nothing, so it is safe to run your script again.
-
-```
-function MyMod::changed(%name, %old, %new)
-{
-    echo(%name @ " went from " @ %old @ " to " @ %new);
-}
-
-Watch::var("$MyMod::mode", "MyMod::changed");
-```
-
-#### Watch::stop
-
-`Watch::stop("$variable")`
-
-Stop watching one variable.
-
-```
-Watch::stop("$MyMod::mode");
-```
-
-#### Watch::stopAll
-
-`Watch::stopAll()`
-
-Stop every watch.
-
-```
-Watch::stopAll();
-```
-
-#### Watch::count
-
-`Watch::count()`
-
-How many watches are running.
-
-```
-echo(Watch::count());
-```
-
-#### Watch::list
-
-`Watch::list()`
-
-Print every watch and the value it last saw.
-
-```
-Watch::list();
-```
-
-To try it: `exec("demos\\watch_demo.cs"); WatchDemo::run();` (about five seconds).
 
 ---
 
@@ -3463,7 +1439,6 @@ HudButton::align(%b, "left");
 
 Everything in a panel is a child of one container, so the game cleans it all up on exit. Add your own with `HudKit::addChild("MyPanelName", "ControlName")`. A minimized panel hides every child added this way. The panel's name is `Obj::get(%panel, "name")`.
 
-
 ---
 
 ### std.item: the items you carry
@@ -3504,281 +1479,994 @@ if ($Health < 40) { Item::useIf("Repair Kit"); }
 
 To try it: `exec("demos\\item_demo.cs");`.
 
-
 ---
 
-### std.cmd: chat commands
+### std.list: using lists
 
-Type `!kit now` in chat and a function runs. The command is kept out of chat, so nobody else sees it. Words you have not registered are sent as normal chat.
-
-```
-import("std.cmd");
-```
-
-#### Cmd::add
-
-`Cmd::add("!kit", "MyMod::kit", "use a repair kit")`
-
-Register a command. The word includes its `!` or `/`, so you choose the style. Case does not matter. Your function gets `(args, channel)`: everything after the command word, and the chat channel (0 is normal chat). Registering the same word again replaces it, so reloading is safe.
+An ordered list of values, counted from 0.
 
 ```
-function MyMod::kit(%args, %channel)
+import("std.list");
+```
+
+#### List::create
+
+`List::create()`
+
+Make an empty list. Returns its number.
+
+```
+%l = List::create();
+```
+
+#### List::add
+
+`List::add(%list, value)`
+
+Add to the end. Returns the new item's position.
+
+```
+List::add(%l, "apple");
+```
+
+#### List::get
+
+`List::get(%list, position)`
+
+Read an item. Empty if the position does not exist.
+
+```
+echo(List::get(%l, 0));    // apple
+```
+
+#### List::set
+
+`List::set(%list, position, value)`
+
+Replace an item. Returns 1, or 0 if the position does not exist.
+
+```
+List::set(%l, 0, "pear");
+```
+
+#### List::size
+
+`List::size(%list)`
+
+How many items.
+
+```
+echo(List::size(%l));
+```
+
+#### List::indexOf
+
+`List::indexOf(%list, value)`
+
+Position of the first matching item, or -1.
+
+```
+if (List::indexOf(%l, "pear") >= 0) { echo("found"); }
+```
+
+#### List::removeAt
+
+`List::removeAt(%list, position)`
+
+Remove an item. The items after it move up. Returns 1, or 0 if the position does not exist.
+
+```
+List::removeAt(%l, 0);
+```
+
+#### List::each
+
+`List::each(%list, "Function", extra)`
+
+Call `Function(item, position, extra)` for every item.
+
+```
+function Demo::show(%item, %i, %extra)
 {
-    echo("kit command, args: " @ %args);
+    echo(%i @ ": " @ %item);
 }
-Cmd::add("!kit", "MyMod::kit", "use a repair kit");
+
+List::each(%l, "Demo::show");
 ```
 
-#### Cmd::remove
+#### List::clear
 
-`Cmd::remove("!kit")`
-
-Remove a command.
-
-#### Cmd::count and Cmd::list
-
-`Cmd::count()` gives how many are registered; `Cmd::list()` prints them with their help text.
-
-The first `Cmd::add` puts a hook on the game's `say()` function (see `std.hook`). Only one hook can sit on `say()`, so if another script already hooks it, `Cmd::add` tells you. To try it: `exec("demos\\cmd_demo.cs");`, then type `!hello` in chat.
-
-
----
-
-### std.settings: a panel of checkboxes and sliders
-
-A settings panel built from the game's own checkboxes and sliders. The values are `$pref::` variables, which the game saves to `ClientPrefs.cs` when you exit, so they are remembered with no extra code. It needs your HUD manager script, like `std.hud`.
-
-```
-import("std.settings");
-```
-
-#### Settings::toggle
-
-`Settings::toggle("Auto kit", "$pref::MyMod::AutoKit", 1)`
-
-Add a checkbox. The arguments are the label, the variable name and the default (1 or 0). The default is only used the first time: a variable that is already set keeps its value.
-
-#### Settings::slider
-
-`Settings::slider("Kit below", "$pref::MyMod::Below", 20, 90, 65)`
-
-Add a slider: label, variable, minimum, maximum and default. If both ends are whole numbers, the slider gives whole numbers.
-
-#### Settings::on
-
-`Settings::on("$pref::MyMod::AutoKit")`
-
-1 if a toggle is on. A checkbox stores the text `True` or `False`, so read toggles with this and not a plain `if`. Read a slider as the plain variable: `if ($Health < $pref::MyMod::Below) { ... }`.
-
-#### Settings::openKey, open, close and flip
-
-`Settings::openKey("f9")`
-
-Makes a key that opens and closes the panel. Or call `Settings::open()`, `Settings::close()` or `Settings::flip()` yourself. Adding the same variable again only changes its label, so reloading your script is safe. To move or size the panel set `$Settings::X`, `$Settings::Y` and `$Settings::Width` before the first call; `$Settings::Rows` is how many rows it has (default 8). If your setup needs the mouse turned on, set `$Settings::Cursor = 1` and open and close do it for you.
-
-To try it: `exec("demos\\settings_demo.cs"); SettingsDemo::run();`.
-
-
----
-
-### std.scripts: switch your scripts on or off
-
-A window that lists every script in your `Modules` folder (the `*.acs.cs` files), sorted A to Z in two columns. Click a script to turn it on or off. A script you turn off stays off after a restart. It needs your HUD manager script, like `std.hud`.
-
-```
-import("std.scripts");
-Scripts::openKey("f10");
-```
-
-**Put the import in `autoexec.cs`, above the line that loads your modules** (`Autoload("Modules/*.acs.cs");`). The game's autoload runs each file once and skips files it has already run. Importing `std.scripts` first marks every script you turned off as already run, so autoload skips it.
-
-#### The window
-
-Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(restart)` until the next start. A script that is off and was never loaded says `(off)`. A script that is on but was not loaded yet also says `(restart)`. If you have more scripts than fit, use the arrows at the bottom. The `-` box minimizes and the `x` box in the top right corner closes, like any framed panel. The mouse is turned on while the window is open; set `$Scripts::Cursor = 0` if you manage the mouse yourself.
-
-#### Scripts::openKey, open, close and flip
-
-`Scripts::openKey("f10")`
-
-`Scripts::openKey("f10")` makes a key that opens and closes the window. `Scripts::open()`, `Scripts::close()` and `Scripts::flip()` do the same from your own code.
-
-#### Scripts::isOff and setOff
-
-`Scripts::isOff("Name.acs.cs")`
-
-`Scripts::isOff("ZoomReset.acs.cs")` is 1 if the script is saved as off. `Scripts::setOff("ZoomReset.acs.cs", 1)` saves it as off (0 to turn it back on). The list is saved in `scripts_off.cs` in your config folder.
-
-#### Scripts::count and name
-
-`Scripts::count()`
-
-`Scripts::count()` and `Scripts::name(i)` give the sorted list of file names, after the window has been opened once. If your folder or pattern differ, set `$Scripts::Folder` and `$Scripts::Pattern` before the import.
-
-To try it: `exec("demos\\scripts_demo.cs"); ScriptsDemo::run();`.
-
-
----
-
-### std.quiet: keep a server's sound from playing
-
-A server can tag a message with a sound, like `~wC_BuySell.wav`. The game plays that sound itself, so playing your own sound does not stop it. `std.quiet` looks at each message before the game does and drops a message that is only a sound.
-
-```
-import("std.quiet");
-```
-
-#### Quiet::always
-
-`Quiet::always("buysell")`
-
-Never play a server sound whose name contains that word. Any part of the name works, in any letter case, with no spaces. It stays on until `Quiet::off`.
-
-```
-Quiet::always("buysell");
-```
-
-#### Quiet::next
-
-`Quiet::next("buysell")`
-
-Drop only the next matching sound, so you can call it right before you play your own, as `MACkillPop` does. A word that no sound ever matches stays until one does.
-
-```
-Quiet::next("buysell");
-localSound("crash");
-```
-
-#### Quiet::off
-
-`Quiet::off("buysell")`
-
-Let that sound play again. It removes the word from both `always` and `next`.
-
-```
-Quiet::off("buysell");
-```
-
-#### Quiet::watch
-
-`Quiet::watch(1)`
-
-Echo every sound tag the server sends, with what is muted at that moment, to find the name you need. `Quiet::watch(0)` turns it off.
-
-```
-Quiet::watch(1);
-```
-
-#### Quiet::list
-
-`Quiet::list()`
-
-Print what is muted now: the `always` words and the `next` words.
-
-```
-Quiet::list();    // quiet: always [buysell] next []
-```
-
-#### What it cannot do
-
-A sound tag stuck to the end of a line of text (`...Link!~wc_buysell.wav` as one message) is **not** silenced. Cutting the tag off in a hook does not stop the game from playing it. Only a sound that comes as a message of its own is dropped.
-
-To try it: `exec("demos\\quiet_demo.cs"); QuietDemo::run();`.
-
-
----
-
-### std.cycle: step through a list
-
-Go through a list of things one at a time and start over at the end, or pick one at random without repeating until all have been used. Good for tips, taunts and rotating messages.
-
-```
-import("std.cycle");
-```
-
-A cycle has a name of your choice. Items are text and may have spaces. Asking a cycle that is empty or does not exist gives nothing (an empty string).
-
-#### Cycle::add
-
-`Cycle::add("name", "item")`
-
-Put an item at the end of the cycle. Returns how many items there are now.
-
-```
-Cycle::add("tips", "Press F10 for scripts");
-Cycle::add("tips", "Press F9 for settings");
-```
-
-#### Cycle::create
-
-`Cycle::create("name", "one", "two", "three")`
-
-Start the cycle again from the items you give (up to eight). Anything that was in it is removed.
-
-```
-Cycle::create("colors", "red", "green", "blue");
-```
-
-#### Cycle::next
-
-`Cycle::next("name")`
-
-The next item in order. After the last one it gives the first again.
-
-```
-echo(Cycle::next("tips"));
-```
-
-#### Cycle::random
-
-`Cycle::random("name")`
-
-A random item. None comes up twice until every item has been used, and a new round never starts with the item that ended the last one.
-
-```
-echo(Cycle::random("tips"));
-```
-
-#### Cycle::peek
-
-`Cycle::peek("name")`
-
-The item `Cycle::next` would give, without moving on.
-
-```
-echo(Cycle::peek("tips"));
-```
-
-#### Cycle::count
-
-`Cycle::count("name")`
-
-How many items are in the cycle.
-
-```
-echo(Cycle::count("tips"));
-```
-
-#### Cycle::reset
-
-`Cycle::reset("name")`
-
-`Cycle::next` starts from the first item again, and `Cycle::random` forgets which items it used.
-
-```
-Cycle::reset("tips");
-```
-
-#### Cycle::clear
-
-`Cycle::clear("name")`
+`List::clear(%list)`
 
 Remove every item.
 
 ```
-Cycle::clear("tips");
+List::clear(%l);
 ```
 
-To try it: `exec("demos\\cycle_demo.cs"); CycleDemo::run();`. The comments in that file show what is printed.
+#### List::destroy
+
+`List::destroy(%list)`
+
+Throw the list away completely.
+
+```
+List::destroy(%l);
+```
+
+#### List::sort
+
+`List::sort(%list)`
+
+Put the items in text order, ignoring upper and lower case. Equal items keep their order.
+
+```
+List::sort(%l);
+echo(List::join(%l, ", "));    // Apple, apple pie, banana
+```
+
+#### List::sortNum
+
+`List::sortNum(%list, ascending)`
+
+Put number items in order, highest first. Pass 1 to put the lowest first.
+
+```
+List::sortNum(%n);        // 100 10 9 2
+List::sortNum(%n, 1);     // 2 9 10 100
+```
+
+#### List::reverse
+
+`List::reverse(%list)`
+
+Turn the list around.
+
+```
+List::reverse(%l);
+```
+
+#### List::join
+
+`List::join(%list, separator)`
+
+All the items as one text. The separator is optional and defaults to a space.
+
+```
+echo(List::join(%l, ", "));    // Ana, Zed, Bob
+```
+
+#### List::split
+
+`List::split(text, separator)`
+
+Cut a text into pieces and give back a new list of them. The separator is optional and defaults to a space.
+
+```
+%parts = List::split("red,green,blue", ",");
+echo(List::size(%parts));    // 3
+```
+
+#### List::sum
+
+`List::sum(%list)`
+
+Add up the items, which must be numbers.
+
+```
+echo(List::sum(%n));    // 121
+```
+
+#### List::max
+
+`List::max(%list)`
+
+The biggest number, or empty for an empty list.
+
+```
+echo(List::max(%n));    // 100
+```
+
+#### List::min
+
+`List::min(%list)`
+
+The smallest number, or empty for an empty list.
+
+```
+echo(List::min(%n));    // 2
+```
+
+To try them: `exec("demos\\list_demo.cs"); ListDemo::run();`. Sorting uses `ord` and `String::tolower`, which `tests\probe.cs` checks.
+
+---
+
+### std.listen: server text to method calls
+
+Advanced. Turns lines of server text into method calls using patterns such as `{player} captured the {team} flag`. It hears the server's text by itself: the first `Listen::on` puts a hook on `onClientMessage` (`std.hook`), so you wire nothing.
+
+```
+import("std.listen");
+```
+
+#### Listen::on
+
+`Listen::on("Class", "pattern", "method")`
+
+Add a rule. Every instance of the class gets `Class::method(%this, capture1, capture2, ...)` when a line fits the pattern. Adding the same class and pattern again replaces the rule, so reloading your script is safe. Add one rule per wording if servers phrase the same thing differently; several rules can point at the same method.
+
+Pattern rules:
+
+- Words are split on spaces; literal words must match, in any letter case.
+- `{name}` captures one or more words, up to the next literal word.
+- A `{name}` at the very end captures the rest of the line.
+- Two `{names}` in a row are not supported.
+- Up to four captures are passed to the method, in order.
+
+```
+Class::create("FlagWatch");
+Listen::on("FlagWatch", "{player} captured the {team} flag", "onCapture");
+function FlagWatch::onCapture(%this, %player, %team) { echo(%player @ " captured " @ %team); }
+Obj::new("FlagWatch");
+```
+
+A line can carry a sound tag (`...!~wC_BuySell.wav`), and the tag is part of the text the pattern sees. If a last `{name}` ends with `!` or a tag, cut it in your method. To stop a server's sound from playing, see `std.quiet`.
+
+#### Listen::feed
+
+`Listen::feed("message")`
+
+Hand it one line of text by hand. Incoming server text is fed automatically, so this is for testing from the console with no server.
+
+```
+Listen::feed("Zed captured the Red flag");
+```
+
+---
+
+### std.map: names and numbers
+
+A map keeps a value for each key, such as a kill count for each player name. Keys ignore upper and lower case and can be any text. Entries stay in the order you added them until you sort.
+
+```
+import("std.map");
+```
+
+#### Map::create
+
+`Map::create()`
+
+Make an empty map. Returns its number.
+
+```
+%kills = Map::create();
+```
+
+#### Map::set
+
+`Map::set(%map, key, value)`
+
+Store a value. Replaces the old value for that key.
+
+```
+Map::set(%kills, "Ana", 3);
+```
+
+#### Map::get
+
+`Map::get(%map, key)`
+
+Read a value, or empty if the key is missing.
+
+```
+echo(Map::get(%kills, "Ana"));    // 3
+```
+
+#### Map::getOr
+
+`Map::getOr(%map, key, default)`
+
+Read a value, or your default if the key is missing.
+
+```
+echo(Map::getOr(%kills, "Bob", 0));    // 0
+```
+
+#### Map::incr
+
+`Map::incr(%map, key, by)`
+
+Add to a value, starting from 0 when the key is new. `by` is optional and defaults to 1. Returns the new value. `Map::incr(%m, key, 0)` adds the key without changing anything.
+
+```
+Map::incr(%kills, "Ana");        // 4
+Map::incr(%kills, "Zed", 5);      // Zed has 5
+```
+
+#### Map::has
+
+`Map::has(%map, key)`
+
+1 if the key exists, otherwise 0.
+
+```
+if (Map::has(%kills, "Zed")) { echo("yes"); }
+```
+
+#### Map::remove
+
+`Map::remove(%map, key)`
+
+Delete a key. Returns 1, or 0 if it was not there. The last entry moves into the gap, so do not rely on order afterwards.
+
+```
+Map::remove(%kills, "Zed");
+```
+
+#### Map::size
+
+`Map::size(%map)`
+
+How many keys.
+
+```
+echo(Map::size(%kills));
+```
+
+#### Map::keyAt
+
+`Map::keyAt(%map, position)`
+
+The key at a position, counted from 0. Together with `valueAt` this lets you loop over a map.
+
+```
+echo(Map::keyAt(%kills, 0));
+```
+
+#### Map::valueAt
+
+`Map::valueAt(%map, position)`
+
+The value at a position.
+
+```
+echo(Map::valueAt(%kills, 0));
+```
+
+#### Map::sortByValue
+
+`Map::sortByValue(%map, ascending)`
+
+Reorder by value, highest first. Pass 1 to put the lowest first.
+
+```
+Map::sortByValue(%kills);
+for (%i = 0; %i < Map::size(%kills); %i++) {
+    echo(Map::keyAt(%kills, %i) @ ": " @ Map::valueAt(%kills, %i));
+}
+```
+
+#### Map::each
+
+`Map::each(%map, "Function", extra)`
+
+Call `Function(key, value, extra)` for every entry. Do not add or remove keys inside it.
+
+```
+function Demo::line(%key, %value, %extra)
+{
+    echo(%key @ " = " @ %value);
+}
+
+Map::each(%kills, "Demo::line");
+```
+
+#### Map::dump
+
+`Map::dump(%map)`
+
+Print every entry to the console. Handy for checking.
+
+```
+Map::dump(%kills);
+```
+
+#### Map::clear
+
+`Map::clear(%map)`
+
+Remove every entry.
+
+```
+Map::clear(%kills);
+```
+
+#### Map::destroy
+
+`Map::destroy(%map)`
+
+Throw the map away completely.
+
+```
+Map::destroy(%kills);
+```
+
+For maps with hundreds of entries there is a faster kind, `Map::createFast()`. See *Fast maps* under Advanced in the full spec.
+
+---
+
+### std.match: where you are
+
+Remembers the server and map you are on. The values are empty until the server sends them, the map and type are cleared when the mission changes, and everything is cleared when you leave the server.
+
+```
+import("std.match");
+```
+
+#### Match::map
+
+`Match::map()`
+
+The mission name.
+
+```
+echo(Match::map());
+```
+
+#### Match::type
+
+`Match::type()`
+
+The mission type, for example CTF.
+
+```
+echo(Match::type());
+```
+
+#### Match::server
+
+`Match::server()`
+
+The server's host name.
+
+```
+echo(Match::server());
+```
+
+#### Match::mod
+
+`Match::mod()`
+
+The server's mod.
+
+```
+echo(Match::mod());
+```
+
+#### Match::version
+
+`Match::version()`
+
+The server's version.
+
+```
+echo(Match::version());
+```
+
+#### Match::info
+
+`Match::info()`
+
+The server's info text.
+
+```
+echo(Match::info());
+```
+
+#### Match::clock
+
+`Match::clock()`
+
+The game clock as `mm:ss`, or empty until the first second has ticked. The once-a-second time event is hooked the first time you call this, and not before. The game's clock may count up or down; it is shown as the game reports it.
+
+```
+echo(Match::clock());    // 4:07
+```
+
+#### Match::carrier
+
+`Match::carrier(%flagTeam)`
+
+The name of the player carrying that team's flag right now, or empty. The number is the team whose **flag** it is, so `Match::carrier(Team::Friendly())` is the enemy who has **your** flag.
+
+```
+echo(Match::carrier(Team::Friendly()));
+```
+
+#### Match::lastCarrier
+
+`Match::lastCarrier(%flagTeam)`
+
+The same, but a dropped flag still names who dropped it, until the flag is returned, captured or taken again. Use it when a kill and the drop can arrive in either order, for example to check whether the player you just killed was the carrier. Both are cleared when the mission changes and when you leave the server.
+
+```
+echo(Match::lastCarrier(Team::Friendly()));
+```
+
+To try it without a server: `exec("demos\\match_demo.cs"); MatchDemo::run();`.
+
+---
+
+### std.menu: a keyboard menu on screen
+
+A list menu that you move through with the keyboard. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+
+```
+import("std.menu");
+```
+
+While a menu is open, **up** and **down** move, **space** picks and **escape** goes back. The other keys keep working, because the menu's four keys are put on top of your own key bindings while it is open and taken off again when the last menu closes. Like any T1 key bind, each key gets a make line (pressed) and a break line (released); the break lines do nothing. Enter did not work as the picking key (its name is not `return`), so space is the default; change it with `KeyMenu::setKey("Select", "key")` before opening a menu.
+
+To open a menu with a key, call this once from your script. Nothing goes in `config.cs`:
+
+```
+KeyMenu::openKey($Main, "m");
+```
+
+#### KeyMenu::create
+
+`KeyMenu::create("Key", "Title", x, y, width, rows)`
+
+Make a menu. The key must be unique (letters and digits only). `rows` is how many items show at once and defaults to 8; a longer menu scrolls. Running your script again gives back the same menu with its items cleared, so you just add them again.
+
+```
+$Main = KeyMenu::create("MyMenu", "My menu", 200, 100, 180, 6);
+```
+
+#### KeyMenu::add
+
+`KeyMenu::add(%menu, "label", "Function", arg)`
+
+Add an item. When it is picked the menu closes, then your function is called with `(arg, label)`, so it can open another menu if it wants. Long labels are cut to fit.
+
+```
+function MyMod::pick(%arg, %label)
+{
+    echo("picked " @ %label @ " (" @ %arg @ ")");
+}
+
+KeyMenu::add($Main, "Say hello", "MyMod::pick", "hi");
+```
+
+#### KeyMenu::addMenu
+
+`KeyMenu::addMenu(%menu, "label", %submenu)`
+
+Add an item that opens a sub-menu. Escape comes back to the menu you came from.
+
+```
+KeyMenu::addMenu($Main, "Colors", $ColorMenu);
+```
+
+#### KeyMenu::keepOpen
+
+`KeyMenu::keepOpen(%menu, 1)`
+
+Make the menu stay open after something is picked, which suits toggles. Use 0 to go back to closing.
+
+```
+KeyMenu::keepOpen($Main, 1);
+```
+
+#### KeyMenu::open
+
+`KeyMenu::open(%menu)`
+
+Show a menu and start listening for its keys.
+
+```
+KeyMenu::open($Main);
+```
+
+#### KeyMenu::close
+
+`KeyMenu::close()`
+
+Close every open menu.
+
+```
+KeyMenu::close();
+```
+
+#### KeyMenu::back
+
+`KeyMenu::back()`
+
+Close the open menu and show the one it was opened from, if any. This is what escape does.
+
+```
+KeyMenu::back();
+```
+
+#### KeyMenu::toggle
+
+`KeyMenu::toggle(%menu)`
+
+Open the menu if none is open, otherwise close it.
+
+```
+KeyMenu::toggle($Main);
+```
+
+#### KeyMenu::openKey
+
+`KeyMenu::openKey(%menu, "key")`
+
+Bind a key that opens the menu and closes it again. Call it once from your script; it has its own action map, so `config.cs` is left alone.
+
+```
+KeyMenu::openKey($Main, "m");
+```
+
+#### KeyMenu::isOpen
+
+`KeyMenu::isOpen()`
+
+1 if any menu is open. `KeyMenu::current()` gives which one.
+
+```
+if (KeyMenu::isOpen()) { echo("a menu is open"); }
+```
+
+#### KeyMenu::title
+
+`KeyMenu::title(%menu, "text")`
+
+Change the title. `KeyMenu::clear(%menu)` removes every item.
+
+```
+KeyMenu::title($Main, "Options");
+```
+
+#### KeyMenu::setKey
+
+`KeyMenu::setKey("Select", "key")`
+
+Change one of the four keys: `Up`, `Down`, `Select` or `Back`. Do it before the menu is opened.
+
+```
+KeyMenu::setKey("Select", "space");
+```
+
+You can also drive a menu without keys, which is handy for testing: `KeyMenu::keyUp();`, `KeyMenu::keyDown();` and `KeyMenu::keySelect();`.
+
+To try it: `exec("demos\\menu_demo.cs"); MenuDemo::run();`. A box appears with a sub-menu, and the comments at the top of that file show what to press and what is printed.
+
+#### KeyMenu::bindKey
+
+`KeyMenu::bindKey("m", "Command();")`
+
+Bind any key to any command, for the whole game, not only while a menu is open.
+
+```
+KeyMenu::bindKey("m", "echo(1);");
+```
+
+---
+
+### std.mock: stand in for a function while you test
+
+A mock replaces a function with a fixed answer, or with a function of your own, until you put it back. It is for tests: you can make `Client::getTeam` answer 1 without a server. It is built on `std.hook` (a "before" hook that stops the call and answers for it), so the real function is never changed and restoring is always safe.
+
+```
+import("std.mock");
+```
+
+Like `std.trace`, you give the names of the target's parameters (without the `%`), in order, and the hook is built from them with `eval`. The probe's section 12g checks that your game can do this.
+
+#### Mock::returns
+
+`Mock::returns("Target::function", value, "cl")`
+
+Make the function answer with a value without running. The last part lists its parameter names.
+
+```
+Mock::returns("Client::getTeam", 1, "cl");
+```
+
+#### Mock::with
+
+`Mock::with("Target::function", "MyTest::fake", "name stat")`
+
+Make the function answer from one of your own functions, which gets the same arguments.
+
+```
+function MyTest::fake(%name, %stat)
+{
+    return 99;
+}
+
+Mock::with("PlayerStats::get", "MyTest::fake", "name stat");
+```
+
+#### Mock::calls
+
+`Mock::calls("Target::function")`
+
+How many times the stand-in was called.
+
+```
+echo(Mock::calls("Client::getTeam"));
+```
+
+#### Mock::restore
+
+`Mock::restore("Target::function")`
+
+Put one function back.
+
+```
+Mock::restore("Client::getTeam");
+```
+
+#### Mock::restoreAll
+
+`Mock::restoreAll()`
+
+Put everything back. Call it at the end of a test.
+
+```
+Test::teardown("mysuite", "Mock::restoreAll");
+```
+
+#### Mock::list
+
+`Mock::list()`
+
+Print what is mocked.
+
+```
+Mock::list();
+```
+
+To try it: `exec("demos\\mock_demo.cs"); MockDemo::run();`.
+
+---
+
+### std.once: run something only one time
+
+Run a function the first time only, and skip it after that. You choose how long "once" lasts: until you leave the map, until the match restarts, or until you quit the game.
+
+```
+import("std.once");
+```
+
+Each call gives back 1 if the function ran and 0 if it had already run. The function is called with the one optional argument you give. The `map` scope starts fresh when you leave the map or disconnect. The `match` scope starts fresh when a match starts and when you leave the map. The `session` scope is never cleared.
+
+#### Once::map
+
+`Once::map("key", "Function", arg)`
+
+Run the function once per map. The key is any text you choose.
+
+```
+Once::map("welcome", "MyMod::welcome");
+```
+
+#### Once::match
+
+`Once::match("key", "Function", arg)`
+
+Run the function once per match.
+
+```
+Once::match("announce", "MyMod::say", "good luck");
+```
+
+#### Once::session
+
+`Once::session("key", "Function", arg)`
+
+Run the function once until you quit the game.
+
+```
+Once::session("tip", "MyMod::showTip");
+```
+
+#### Once::done
+
+`Once::done("map", "key")`
+
+1 if that key has already run in that scope (`map`, `match` or `session`).
+
+```
+if (Once::done("map", "welcome")) { echo("already shown"); }
+```
+
+#### Once::forget
+
+`Once::forget("map", "key")`
+
+Let one key run again.
+
+```
+Once::forget("map", "welcome");
+```
+
+To try it: `exec("demos\\once_demo.cs"); OnceDemo::run();`. It fires the map and match events by hand, and the comments in that file show what is printed.
+
+---
+
+### std.phase: what stage the match is in
+
+Names the stage you are in, so a HUD can show itself while `playing` and hide otherwise, instead of every mod guessing from raw events.
+
+```
+import("std.phase");
+```
+
+| Phase | Meaning | Comes from |
+|---|---|---|
+| `unknown` | nothing seen yet (you loaded this while already in a game) | |
+| `offline` | not on a server | `onDisconnect`, `onExit` |
+| `loading` | connected, loading | `onConnect`, `onConnectionAccepted` |
+| `warmup` | mission loaded, match not started | `onMapLoaded` |
+| `playing` | the match is on | `onMatchStart` |
+| `ended` | the mission is ending | `onMissionChange` (`onMissionEnd`) |
+
+Every change is announced with the signal `onPhase`, which passes the new phase and the old one. If you join a match already running and the game never sends a match start, the phase stays `warmup` until the next mission.
+
+#### Phase::now
+
+`Phase::now()`
+
+The current phase.
+
+```
+echo(Phase::now());    // playing
+```
+
+#### Phase::is
+
+`Phase::is("phase")`
+
+1 if you are in that phase.
+
+```
+if (Phase::is("playing")) { HudBox::show($Box); }
+```
+
+#### Phase::since
+
+`Phase::since()`
+
+Seconds spent in the current phase, from `getSimTime`. It is 0 before the first change.
+
+```
+echo(Phase::since());
+```
+
+#### Phase::set
+
+`Phase::set("phase")`
+
+Change the phase yourself, for example to correct it. Listeners are told, unless it is already that phase.
+
+```
+Phase::set("playing");
+```
+
+Listen for changes with `Obj::Event`:
+
+```
+function MyHud::init(%this)
+{
+    Obj::Event(%this, "onPhase");
+}
+
+function MyHud::onPhase(%this, %phase, %old)
+{
+    echo(%old @ " -> " @ %phase);
+}
+```
+
+To try it without a server: `exec("demos\\phase_demo.cs"); PhaseDemo::run();`.
+
+---
+
+### std.pile: a pile of items
+
+A pile (what is often called a stack) holds items so that the last item in is the first item out. The usual use is "go back": push where you are before moving on, and pop to return.
+
+```
+import("std.pile");
+```
+
+An empty item looks the same as an empty pile when you pop, so use `Pile::isEmpty` or `Pile::size` to tell them apart.
+
+#### Pile::create
+
+`Pile::create()`
+
+Make an empty pile. Returns its number.
+
+```
+%s = Pile::create();
+```
+
+#### Pile::push
+
+`Pile::push(%pile, item)`
+
+Put an item on top. Returns how many are in the pile.
+
+```
+Pile::push(%s, "main menu");
+```
+
+#### Pile::pop
+
+`Pile::pop(%pile)`
+
+Take the top item off. Gives nothing if the pile is empty.
+
+```
+echo(Pile::pop(%s));
+```
+
+#### Pile::peek
+
+`Pile::peek(%pile)`
+
+Look at the top item and leave it there.
+
+```
+echo(Pile::peek(%s));
+```
+
+#### Pile::size
+
+`Pile::size(%pile)`
+
+How many items.
+
+```
+echo(Pile::size(%s));
+```
+
+#### Pile::isEmpty
+
+`Pile::isEmpty(%pile)`
+
+1 if there is nothing in it.
+
+```
+if (Pile::isEmpty(%s)) { echo("empty"); }
+```
+
+#### Pile::clear
+
+`Pile::clear(%pile)`
+
+Remove every item.
+
+```
+Pile::clear(%s);
+```
+
+#### Pile::destroy
+
+`Pile::destroy(%pile)`
+
+Throw the pile away.
+
+```
+Pile::destroy(%s);
+```
+
+To try it: `exec("demos\\pile_demo.cs"); PileDemo::run();`.
+
+---
 
 ### std.profile: switch between sets of settings
 
@@ -3882,6 +2570,1458 @@ Profile::remove("sniper");
 ```
 
 To try it: `exec("demos\\profile_demo.cs"); ProfileDemo::run();`. The comments in that file show what is printed.
+
+---
+
+### std.queue: a line of items
+
+A queue is a line: the first item in is the first item out. It can also hand items to a function one at a time, with a gap between them, which is handy when many things happen at once but you only want to show one every couple of seconds.
+
+```
+import("std.queue");
+```
+
+An empty item looks the same as an empty queue when you pop, so use `Queue::isEmpty` or `Queue::size` to tell them apart.
+
+#### Queue::create
+
+`Queue::create()`
+
+Make an empty queue. Returns its number.
+
+```
+%q = Queue::create();
+```
+
+#### Queue::push
+
+`Queue::push(%queue, item)`
+
+Join the back of the line. Returns how many are waiting.
+
+```
+Queue::push(%q, "one");
+```
+
+#### Queue::pop
+
+`Queue::pop(%queue)`
+
+Take the item at the front. Gives nothing if the queue is empty.
+
+```
+echo(Queue::pop(%q));    // one
+```
+
+#### Queue::peek
+
+`Queue::peek(%queue)`
+
+Look at the front item and leave it there.
+
+```
+echo(Queue::peek(%q));
+```
+
+#### Queue::size
+
+`Queue::size(%queue)`
+
+How many are waiting.
+
+```
+echo(Queue::size(%q));
+```
+
+#### Queue::isEmpty
+
+`Queue::isEmpty(%queue)`
+
+1 if nothing is waiting.
+
+```
+if (Queue::isEmpty(%q)) { echo("nothing"); }
+```
+
+#### Queue::drain
+
+`Queue::drain(%queue, "Function", seconds)`
+
+Call `Function(item)` for each item, at most one every so many seconds, and keep going whenever more items are pushed. The first item goes out at once if the line has been quiet. Do not destroy the queue from inside the function.
+
+```
+function MyMod::show(%item)
+{
+    echo(%item);
+}
+
+Queue::drain(%q, "MyMod::show", 2);
+```
+
+#### Queue::stopDrain
+
+`Queue::stopDrain(%queue)`
+
+Stop handing items out. They stay in the queue.
+
+```
+Queue::stopDrain(%q);
+```
+
+#### Queue::clear
+
+`Queue::clear(%queue)`
+
+Throw away everything waiting.
+
+```
+Queue::clear(%q);
+```
+
+#### Queue::destroy
+
+`Queue::destroy(%queue)`
+
+Throw the queue away completely.
+
+```
+Queue::destroy(%q);
+```
+
+To try it: `exec("demos\\queue_demo.cs"); QueueDemo::run();`. The second part takes about nine seconds.
+
+---
+
+### std.quiet: keep a server's sound from playing
+
+A server can tag a message with a sound, like `~wC_BuySell.wav`. The game plays that sound itself, so playing your own sound does not stop it. `std.quiet` looks at each message before the game does and drops a message that is only a sound.
+
+```
+import("std.quiet");
+```
+
+#### Quiet::always
+
+`Quiet::always("buysell")`
+
+Never play a server sound whose name contains that word. Any part of the name works, in any letter case, with no spaces. It stays on until `Quiet::off`.
+
+```
+Quiet::always("buysell");
+```
+
+#### Quiet::next
+
+`Quiet::next("buysell")`
+
+Drop only the next matching sound, so you can call it right before you play your own, as `MACkillPop` does. A word that no sound ever matches stays until one does.
+
+```
+Quiet::next("buysell");
+localSound("crash");
+```
+
+#### Quiet::off
+
+`Quiet::off("buysell")`
+
+Let that sound play again. It removes the word from both `always` and `next`.
+
+```
+Quiet::off("buysell");
+```
+
+#### Quiet::watch
+
+`Quiet::watch(1)`
+
+Echo every sound tag the server sends, with what is muted at that moment, to find the name you need. `Quiet::watch(0)` turns it off.
+
+```
+Quiet::watch(1);
+```
+
+#### Quiet::list
+
+`Quiet::list()`
+
+Print what is muted now: the `always` words and the `next` words.
+
+```
+Quiet::list();    // quiet: always [buysell] next []
+```
+
+#### What it cannot do
+
+A sound tag stuck to the end of a line of text (`...Link!~wc_buysell.wav` as one message) is **not** silenced. Cutting the tag off in a hook does not stop the game from playing it. Only a sound that comes as a message of its own is dropped.
+
+To try it: `exec("demos\\quiet_demo.cs"); QuietDemo::run();`.
+
+---
+
+### std.roster: who is on the server
+
+The players on the server right now and which team each is on. It is read from the game when the library loads and when you connect or a map or match starts, then kept up to date as players join, leave and change team. Names ignore upper and lower case.
+
+```
+import("std.roster");
+```
+
+Functions that give back a list (`Roster::all`, `Roster::onTeam`) make a new one for you. It comes from `std.list`, so read it with `List::size` and `List::get`, and `List::destroy` it when you are done.
+
+#### Roster::count
+
+`Roster::count()`
+
+How many players are on the server.
+
+```
+echo(Roster::count());
+```
+
+#### Roster::has
+
+`Roster::has("name")`
+
+1 if that player is here.
+
+```
+if (Roster::has("Zed")) { echo("Zed is here"); }
+```
+
+#### Roster::team
+
+`Roster::team("name")`
+
+The player's team, or empty if they are not here.
+
+```
+echo(Roster::team("Zed"));    // 1
+```
+
+#### Roster::nameAt
+
+`Roster::nameAt(position)`
+
+The name at a position, counted from 0. With `teamAt` this lets you loop without making a list.
+
+```
+for (%i = 0; %i < Roster::count(); %i++) {
+    echo(Roster::nameAt(%i) @ " is on team " @ Roster::teamAt(%i));
+}
+```
+
+#### Roster::teamAt
+
+`Roster::teamAt(position)`
+
+The team of the player at that position.
+
+```
+echo(Roster::teamAt(0));
+```
+
+#### Roster::onTeam
+
+`Roster::onTeam(team)`
+
+A new list of the names on one team.
+
+```
+%names = Roster::onTeam(1);
+echo(List::join(%names, ", "));
+List::destroy(%names);
+```
+
+#### Roster::all
+
+`Roster::all()`
+
+A new list of every name.
+
+```
+%all = Roster::all();
+List::destroy(%all);
+```
+
+#### Roster::refresh
+
+`Roster::refresh()`
+
+Read everyone from the game again. This happens for you, so you rarely need it.
+
+```
+Roster::refresh();
+```
+
+#### Roster::dump
+
+`Roster::dump()`
+
+Print the roster to the console.
+
+```
+Roster::dump();
+```
+
+Listen for changes with the signal `onRosterChanged`, which passes the name, what happened (`join`, `drop` or `team`) and the team. After a full re-read it passes no name and `refresh`.
+
+```
+function MyMod::init(%this)
+{
+    Obj::Event(%this, "onRosterChanged");
+}
+
+function MyMod::onRosterChanged(%this, %name, %what, %team)
+{
+    echo(%name @ " " @ %what);
+}
+```
+
+To try it without a server: `exec("demos\\roster_demo.cs"); RosterDemo::run();`.
+
+#### Roster::name
+
+`Roster::name(%cl)`
+
+The player's name for a client id, or empty if that id is not on the server.
+
+```
+echo(Roster::name(2049));
+```
+
+#### Roster::hasClient
+
+`Roster::hasClient(%cl)`
+
+1 if that client id is on the server, 0 if not.
+
+#### Roster::teamOfClient
+
+`Roster::teamOfClient(%cl)`
+
+The team of a client id, or empty if that id is not here.
+
+#### Roster::clientOf
+
+`Roster::clientOf("Zed")`
+
+The client id for a name, or -1 if that player is not here.
+
+```
+echo(Roster::clientOf("Zed"));
+```
+
+#### Roster::ids
+
+`Roster::ids()`
+
+A map (see std.map) of client id to name, if you want to walk every player yourself.
+
+---
+
+### std.scoreboard: a ranked player panel
+
+A panel that lists players best first and keeps itself up to date. It is built on `std.stats`, so every number comes from there, and it redraws shortly after any number changes. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+
+```
+import("std.scoreboard");
+```
+
+It looks like this, with your own name highlighted:
+
+```
+Name        K   D   C
+Ana         7   2   1
+Zed         5   3   0
+[TR] Cat    1   0   0
+```
+
+It shows the top eight players. Each column is its own text area, so the numbers line up whatever the font.
+
+#### Scoreboard::create
+
+`Scoreboard::create("Key", x, y, "stat stat stat")`
+
+Make a scoreboard. The key must be unique (letters and digits only). The columns are any stats from `std.stats`, including your own, and it ranks by the first one. Running your script again gives back the same scoreboard.
+
+```
+$Board = Scoreboard::create("MyBoard", 440, 8, "kills deaths caps");
+```
+
+#### Scoreboard::sortBy
+
+`Scoreboard::sortBy(%board, "stat")`
+
+Rank by a different stat.
+
+```
+Scoreboard::sortBy($Board, "deaths");
+```
+
+#### Scoreboard::show
+
+`Scoreboard::show(%board)`
+
+Show the panel.
+
+```
+Scoreboard::show($Board);
+```
+
+#### Scoreboard::hide
+
+`Scoreboard::hide(%board)`
+
+Hide the panel.
+
+```
+Scoreboard::hide($Board);
+```
+
+#### Scoreboard::redraw
+
+`Scoreboard::redraw(%board)`
+
+Draw it right now. You rarely need this, because it redraws itself when a number changes.
+
+```
+Scoreboard::redraw($Board);
+```
+
+To try it with made-up players: `exec("demos\\scoreboard_demo.cs"); ScoreboardDemo::run();`, then `ScoreboardDemo::more();` and `ScoreboardDemo::stop();`.
+
+---
+
+### std.scripts: switch your scripts on or off
+
+A window that lists every script in your `Modules` folder (the `*.acs.cs` files), sorted A to Z in two columns. Click a script to turn it on or off. A script you turn off stays off after a restart. It needs your HUD manager script, like `std.hud`.
+
+```
+import("std.scripts");
+Scripts::openKey("f10");
+```
+
+**Put the import in `autoexec.cs`, above the line that loads your modules** (`Autoload("Modules/*.acs.cs");`). The game's autoload runs each file once and skips files it has already run. Importing `std.scripts` first marks every script you turned off as already run, so autoload skips it.
+
+#### The window
+
+Each line is `[x] Name` for on or `[ ] Name` for off. Turning a script **on** that was skipped at startup loads it right away. Turning a script **off** cannot unload it (the game cannot forget functions), so the line says `(restart)` until the next start. A script that is off and was never loaded says `(off)`. A script that is on but was not loaded yet also says `(restart)`. If you have more scripts than fit, use the arrows at the bottom. The `-` box minimizes and the `x` box in the top right corner closes, like any framed panel. The mouse is turned on while the window is open; set `$Scripts::Cursor = 0` if you manage the mouse yourself.
+
+#### Scripts::openKey, open, close and flip
+
+`Scripts::openKey("f10")`
+
+`Scripts::openKey("f10")` makes a key that opens and closes the window. `Scripts::open()`, `Scripts::close()` and `Scripts::flip()` do the same from your own code.
+
+#### Scripts::isOff and setOff
+
+`Scripts::isOff("Name.acs.cs")`
+
+`Scripts::isOff("ZoomReset.acs.cs")` is 1 if the script is saved as off. `Scripts::setOff("ZoomReset.acs.cs", 1)` saves it as off (0 to turn it back on). The list is saved in `scripts_off.cs` in your config folder.
+
+#### Scripts::count and name
+
+`Scripts::count()`
+
+`Scripts::count()` and `Scripts::name(i)` give the sorted list of file names, after the window has been opened once. If your folder or pattern differ, set `$Scripts::Folder` and `$Scripts::Pattern` before the import.
+
+To try it: `exec("demos\\scripts_demo.cs"); ScriptsDemo::run();`.
+
+---
+
+### std.session: totals across matches
+
+`std.stats` starts again every match. This keeps running totals, so you can ask about everything since the game was opened. Each total includes the match in progress.
+
+```
+import("std.session");
+```
+
+Just before `std.stats` clears itself it announces `onStatsResetting`, and the session adds those numbers to its totals first. So a `PlayerStats::reset()` that you call by hand counts too. A finished match is one where something was counted (players who only sat there, with every number at 0, do not make a match), and it is filed under the last map the server reported (or `unknown`). Totals last until the game closes.
+
+#### Session::get
+
+`Session::get("name", "stat")`
+
+The total for a player and a stat over every match so far.
+
+```
+echo(Session::get("Ana", "kills"));    // 41
+```
+
+#### Session::getOn
+
+`Session::getOn("map", "name", "stat")`
+
+The same, but only on one map.
+
+```
+echo(Session::getOn("Raindance", "Ana", "kills"));
+```
+
+#### Session::matches
+
+`Session::matches()`
+
+How many finished matches are counted.
+
+```
+echo(Session::matches());
+```
+
+#### Session::players
+
+`Session::players()`
+
+How many players have been seen.
+
+```
+echo(Session::players());
+```
+
+#### Session::sort
+
+`Session::sort("stat")`
+
+Put the players in order of one stat, highest first. Then read them by position.
+
+```
+Session::sort("kills");
+```
+
+#### Session::nameAt
+
+`Session::nameAt(position)`
+
+The player at a position in the sorted order.
+
+```
+echo(Session::nameAt(0));
+```
+
+#### Session::valueAt
+
+`Session::valueAt("stat", position)`
+
+The total for the player at that position.
+
+```
+echo(Session::valueAt("kills", 0));
+```
+
+#### Session::reset
+
+`Session::reset()`
+
+Forget every total and start the session again.
+
+```
+Session::reset();
+```
+
+#### Session::dump
+
+`Session::dump()`
+
+Print the totals to the console.
+
+```
+Session::dump();
+```
+
+To try it without a server: `exec("demos\\session_demo.cs"); SessionDemo::run();`.
+
+---
+
+### std.set: things with no duplicates
+
+A set is a bag of values where each value is in there once, for example the names of everyone you have seen. Values can be any text, ignore upper and lower case, and keep the order they were added in.
+
+```
+import("std.set");
+```
+
+#### Set::create
+
+`Set::create()`
+
+Make an empty set. Returns its number.
+
+```
+%seen = Set::create();
+```
+
+#### Set::add
+
+`Set::add(%set, value)`
+
+Add a value. Gives 1 if it was new and 0 if it was already there, which makes it easy to spot first times.
+
+```
+if (Set::add(%seen, "Ana")) {
+    echo("first time seeing Ana");
+}
+```
+
+#### Set::has
+
+`Set::has(%set, value)`
+
+1 if the value is in the set.
+
+```
+if (Set::has(%seen, "ana")) { echo("yes"); }
+```
+
+#### Set::remove
+
+`Set::remove(%set, value)`
+
+Take a value out. Gives 1, or 0 if it was not there.
+
+```
+Set::remove(%seen, "Ana");
+```
+
+#### Set::size
+
+`Set::size(%set)`
+
+How many values.
+
+```
+echo(Set::size(%seen));
+```
+
+#### Set::nameAt
+
+`Set::nameAt(%set, position)`
+
+The value at a position, counted from 0, in the order added.
+
+```
+echo(Set::nameAt(%seen, 0));
+```
+
+#### Set::each
+
+`Set::each(%set, "Function", extra)`
+
+Call `Function(value, position, extra)` for every value. Do not add or remove values inside it.
+
+```
+Set::each(%seen, "Demo::show");
+```
+
+#### Set::union
+
+`Set::union(%a, %b)`
+
+A new set of everything in either one.
+
+```
+%all = Set::union(%a, %b);
+```
+
+#### Set::intersect
+
+`Set::intersect(%a, %b)`
+
+A new set of what is in both.
+
+```
+%both = Set::intersect(%a, %b);
+```
+
+#### Set::minus
+
+`Set::minus(%a, %b)`
+
+A new set of what is in the first but not the second.
+
+```
+%only = Set::minus(%a, %b);
+```
+
+#### Set::copy
+
+`Set::copy(%set)`
+
+A new set with the same values.
+
+```
+%c = Set::copy(%a);
+```
+
+#### Set::clear
+
+`Set::clear(%set)`
+
+Remove every value.
+
+```
+Set::clear(%seen);
+```
+
+#### Set::destroy
+
+`Set::destroy(%set)`
+
+Throw the set away completely.
+
+```
+Set::destroy(%seen);
+```
+
+To try it: `exec("demos\\set_demo.cs"); SetDemo::run();`.
+
+---
+
+### std.settings: a panel of checkboxes and sliders
+
+A settings panel built from the game's own checkboxes and sliders. The values are `$pref::` variables, which the game saves to `ClientPrefs.cs` when you exit, so they are remembered with no extra code. It needs your HUD manager script, like `std.hud`.
+
+```
+import("std.settings");
+```
+
+#### Settings::toggle
+
+`Settings::toggle("Auto kit", "$pref::MyMod::AutoKit", 1)`
+
+Add a checkbox. The arguments are the label, the variable name and the default (1 or 0). The default is only used the first time: a variable that is already set keeps its value.
+
+#### Settings::slider
+
+`Settings::slider("Kit below", "$pref::MyMod::Below", 20, 90, 65)`
+
+Add a slider: label, variable, minimum, maximum and default. If both ends are whole numbers, the slider gives whole numbers.
+
+#### Settings::on
+
+`Settings::on("$pref::MyMod::AutoKit")`
+
+1 if a toggle is on. A checkbox stores the text `True` or `False`, so read toggles with this and not a plain `if`. Read a slider as the plain variable: `if ($Health < $pref::MyMod::Below) { ... }`.
+
+#### Settings::openKey, open, close and flip
+
+`Settings::openKey("f9")`
+
+Makes a key that opens and closes the panel. Or call `Settings::open()`, `Settings::close()` or `Settings::flip()` yourself. Adding the same variable again only changes its label, so reloading your script is safe. To move or size the panel set `$Settings::X`, `$Settings::Y` and `$Settings::Width` before the first call; `$Settings::Rows` is how many rows it has (default 8). If your setup needs the mouse turned on, set `$Settings::Cursor = 1` and open and close do it for you.
+
+To try it: `exec("demos\\settings_demo.cs"); SettingsDemo::run();`.
+
+---
+
+### std.signal: your own events
+
+Announce something from your mod, and let other mods listen for it with the same `Obj::Event` they use for game events. Neither side needs to know about the other.
+
+```
+import("std.signal");
+```
+
+#### Signal::define
+
+`Signal::define("onScoreChanged")`
+
+Say that a signal exists. Do this once, in the mod that owns it, before anything listens. Safe to call again.
+
+```
+Signal::define("onScoreChanged");
+```
+
+#### Signal::emit
+
+`Signal::emit("onScoreChanged", arg1, arg2, ...)`
+
+Tell everyone who is listening, in the order they signed up. Up to five arguments. Nothing happens if nobody listens.
+
+```
+Signal::emit("onScoreChanged", "Ana", 7);
+```
+
+Listen with `Obj::Event`, exactly as for a game event:
+
+```
+function Board::init(%this)
+{
+    Obj::Event(%this, "onScoreChanged");
+}
+
+function Board::onScoreChanged(%this, %name, %score)
+{
+    echo(%name @ " now has " @ %score);
+}
+```
+
+`std.stats` uses it: it emits `onStatChanged` (with the player and the stat) and `onStatsReset`. As with game events, do not add or remove handlers, or destroy objects, from inside a handler. To try it: `exec("demos\\signal_demo.cs"); SignalDemo::run();`.
+
+---
+
+### std.stats: kills, deaths and flag counts
+
+Keeps a tally for every player, with nothing to set up. As soon as you import it, it listens to the game's events and counts for you.
+
+```
+import("std.stats");
+```
+
+The stats it keeps are `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps`, `returns`, `assists`, `pickups`, `carrierkills` (flag carriers you killed) and `score` (the game's own score points, added up). `deaths` counts every death, including suicides and team kills. Numbers start again on a new connection, match or mission. If you join a match that is already running, they start from when you joined.
+
+#### PlayerStats::get
+
+`PlayerStats::get("name", "stat")`
+
+The number for a player and a stat, or 0 if there is none yet. Names ignore upper and lower case.
+
+```
+echo(PlayerStats::get("Ana", "kills"));    // 7
+```
+
+#### PlayerStats::players
+
+`PlayerStats::players()`
+
+How many players have been seen.
+
+```
+echo(PlayerStats::players());
+```
+
+#### PlayerStats::sort
+
+`PlayerStats::sort("stat")`
+
+Put the players in order of one stat, highest first. Then read them by position with `nameAt` and `valueAt`.
+
+```
+PlayerStats::sort("kills");
+```
+
+#### PlayerStats::nameAt
+
+`PlayerStats::nameAt(position)`
+
+The name at a position in the sorted order, counted from 0.
+
+```
+echo(PlayerStats::nameAt(0));    // the top player
+```
+
+#### PlayerStats::valueAt
+
+`PlayerStats::valueAt("stat", position)`
+
+The value of a stat for the player at that position.
+
+```
+PlayerStats::sort("kills");
+for (%i = 0; %i < PlayerStats::players(); %i++) {
+    echo(PlayerStats::nameAt(%i) @ ": " @ PlayerStats::valueAt("kills", %i));
+}
+```
+
+#### PlayerStats::add
+
+`PlayerStats::add("name", "stat", by)`
+
+Count something yourself. `by` is optional and defaults to 1. A new stat name is created on the fly (one word, letters, digits and underscores).
+
+```
+PlayerStats::add("Zed", "headshots");
+PlayerStats::add("Zed", "headshots", 4);    // 5 in total
+```
+
+#### PlayerStats::reset
+
+`PlayerStats::reset()`
+
+Forget every number and every player.
+
+```
+PlayerStats::reset();
+```
+
+#### PlayerStats::seed
+
+`PlayerStats::seed()`
+
+Add everyone on the server right now, with zeros, using `Client::getFirst` and `Client::getNext`. It runs for you when a match, mission or connection starts and when the library loads, so a player who has not done anything yet, or who was there before you joined, still shows up. Nothing happens if those functions are missing.
+
+```
+PlayerStats::seed();
+```
+
+#### PlayerStats::stats
+
+`PlayerStats::stats()`
+
+The names of all the stats, as one text with spaces.
+
+```
+echo(PlayerStats::stats());    // kills deaths teamkills ...
+```
+
+#### PlayerStats::dump
+
+`PlayerStats::dump()`
+
+Print the whole table to the console.
+
+```
+PlayerStats::dump();
+```
+
+Flag events credit the player who did it. An automatic flag return has no player and is skipped. It announces changes with the signals `onStatChanged` (player and stat), `onStatsResetting` (just before everything is cleared, with the numbers still there) and `onStatsReset`, which you can listen for with `Obj::Event` (see `std.signal`). To try it without a game, run `exec("demos\\stats_demo.cs"); StatsDemo::run();`.
+
+---
+
+### std.test: checks and tests for your scripts
+
+Write down what your code should do, and the library tells you when it stops doing it. A **check** compares a result with what you expected. A **test** is a function full of checks, with a name. Checks print a line only when they fail, so a good run is quiet apart from one summary line.
+
+```
+import("std.test");
+```
+
+Equality ignores upper and lower case, because `==` does on this build. Use `Assert::exact` when case matters. A failing check does not stop the test; T1 cannot catch a script error, so a test that causes one stops the run where it happened.
+
+#### Assert::equal
+
+`Assert::equal(actual, expected, "label")`
+
+Pass when the two values are equal (case ignored). A failure prints what was expected and what you got.
+
+```
+Assert::equal(Maths::add(2, 3), 5, "2 + 3");
+```
+
+#### Assert::exact
+
+`Assert::exact(actual, expected, "label")`
+
+Pass when the two texts are the same, letter case included.
+
+```
+Assert::exact(List::join(%l, ", "), "Apple, banana", "sorted");
+```
+
+#### Assert::notEqual
+
+`Assert::notEqual(actual, other, "label")`
+
+Pass when the values differ.
+
+```
+Assert::notEqual(%a, %b, "different");
+```
+
+#### Assert::true
+
+`Assert::true(value, "label")`
+
+Pass for anything except empty and 0.
+
+```
+Assert::true(Set::has(%s, "Ana"), "Ana is in");
+```
+
+#### Assert::false
+
+`Assert::false(value, "label")`
+
+Pass for empty or 0.
+
+```
+Assert::false(Set::has(%s, "Bob"), "Bob is not in");
+```
+
+#### Assert::greater
+
+`Assert::greater(a, b, "label")`
+
+Pass when a is bigger than b. `Assert::less` is the other way round.
+
+```
+Assert::greater(Text::width("abcdef"), Text::width("abc"), "wider");
+```
+
+#### Assert::near
+
+`Assert::near(a, b, tolerance, "label")`
+
+Pass when two numbers are within a tolerance of each other.
+
+```
+Assert::near(%seconds, 10, 0.5, "about ten seconds");
+```
+
+#### Assert::contains
+
+`Assert::contains(text, part, "label")`
+
+Pass when the text includes the part.
+
+```
+Assert::contains(%msg, "flag", "mentions the flag");
+```
+
+#### Assert::fail
+
+`Assert::fail("label")`
+
+A check that always fails, for a spot that should never be reached.
+
+```
+Assert::fail("should not get here");
+```
+
+#### Assert::report
+
+`Assert::report()`
+
+Print the totals so far. `Assert::reset()` starts the count again. Use these for checks typed at the console.
+
+```
+Assert::report();    // Checks: 5, passed 5, failed 0
+```
+
+#### Test::add
+
+`Test::add("Suite", "name", "Function")`
+
+Register a test. The function takes no arguments and makes checks. Registering the same suite and name again replaces it, so running your script again is safe.
+
+```
+function Maths::testAdd()
+{
+    Assert::equal(Maths::add(2, 3), 5, "2 + 3");
+}
+
+Test::add("Maths", "adding", "Maths::testAdd");
+```
+
+#### Test::run
+
+`Test::run("Suite")`
+
+Run every test, or just one suite, and print a summary. Gives back how many tests failed, so `if (Test::run() == 0) { ... }` works.
+
+```
+Test::run();
+// FAIL  [Maths/adding] 2 + 3: expected [5] got [6]
+// Tests: 1 run, 0 passed, 1 failed  (1 checks, 1 failed)
+```
+
+#### Test::setup
+
+`Test::setup("Suite", "Function")`
+
+Run a function before each test in the suite. `Test::teardown` runs one after each.
+
+```
+Test::setup("Maths", "Maths::reset");
+```
+
+#### Test::verbose
+
+`Test::verbose(1)`
+
+Also print every check that passes. Use 0 to go quiet again.
+
+```
+Test::verbose(1);
+```
+
+#### Test::list
+
+`Test::list()`
+
+Print every registered test. `Test::count()` gives how many, and `Test::clear()` forgets them all.
+
+```
+Test::list();
+```
+
+To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); TestDemo::run();`. To check the libraries themselves without a server: `exec("tests\\selftest.cs"); SelfTest::run();`. It ends with `Tests: 14 run, 14 passed, 0 failed`. It leaves stats, session, goals, phase and the HUD libraries alone, because they would reset or draw on the live game.
+
+---
+
+### std.textfit: make text fit
+
+Measure text in pixels and make it fit a width. It uses the same font call as StatHUD (`sf_orange214_10.pft`) unless you change it.
+
+```
+import("std.textfit");
+```
+
+Fit or wrap the plain text **before** you add color tags or `HudText::escape`, because tags have no width of their own and would be counted.
+
+#### Text::width
+
+`Text::width("text")`
+
+How wide the text is in pixels.
+
+```
+echo(Text::width("Ana"));
+```
+
+#### Text::fit
+
+`Text::fit("text", pixels, "ending")`
+
+Cut the text so it, plus the ending, is no wider than that. Text that already fits comes back unchanged. The ending is optional and defaults to `...`.
+
+```
+echo(Text::fit("[TR] A very long player name", 90));    // [TR] A very lo...
+```
+
+#### Text::wrap
+
+`Text::wrap("text", pixels)`
+
+Add line breaks (`\n`) between words so no line is wider than that. A word is never split, so a single long word gets a line to itself.
+
+```
+$HudText = Text::wrap(%message, 140);
+```
+
+#### Text::setFont
+
+`Text::setFont("font.pft")`
+
+Choose which font to measure with. The measurement must match the font your HUD really uses.
+
+```
+Text::setFont("sf_orange214_10.pft");
+```
+
+To try it: `exec("demos\\textfit_demo.cs"); TextFitDemo::run();`.
+
+#### Text::font
+
+`Text::font()`
+
+The font the measuring uses: the one you set with `Text::setFont`, or the one StatHUD uses.
+
+```
+echo(Text::font());
+```
+
+---
+
+### std.timer: delays and cooldowns
+
+Call a method later, repeatedly, or at most once every so often. Timers call a **method on an object**, so you give an object and a method name.
+
+```
+import("std.timer");
+```
+
+#### Timer::after
+
+`Timer::after(%obj, "method", seconds, arg)`
+
+Call the method once after a delay. `arg` is optional and is passed to the method. Returns a timer number. The shortest delay is 0.1 seconds.
+
+```
+function Warner::onWarn(%this, %msg)
+{
+    echo("Warning: " @ %msg);
+}
+
+Timer::after(%w, "onWarn", 5, "five seconds passed");
+```
+
+#### Timer::every
+
+`Timer::every(%obj, "method", seconds, arg)`
+
+Call the method again and again. Returns a timer number. The method may cancel its own timer.
+
+```
+%t = Timer::every(%w, "onWarn", 10, "still here");
+```
+
+#### Timer::cancel
+
+`Timer::cancel(%timer)`
+
+Stop one timer.
+
+```
+Timer::cancel(%t);
+```
+
+#### Timer::cancelAll
+
+`Timer::cancelAll(%obj)`
+
+Stop every timer belonging to an object.
+
+```
+Timer::cancelAll(%w);
+```
+
+#### Timer::isActive
+
+`Timer::isActive(%timer)`
+
+1 if the timer will still fire.
+
+```
+if (Timer::isActive(%t)) { echo("running"); }
+```
+
+#### Cooldown::try
+
+`Cooldown::try(%obj, "name", seconds)`
+
+The easy one. If the cooldown is over, it starts it and gives 1. Otherwise it gives 0.
+
+```
+if (Cooldown::try(%w, "greet", 30)) {
+    echo("hello");        // at most once every 30 seconds
+}
+```
+
+#### Cooldown::start
+
+`Cooldown::start(%obj, "name", seconds)`
+
+Begin a cooldown. Starting again restarts it.
+
+```
+Cooldown::start(%w, "greet", 30);
+```
+
+#### Cooldown::ready
+
+`Cooldown::ready(%obj, "name")`
+
+1 when the cooldown is over.
+
+```
+if (Cooldown::ready(%w, "greet")) { echo("ready"); }
+```
+
+A timer stops by itself when its object is destroyed. T1 cannot take back a scheduled call, so a cancelled timer simply does nothing when its time comes.
+
+---
+
+### std.timer: running a plain function on a timer
+
+The timers above call a method on an object. For a plain function there is a shorter way.
+
+#### Timer::run
+
+`Timer::run("MyMod::tick", 0.1)`
+
+Call `MyMod::tick()` every 0.1 seconds, starting at load time, and keep going across map changes. A timer set before you first join a server is started again when you connect. An optional third argument is passed to the function.
+
+```
+Timer::run("MyMod::tick", 0.1);
+```
+
+#### Timer::stop
+
+`Timer::stop("MyMod::tick")`
+
+End a timer started with `Timer::run`.
+
+```
+Timer::stop("MyMod::tick");
+```
+
+---
+
+### std.toast: short messages on screen
+
+Messages that show for a few seconds and go away. They stack from the top down in the order they arrived. When every line is in use, new messages wait in a queue and appear as lines free up, so nothing is lost and nothing overlaps. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
+
+```
+import("std.toast");
+```
+
+The text is plain: it is cut to fit the width and made safe for the HUD, so player names and server text can go straight in.
+
+To move it or change its size, set these **before** the first `Toast::show` (they are used once, and your HUD manager remembers where you drag the panel after that):
+
+```
+$Toast::X = 170;  $Toast::Y = 40;  $Toast::Width = 300;  $Toast::Lines = 4;
+$Toast::Center = 1;     // 0 for left-aligned
+```
+
+#### Toast::show
+
+`Toast::show("text", seconds, color)`
+
+Show a message. `seconds` is optional and defaults to 4. `color` is optional and is a number as used by `HudText::color`.
+
+```
+Toast::show("Ana captured the flag");
+Toast::show("Warning!", 5, 3);
+```
+
+#### Toast::clear
+
+`Toast::clear()`
+
+Remove every message, including the ones waiting.
+
+```
+Toast::clear();
+```
+
+#### Toast::count
+
+`Toast::count()`
+
+How many are showing right now, not counting ones waiting.
+
+```
+echo(Toast::count());
+```
+
+To try it: `exec("demos\\toast_demo.cs"); ToastDemo::run();` (needs the HUD manager). Six messages go in and only four lines show; the other two appear as the first ones time out.
+
+---
+
+### std.trace: watch a function being called
+
+Prints every call to a function with its arguments and its result, so you can see what your own scripts are doing. It is built on `std.hook`.
+
+```
+import("std.trace");
+```
+
+You give the names of the function's parameters (without the `%`), in order, because a hook must have the same parameters as the function it hooks. Trace builds its two hook functions from those names with `eval`, so the probe's section 12g checks that your game can define a function from text. If it cannot, Trace says so and does nothing. It works best on your own functions and on the libraries, because built-in engine functions have no parameter names.
+
+#### Trace::on
+
+`Trace::on("Target::function", "name stat")`
+
+Start tracing a function. The second part lists its parameter names and can be left out for a function with none. Every call prints `trace: -> PlayerStats::get(Zed, kills)` and then `trace: <- PlayerStats::get(Zed, kills) = 5`. Gives 1, or 0 if it could not be set up.
+
+```
+Trace::on("PlayerStats::get", "name stat");
+```
+
+#### Trace::off
+
+`Trace::off("Target::function")`
+
+Stop tracing one function.
+
+```
+Trace::off("PlayerStats::get");
+```
+
+#### Trace::offAll
+
+`Trace::offAll()`
+
+Stop tracing everything.
+
+```
+Trace::offAll();
+```
+
+#### Trace::count
+
+`Trace::count("Target::function")`
+
+How many times the function has been called while it was traced.
+
+```
+echo(Trace::count("PlayerStats::get"));
+```
+
+#### Trace::list
+
+`Trace::list()`
+
+Print what is being traced, with the call counts.
+
+```
+Trace::list();
+```
+
+To try it: `exec("demos\\trace_demo.cs"); TraceDemo::run();`.
+
+---
+
+### std.watch: react when a variable changes
+
+Call a function when a global variable changes value. A timer reads the variable every so often and calls you only when it differs from last time.
+
+```
+import("std.watch");
+```
+
+A change that comes and goes between two checks is missed, and each watch costs a little time, so keep it to a handful of variables. The shortest time between checks is 0.1 seconds.
+
+#### Watch::var
+
+`Watch::var("$variable", "Function", seconds)`
+
+Start watching. Your function gets `(name, oldValue, newValue)`. `seconds` is optional and defaults to 1. The name must start with `$`. Watching the same variable with the same function twice does nothing, so it is safe to run your script again.
+
+```
+function MyMod::changed(%name, %old, %new)
+{
+    echo(%name @ " went from " @ %old @ " to " @ %new);
+}
+
+Watch::var("$MyMod::mode", "MyMod::changed");
+```
+
+#### Watch::stop
+
+`Watch::stop("$variable")`
+
+Stop watching one variable.
+
+```
+Watch::stop("$MyMod::mode");
+```
+
+#### Watch::stopAll
+
+`Watch::stopAll()`
+
+Stop every watch.
+
+```
+Watch::stopAll();
+```
+
+#### Watch::count
+
+`Watch::count()`
+
+How many watches are running.
+
+```
+echo(Watch::count());
+```
+
+#### Watch::list
+
+`Watch::list()`
+
+Print every watch and the value it last saw.
+
+```
+Watch::list();
+```
+
+To try it: `exec("demos\\watch_demo.cs"); WatchDemo::run();` (about five seconds).
+
+---
 
 ### std.when: do something when something happens
 
@@ -4113,146 +4253,6 @@ echo(When::count());
 ```
 
 To try it: `exec("demos\\when_demo.cs"); WhenDemo::run();`. It fires the game's events by hand, and the comments in that file show what is printed.
-
-### std.timer: running a plain function on a timer
-
-The timers above call a method on an object. For a plain function there is a shorter way.
-
-#### Timer::run
-
-`Timer::run("MyMod::tick", 0.1)`
-
-Call `MyMod::tick()` every 0.1 seconds, starting at load time, and keep going across map changes. A timer set before you first join a server is started again when you connect. An optional third argument is passed to the function.
-
-```
-Timer::run("MyMod::tick", 0.1);
-```
-
-#### Timer::stop
-
-`Timer::stop("MyMod::tick")`
-
-End a timer started with `Timer::run`.
-
-```
-Timer::stop("MyMod::tick");
-```
-
----
-
-### std.scoreboard: a ranked player panel
-
-A panel that lists players best first and keeps itself up to date. It is built on `std.stats`, so every number comes from there, and it redraws shortly after any number changes. It needs your HUD manager script (the one with `Hud::New`), like `std.hud`.
-
-```
-import("std.scoreboard");
-```
-
-It looks like this, with your own name highlighted:
-
-```
-Name        K   D   C
-Ana         7   2   1
-Zed         5   3   0
-[TR] Cat    1   0   0
-```
-
-It shows the top eight players. Each column is its own text area, so the numbers line up whatever the font.
-
-#### Scoreboard::create
-
-`Scoreboard::create("Key", x, y, "stat stat stat")`
-
-Make a scoreboard. The key must be unique (letters and digits only). The columns are any stats from `std.stats`, including your own, and it ranks by the first one. Running your script again gives back the same scoreboard.
-
-```
-$Board = Scoreboard::create("MyBoard", 440, 8, "kills deaths caps");
-```
-
-#### Scoreboard::sortBy
-
-`Scoreboard::sortBy(%board, "stat")`
-
-Rank by a different stat.
-
-```
-Scoreboard::sortBy($Board, "deaths");
-```
-
-#### Scoreboard::show
-
-`Scoreboard::show(%board)`
-
-Show the panel.
-
-```
-Scoreboard::show($Board);
-```
-
-#### Scoreboard::hide
-
-`Scoreboard::hide(%board)`
-
-Hide the panel.
-
-```
-Scoreboard::hide($Board);
-```
-
-#### Scoreboard::redraw
-
-`Scoreboard::redraw(%board)`
-
-Draw it right now. You rarely need this, because it redraws itself when a number changes.
-
-```
-Scoreboard::redraw($Board);
-```
-
-To try it with made-up players: `exec("demos\\scoreboard_demo.cs"); ScoreboardDemo::run();`, then `ScoreboardDemo::more();` and `ScoreboardDemo::stop();`.
-
----
-
-### std.listen: server text to method calls
-
-Advanced. Turns lines of server text into method calls using patterns such as `{player} captured the {team} flag`. It hears the server's text by itself: the first `Listen::on` puts a hook on `onClientMessage` (`std.hook`), so you wire nothing.
-
-```
-import("std.listen");
-```
-
-#### Listen::on
-
-`Listen::on("Class", "pattern", "method")`
-
-Add a rule. Every instance of the class gets `Class::method(%this, capture1, capture2, ...)` when a line fits the pattern. Adding the same class and pattern again replaces the rule, so reloading your script is safe. Add one rule per wording if servers phrase the same thing differently; several rules can point at the same method.
-
-Pattern rules:
-
-- Words are split on spaces; literal words must match, in any letter case.
-- `{name}` captures one or more words, up to the next literal word.
-- A `{name}` at the very end captures the rest of the line.
-- Two `{names}` in a row are not supported.
-- Up to four captures are passed to the method, in order.
-
-```
-Class::create("FlagWatch");
-Listen::on("FlagWatch", "{player} captured the {team} flag", "onCapture");
-function FlagWatch::onCapture(%this, %player, %team) { echo(%player @ " captured " @ %team); }
-Obj::new("FlagWatch");
-```
-
-A line can carry a sound tag (`...!~wC_BuySell.wav`), and the tag is part of the text the pattern sees. If a last `{name}` ends with `!` or a tag, cut it in your method. To stop a server's sound from playing, see `std.quiet`.
-
-#### Listen::feed
-
-`Listen::feed("message")`
-
-Hand it one line of text by hand. Incoming server text is fed automatically, so this is for testing from the console with no server.
-
-```
-Listen::feed("Zed captured the Red flag");
-```
 
 ---
 
@@ -4810,6 +4810,35 @@ Loaded once from `autoexec.cs`. It does not depend on any other library.
 
 ## 8. Reference: the standard libraries
 
+### `std.cmd`: reference
+
+```
+import("std.cmd");
+Cmd::add("!kit", "MyMod::kit", "help text");     // MyMod::kit(%args, %channel)
+Cmd::remove("!kit");   Cmd::count();   Cmd::list();
+```
+
+The first `Cmd::add` puts a `Hook::before` on `say()` (`std.hook`), which runs for typed chat in every channel (0 is normal, team chat also works). A registered word halts the call (`halt ""`), so it never reaches chat; other text passes through. The word is matched without regard to case. Only one hook can sit on `say()`; `Cmd::add` reports it if another script has it.
+
+### `std.confirm`: reference
+
+```
+import("std.confirm");
+Confirm::ask("Reset all stats?", "MyMod::yes", "MyMod::no", arg);
+$Confirm::X = 200;   $Confirm::Y = 120;   $Confirm::Width = 260;
+```
+
+`Confirm::ask` keeps the two function names and the argument in globals, makes a two-row `Menu` (`KeyMenu::create("ConfirmBox", ...)`, so asking again reuses the same box) with Yes and No items, and opens it. The items call `Confirm::yes` and `Confirm::no`, which copy the globals to locals before calling your function. Escape closes the box through `KeyMenu::back` and calls neither. Requires `std.class` and `std.menu`.
+
+### `std.cycle`: reference
+
+```
+import("std.cycle");
+Cycle::add("n", "item");   Cycle::create("n", "a", "b");   Cycle::next("n");   Cycle::random("n");   Cycle::peek("n");
+```
+
+Items are kept in `$Cycle::Item[name_i]` with the count in `$Cycle::N[name]`. `next` keeps a position in `$Cycle::Pos[name]` and wraps with `%`. `random` works in rounds: `$Cycle::Seen[name_i]` holds the round number plus one for an item already used, `$Cycle::Gen[name]` is the round, `$Cycle::UsedN[name]` counts the items used so far. When all are used a new round starts, and the first pick of the round skips `$Cycle::Last[name]`, the item that ended the round before, so the same item never comes up twice in a row. `getRandom()` gives a number from 0 up to 1 and ignores any argument (checked in the game), so the pick is `floor(getRandom() * left)`.
+
 ### `std.events`: the game's own events (connecting, match, players, flags, kills)
 
 ```
@@ -4856,182 +4885,6 @@ Test by hand with `GameEvents::fireConnect();` or `GameEvents::fireClientKilled(
 
 **Flag events:** the first argument is the team whose **flag** it is, not the team of the player. A working stats script (Collector) credits a grab to the opposite team (`%flagTeam ^ 1`). To find which team a carrier is on, ask the player with `Client::getTeam(%cl)`. Keying a display by the first argument as if it were the carrier's team shows the wrong team.
 
-### `std.list`: lists
-
-```
-%l = List::create();
-List::add(%l, "a");
-List::get(%l, 0);
-List::size(%l);
-List::set(%l, 0, "x");
-List::removeAt(%l, 0);
-List::indexOf(%l, "x");          // -1 if absent
-List::clear(%l);
-List::each(%l, "MyMod::show");   // calls MyMod::show(%item, %index, %extra)
-List::destroy(%l);
-
-List::sort(%l);                  // text order, ignoring letter case
-List::sortNum(%l);               // numbers, highest first (pass 1 for lowest first)
-List::reverse(%l);
-List::join(%l, ", ");            // one text; the separator defaults to a space
-%parts = List::split("a,b,c", ",");   // a new list
-List::sum(%l);  List::max(%l);  List::min(%l);   // numbers; max and min are "" for an empty list
-```
-
-Sorting is a stable insertion sort (equal items keep their order) and compares letters with `ord` and `String::toLower`; `tests\probe.cs` checks both. It is meant for the short lists a script handles. Requires `std.class` (for `Fn::call`).
-
-### `std.map`: key/value maps
-
-```
-import("std.map");
-%m = Map::create();       // any key, in any letter case
-```
-
-| Function | Purpose |
-|---|---|
-| `Map::set(%m, key, value)` | store; replaces an existing key |
-| `Map::get(%m, key)` | read; `""` if missing |
-| `Map::getOr(%m, key, default)` | read with a fallback |
-| `Map::has(%m, key)`, `Map::remove(%m, key)`, `Map::size(%m)` | basics |
-| `Map::incr(%m, key, by)` | add `by` (default 1), starting from 0; returns the new value |
-| `Map::keyAt(%m, i)`, `Map::valueAt(%m, i)`, `Map::indexOf(%m, key)` | walk the entries |
-| `Map::each(%m, "Fn", extra)` | calls `Fn(key, value, extra)` for each entry |
-| `Map::sortByValue(%m, ascending)` | reorder keys by numeric value, highest first (lowest first if `ascending` is 1) |
-| `Map::clear(%m)`, `Map::destroy(%m)`, `Map::dump(%m)` | housekeeping and debugging |
-
-Notes:
-
-- Keys ignore letter case (`Zed` and `zed` are one key) and can be any text, including spaces. Lookups scan the map, which is fine for a few dozen entries. For bigger maps see *Fast maps* under Advanced.
-- Keys keep the order they were added. `Map::remove` moves the last key into the gap, so do not depend on order after a remove. `Map::sortByValue` sets the order.
-- Do not add or remove keys inside a `Map::each` callback.
-- Requires `std.class`.
-
-Example (kill tally, ranked):
-
-```
-import("std.map");
-%kills = Map::create();
-Map::incr(%kills, "Zed");
-Map::incr(%kills, "Ana", 5);
-Map::sortByValue(%kills);
-for (%i = 0; %i < Map::size(%kills); %i++) {
-    %name = Map::keyAt(%kills, %i);
-    echo(%name @ ": " @ Map::get(%kills, %name));
-}
-```
-
-### `std.stats`: per-player tallies
-
-```
-import("std.stats");
-```
-
-Importing it is all it takes. It listens to the game's events and keeps a tally for every player it sees.
-
-| Function | Purpose |
-|---|---|
-| `PlayerStats::get("Ana", "kills")` | the number, or 0 if there is none yet. Names ignore letter case |
-| `PlayerStats::players()` | how many players have been seen |
-| `PlayerStats::sort("kills")` | put the players in order of one stat, highest first |
-| `PlayerStats::nameAt(i)`, `PlayerStats::valueAt("kills", i)` | read the sorted list by position, counted from 0 |
-| `PlayerStats::add("Ana", "headshots", by)` | count something yourself. `by` defaults to 1, and new stat names are created on the fly |
-| `PlayerStats::stats()` | the names of all the stats, as one text with spaces |
-| `PlayerStats::reset()` | forget everything |
-| `PlayerStats::seed()` | add everyone on the server right now, with zeros (runs by itself when a match, mission or connection starts) |
-| `PlayerStats::dump()` | print the whole table to the console |
-
-The stats it keeps: `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps`, `returns`, `assists`, `pickups`, `carrierkills` and `score` (from `onClientScoreAdd`, added up). `deaths` counts every death, including suicides and team kills. Flag events credit the player who did it, and an automatic flag return (no player) is skipped. Numbers start again on a new connection, match or mission. If you join a match already running, they start from when you joined.
-
-```
-PlayerStats::sort("kills");
-for (%i = 0; %i < PlayerStats::players(); %i++) {
-    echo(PlayerStats::nameAt(%i) @ ": " @ PlayerStats::valueAt("kills", %i));
-}
-```
-
-To test without a game, set `$PlayerStats::NameFn` to a function that turns a client id into a name and fire events by hand, as `stats_demo.cs` does. It announces changes with the `onStatChanged`, `onStatsResetting` (just before everything is cleared, numbers still there) and `onStatsReset` signals (see `std.signal`). Requires `std.class`, `std.events`, `std.map` and `std.signal`.
-
-### `std.signal`: reference
-
-```
-import("std.signal");
-Signal::define("onScoreChanged");              // once, in the mod that owns it
-Signal::emit("onScoreChanged", "Ana", 7);      // up to five arguments
-```
-
-Listeners hook it with `Obj::Event(%this, "onScoreChanged")` or `Obj::Event(%this, "onScoreChanged", "Fn")`, exactly as for a game event. `Signal::define` calls `EventHub::provide`, and `Signal::emit` calls `Obj::dispatch`, so every rule of `Obj::Event` applies, including not adding or removing handlers from inside a handler. `std.stats` emits `onStatChanged` (`%name, %stat`) and `onStatsReset`. Requires `std.class`.
-
-### `std.watch`: reference
-
-```
-import("std.watch");
-Watch::var("$MyMod::mode", "MyMod::changed", 0.5);   // MyMod::changed(%name, %old, %new)
-Watch::stop("$MyMod::mode");
-```
-
-`Watch::var(name, fn, seconds)` (default 1 second, minimum 0.1), `Watch::stop(name)`, `Watch::stopAll()`, `Watch::count()` and `Watch::list()`. Each watch is an object with a repeating `std.timer` timer that reads the variable with `eval` and calls your function only when the value differs from the last check. Changes that come and go between two checks are missed. Watching the same variable with the same function again does nothing. Requires `std.class` and `std.timer`.
-
-### `std.scoreboard`: reference
-
-```
-import("std.scoreboard");
-$Board = Scoreboard::create("MyBoard", 440, 8, "kills deaths caps");
-Scoreboard::sortBy($Board, "deaths");
-```
-
-Shows the top eight players from `std.stats`, ranked by the first column (or the one you pick), with your own name highlighted. Each column is its own `HudLabel` in one `HudPanel`, so numbers line up in any font. It listens for the `onStatChanged` and `onStatsReset` signals and redraws once, 0.1 seconds later, however many changes arrive together. Also `Scoreboard::show`, `hide` and `redraw`. Needs the HUD manager script. Requires `std.class`, `std.timer`, `std.stats` and `std.hud`.
-
-### `std.set`: reference
-
-```
-import("std.set");
-%seen = Set::create();
-Set::add(%seen, "Ana");          // 1 (new), 0 if already there
-Set::has(%seen, "ANA");          // 1 (letter case ignored)
-Set::remove(%seen, "Ana");
-Set::size(%seen);   Set::nameAt(%seen, 0);   Set::each(%seen, "MyMod::show");
-%all = Set::union(%a, %b);  %both = Set::intersect(%a, %b);  %only = Set::minus(%a, %b);
-%c = Set::copy(%a);   Set::clear(%seen);   Set::destroy(%seen);
-```
-
-A set is a `std.map` whose values are all 1, so values can be any text and keep the order they were added. `Set::each` calls `Function(value, position, extra)`. Requires `std.class` and `std.map`.
-
-### `std.textfit`: reference
-
-```
-import("std.textfit");
-Text::width("Ana");                              // pixels
-Text::fit("[TR] A very long name", 90);          // cut to fit, ending "..."
-Text::fit("[TR] A very long name", 90, "~");     // your own ending
-Text::wrap("a long sentence", 140);              // lines joined with "\n"
-Text::setFont("sf_orange214_10.pft");
-```
-
-Measures with `Font::getStringPixelWidth($Text::Font, text)`; the default font is the one StatHUD uses. `fit` finds the longest cut by binary search. `wrap` never splits a word. Use it on plain text, before color tags or `HudText::escape`. Requires `std.class`.
-
-### `std.match`: reference
-
-```
-import("std.match");
-Match::map();   Match::type();   Match::server();   Match::mod();   Match::version();   Match::info();
-Match::clock();                  // "mm:ss", or "" before the first tick
-```
-
-Filled from `onMapLoaded` and `onServerInfo`. The map and type clear on `onMissionChange`, everything clears on `onDisconnect`. `Match::clock()` hooks `onUpdateTime` (the per-second event) the first time it is called. Whether the clock counts up or down is not known; it is reported as the game gives it. Requires `std.class` and `std.events`.
-
-### `std.session`: reference
-
-```
-import("std.session");
-Session::get("Ana", "kills");               // over every match, including the one in progress
-Session::getOn("Raindance", "Ana", "kills");
-Session::matches();   Session::players();
-Session::sort("kills");   Session::nameAt(0);   Session::valueAt("kills", 0);
-Session::reset();   Session::dump();
-```
-
-A `SessionTracker` object listens to `onStatsResetting` and adds each player's numbers to per-stat maps (and to per-map maps keyed `map|player`) before `std.stats` clears them, so a hand-called `PlayerStats::reset()` counts too. A match where every number is 0 (players only sat there) is not counted. The map is the last one from `onMapLoaded`, so a match is filed under the map it was played on. Requires `std.class`, `std.map`, `std.signal`, `std.stats` and `std.events`.
-
 ### `std.goals`: reference
 
 ```
@@ -5045,49 +4898,14 @@ function MyMod::onGoal(%goal, %player, %value) { ... }
 
 A `GoalTracker` object listens to `onStatChanged` and fires once per goal per player, remembering who has fired in a map per goal; `onStatsReset` re-arms every goal. Adding a goal with an existing name replaces it. Do not add or remove goals inside the callback. Requires `std.class`, `std.map`, `std.signal` and `std.stats`.
 
-### `std.queue`: reference
+### `std.help`: reference
 
 ```
-import("std.queue");
-%q = Queue::create();
-Queue::push(%q, item);   Queue::pop(%q);   Queue::peek(%q);
-Queue::size(%q);   Queue::isEmpty(%q);   Queue::clear(%q);   Queue::destroy(%q);
-Queue::drain(%q, "MyMod::show", 2);   Queue::stopDrain(%q);
+import("std.help");
+Help::libs();   Help::lib("std.menu");   Help::fn("KeyMenu::open");   Help::find("word");
 ```
 
-Items sit in `$Queue::Item[id_n]` with a head and a tail counter, so `pop` never shifts anything; the counters go back to 0 when the queue empties. `drain` hands over one item, then stays busy for the gap (a scheduled `Queue::step`), so items never come out closer together than the gap, even when pushes arrive in a burst; a push to an idle drained queue goes out at once. A destroyed queue stops stepping. Requires `std.class`.
-
-### `std.toast`: reference
-
-```
-import("std.toast");
-Toast::show("text", seconds, color);   Toast::clear();   Toast::count();
-$Toast::X  $Toast::Y  $Toast::Width  $Toast::Lines  $Toast::Center     // set before the first show
-```
-
-One `ToastBoard` object (key `ToastApp`) owns a `HudPanel` and one `HudLabel` per line. Active messages are kept in arrival order and packed from the top; when one expires (a `Timer::after` with a token, so `Toast::clear` makes late timers harmless) the rest move up and the next waiting message, held in a `std.queue` as `seconds color text`, takes the free line. Text is cut with `Text::fit` and passed through `HudText::escape`, and a `<jc>` tag centers it. Position and size are used only when the panel is first created. Needs the HUD manager. Requires `std.class`, `std.hud`, `std.timer`, `std.queue` and `std.textfit`.
-
-### `std.pile`: reference
-
-```
-import("std.pile");
-%s = Pile::create();
-Pile::push(%s, item);   Pile::pop(%s);   Pile::peek(%s);
-Pile::size(%s);   Pile::isEmpty(%s);   Pile::clear(%s);   Pile::destroy(%s);
-```
-
-A pile (stack) with a name that avoids clashing with other scripts' `Stack::` functions (T1 ignores letter case). Items sit in `$Pile::Item[id_n]` with one size counter; push and pop touch only the top. Requires `std.class`.
-
-### `std.phase`: reference
-
-```
-import("std.phase");
-Phase::now();   Phase::is("playing");   Phase::set("warmup");
-Phase::since();            // seconds in this phase (getSimTime)
-Obj::Event(%this, "onPhase");          // MyClass::onPhase(%this, %phase, %old)
-```
-
-Phases: `unknown`, `offline`, `loading`, `warmup`, `playing`, `ended`. A `PhaseTracker` object listens to `onConnectionAccepted`, `onConnect` (loading), `onMapLoaded` (warmup), `onMatchStart` (playing), `onMissionChange` (ended; it uses the real event, not the `onMissionEnd` alias, so it keeps working if the alias changes), and `onDisconnect` and `onExit` (offline), and emits `onPhase` through `std.signal` only when the phase really changes. Joining a match already in progress may leave the phase at `warmup` if the game sends no match start. Requires `std.class`, `std.events` and `std.signal`.
+Each library folder holds a `helpdoc.cs` (the import system's is beside `lib.cs`) with one `Help::add(lib, name, signature, text)` line per documented function, one `Help::line` per line of its example, and one `Help::addLib` for the library. The documentation build writes every one of them from the same sections that make START-HERE.md, so the two cannot disagree. When `std.help` loads, `Help::loadAll` searches each library root with `File::findFirst(root @ "*/library.cs")` (this also works inside a mounted zip, checked in the game) and runs the folder's `helpdoc.cs`. A folder without one gets `Help::addLib(id, "id (no help yet)")` and is remembered in `$Help::NoHelp[id]`, which `Help::lib` uses to say so. A library written by someone else, in a root added with `Library::path`, is found the same way. The library list is sorted A to Z with `List::sort` once everything is loaded, and a library with two sections in START-HERE (such as `std.timer`) is listed once. Searching ignores letter case (`String::tolower` and `String::findSubStr`). Requires `std.class` and `std.list`.
 
 ### `std.hook`: reference
 
@@ -5099,148 +4917,6 @@ Hook::has("MyMod::hook");   Hook::count();   Hook::list();
 ```
 
 A thin layer over the game's function extending (`fn.attach(target, before|after)` and `fn.detach()`, confirmed by `tests\probe_engine.cs` with plain names, `::` names and names built from text through `eval`). Your hook function does the work and needs the **same parameters** as its target: a before hook changes the target's arguments by assigning to them, can `halt "value"` to stop the call (after hooks are then skipped), and an after hook reads `%ret` and calls `return_chained`. Functions marked `noextend` cannot be hooked. The library checks that the hook function exists (`isFunction`), warns if the target is not a known function, records each hook as target, function and `before` or `after` in `$Hook::*`, refuses to attach one function to two targets, and re-attaches an identical pair, which keeps re-running a script safe. A hook that does not fit its target makes the game print an error and not attach; the library cannot detect that, so it still appears in `Hook::list` until `Hook::remove`. Requires `std.class`.
-
-### `std.test`: reference
-
-```
-import("std.test");
-Assert::equal(%actual, %expected, "label");   Assert::exact(...);   Assert::notEqual(...);
-Assert::true(%v, "label");   Assert::false(%v, "label");
-Assert::greater(%a, %b, "label");   Assert::less(...);   Assert::near(%a, %b, %tol, "label");
-Assert::contains(%text, %part, "label");   Assert::fail("label");
-Assert::report();   Assert::reset();
-Test::add("Suite", "name", "Fn");   Test::run("Suite");   Test::setup("Suite", "Fn");   Test::teardown("Suite", "Fn");
-Test::verbose(1);   Test::list();   Test::count();   Test::clear();
-```
-
-Every check goes through `Assert::record`, which counts passes and failures in `$Test::Pass` and `$Test::Fail` and prints `FAIL  [Suite/test] label: expected [x] got [y]` only on failure (or `ok` lines with `Test::verbose(1)`). Values are compared with `==`, which ignores letter case on this build; `Assert::exact` compares characters with `ord`. `Assert::true` means "not empty and not the text 0", so a failed comparison, which gives 0, counts as false. Tests are kept in `$Test::Suite`, `$Test::Name` and `$Test::Fn` by position. `Test::run` clears the counts, runs the setup function, the test and the teardown function for each match in registration order, and gives back the number of failed tests. T1 has no way to catch a script error, so a test that causes one stops the run. It does not wrap the engine's own `assert("expr", "expected")`, whose reporting is not known; these checks take values, not strings to evaluate. `tests\selftest.cs` registers a test for each pure-script library. Requires `std.class`.
-
-### `std.roster`: reference
-
-```
-import("std.roster");
-Roster::count();   Roster::has("Zed");   Roster::team("Zed");
-Roster::nameAt(i);   Roster::teamAt(i);   Roster::onTeam(1);   Roster::all();
-Roster::refresh();   Roster::clear();   Roster::dump();
-Obj::Event(%this, "onRosterChanged");     // %name, %what (join, drop, team, refresh), %team
-```
-
-A `std.map` of name to team, filled by walking `Client::getFirst` and `Client::getNext` (with `Client::getTeam`) when the library loads and on `onConnect`, `onMapLoaded` and `onMatchStart`, and then updated from `onClientJoin`, `onClientDrop` and `onClientChangeTeam`. The name seen at join is remembered by client id, so a drop still finds the right player even though ids are reused. `Roster::all` and `Roster::onTeam` return new `std.list` lists that the caller destroys. For testing, `$Roster::NameFn` and `$Roster::TeamFn` replace `Client::getName` and `Client::getTeam`. Requires `std.class`, `std.events`, `std.map`, `std.list` and `std.signal`.
-
-### `std.menu`: reference
-
-```
-import("std.menu");
-$Main = KeyMenu::create("MyMenu", "My menu", 200, 100, 180, 6);
-KeyMenu::add($Main, "Say hello", "MyMod::pick", "hi");     // MyMod::pick(%arg, %label)
-KeyMenu::addMenu($Main, "Colors", $Sub);   KeyMenu::keepOpen($Main, 1);
-KeyMenu::open($Main);   KeyMenu::close();   KeyMenu::back();   KeyMenu::toggle($Main);
-KeyMenu::isOpen();   KeyMenu::current();   KeyMenu::title($Main, "text");   KeyMenu::clear($Main);
-KeyMenu::setKey("Select", "space");         // Up, Down, Select, Back
-KeyMenu::keyUp();   KeyMenu::keyDown();   KeyMenu::keySelect();
-```
-
-A `Menu` object owns a `HudPanel` with a title label and one `HudLabel` per visible row. Items are fields on the object (`label`, `fn`, `arg`, `sub` by position); the chosen item and the first visible one are kept and scrolled together. Open menus sit in a `std.pile`, so `KeyMenu::back` returns to the previous one. When the first menu opens, `KeyMenu::keysOn` calls `EditActionMap("stdMenuMap.sae")` and `PushActionMap`, then binds each key with two plain calls, `bindCommand(keyboard0, make, %key, TO, %command)` and a matching `break` call that runs `KeyMenu::nothing()` (no `eval` is needed: `bindCommand` is an ordinary engine function and takes the key and command as variables). `KeyMenu::openKey` does the same once, in its own map `stdMenuOpen.sae`; when the last menu closes it is popped with `PopActionMap`. Defaults are `up`, `down`, `space` and `escape` (Enter's key name is unknown, `return` did not work). Picking an item closes all menus first (unless `keepOpen`), then calls the function with `(arg, label)`. Needs the HUD manager. Requires `std.class`, `std.hud`, `std.pile` and `std.textfit`.
-
-
-### `std.once`: reference
-
-```
-import("std.once");
-Once::map("welcome", "MyMod::welcome");   Once::match("announce", "MyMod::say", "arg");
-Once::session("tip", "MyMod::showTip");
-Once::done("map", "welcome");   Once::forget("map", "welcome");
-```
-
-Each scope has a generation counter, and a key counts as done when its stored value matches the current counter plus one. Starting a scope fresh just adds one to the counter, so nothing has to be walked or deleted. The key is marked before the function is called, so a function that calls `Once::run` again is safe. `OnceTracker` listens to `onMissionChange` and `onDisconnect` (map and match) and `onMatchStart` (match). Requires `std.class` and `std.events`.
-
-### `std.confirm`: reference
-
-```
-import("std.confirm");
-Confirm::ask("Reset all stats?", "MyMod::yes", "MyMod::no", arg);
-$Confirm::X = 200;   $Confirm::Y = 120;   $Confirm::Width = 260;
-```
-
-`Confirm::ask` keeps the two function names and the argument in globals, makes a two-row `Menu` (`KeyMenu::create("ConfirmBox", ...)`, so asking again reuses the same box) with Yes and No items, and opens it. The items call `Confirm::yes` and `Confirm::no`, which copy the globals to locals before calling your function. Escape closes the box through `KeyMenu::back` and calls neither. Requires `std.class` and `std.menu`.
-
-
-### `std.trace`: reference
-
-```
-import("std.trace");
-Trace::on("PlayerStats::get", "name stat");   Trace::off("PlayerStats::get");   Trace::offAll();
-Trace::count("PlayerStats::get");   Trace::list();
-```
-
-`Trace::on` builds two functions from the parameter names with `eval` (`function Trace::b3(%name, %stat) { Trace::enter("PlayerStats::get", %name @ ", " @ %stat); }` and an `after` twin that also receives `%ret`) and attaches them with `Hook::before` and `Hook::after`, so the target's result is never changed. Each target keeps a call count. If `eval` cannot define a function, `Trace::on` prints a message and gives 0. Requires `std.class` and `std.hook`.
-
-### `std.mock`: reference
-
-```
-import("std.mock");
-Mock::returns("Client::getTeam", 1, "cl");
-Mock::with("PlayerStats::get", "MyTest::fake", "name stat");
-Mock::calls("Client::getTeam");   Mock::restore("Client::getTeam");   Mock::restoreAll();   Mock::list();
-```
-
-A mock is a generated `before` hook, `function Mock::h2(%cl) { %r = Mock::answer("Client::getTeam", %cl); halt %r; }`, so the real function is skipped and its after hooks do not run. `Mock::answer` counts the call and returns either the stored value or the result of `Fn::call` on your function (up to five arguments). Mocking a target again replaces the earlier mock. Requires `std.class` and `std.hook`.
-
-### `std.help`: reference
-
-```
-import("std.help");
-Help::libs();   Help::lib("std.menu");   Help::fn("KeyMenu::open");   Help::find("word");
-```
-
-Each library folder holds a `helpdoc.cs` (the import system's is beside `lib.cs`) with one `Help::add(lib, name, signature, text)` line per documented function, one `Help::line` per line of its example, and one `Help::addLib` for the library. The documentation build writes every one of them from the same sections that make START-HERE.md, so the two cannot disagree. When `std.help` loads, `Help::loadAll` searches each library root with `File::findFirst(root @ "*/library.cs")` (this also works inside a mounted zip, checked in the game) and runs the folder's `helpdoc.cs`. A folder without one gets `Help::addLib(id, "id (no help yet)")` and is remembered in `$Help::NoHelp[id]`, which `Help::lib` uses to say so. A library written by someone else, in a root added with `Library::path`, is found the same way. The library list is sorted A to Z with `List::sort` once everything is loaded, and a library with two sections in START-HERE (such as `std.timer`) is listed once. Searching ignores letter case (`String::tolower` and `String::findSubStr`). Requires `std.class` and `std.list`.
-
-### `std.timer`: delayed calls, repeating calls and cooldowns
-
-```
-import("std.timer");
-```
-
-Timers call a **method on an instance**, found with `Obj::send`, so the method can live on the class, a mixin or a parent.
-
-| Function | Purpose |
-|---|---|
-| `Timer::after(%obj, "method", %seconds, %arg)` | call once after a delay; returns a timer id. `%arg` is optional |
-| `Timer::every(%obj, "method", %seconds, %arg)` | call repeatedly; returns a timer id |
-| `Timer::cancel(%id)` | stop one timer |
-| `Timer::cancelAll(%obj)` | stop every timer for an instance |
-| `Timer::isActive(%id)` | 1 if it will still fire |
-| `Cooldown::start(%obj, "name", %seconds)` | begin a cooldown. Starting again restarts it |
-| `Cooldown::ready(%obj, "name")` | 1 when the cooldown is over |
-| `Cooldown::try(%obj, "name", %seconds)` | 1 and starts the cooldown if ready, otherwise 0 |
-
-Example:
-
-```
-import("std.timer");
-
-Class::create("Warner");
-
-function Warner::onWarn(%this, %msg)
-{
-    echo("Warning: " @ %msg);
-}
-
-%w = Obj::new("Warner");
-Timer::after(%w, "onWarn", 5, "five seconds passed");
-
-if (Cooldown::try(%w, "greet", 30)) {
-    echo("hello");               // at most once every 30 seconds
-}
-```
-
-Notes:
-
-- T1 cannot take back a `schedule()`, so a cancelled timer simply does nothing when its time comes.
-- A timer whose instance was destroyed stops by itself.
-- The shortest delay is 0.1 seconds. A repeating timer plans its next run **before** it calls your method, so the method may cancel its own timer.
-- One optional argument is passed to the method.
-- Requires `std.class`. Uses only `schedule`, `Obj::send` and `Obj::className`.
 
 ### `std.hud`: on-screen pieces
 
@@ -5358,10 +5034,6 @@ Map::incr(%f, "Zed");
 
 `HudButton` is a `FearGuiFormattedText` label with an unskinned `FearGui::FGUniversalButton` added after it. Only `FGUniversalButton` runs its `consoleCommand` on a click: `FGMenuItem` highlights but never runs it. A label added after the button would swallow the click. There is no hover look. The mouse must be on (`cursorOn(MainWindow)`). `<jc>` and `<jr>` are used for center and right alignment and have not been checked in game.
 
-### `std.timer` addition: plain functions
-
-`Timer::run("Fn", seconds, arg)` calls a plain function every `seconds`, starting at load time, and `Timer::stop("Fn")` ends it. Scheduled calls made before the first connect are lost by the game, so every active timer is scheduled again on `eventConnected`; a generation number stops a timer from firing twice.
-
 ### `std.item`: reference
 
 ```
@@ -5371,15 +5043,228 @@ Item::count("Repair Kit");   Item::has("Repair Kit");   Item::useIf("Repair Kit"
 
 Thin helpers over `getItemCount`, `getItemType` (-1 means unknown) and `use`. `useIf` gives 1 if it used one. Names are the ones the inventory station shows.
 
-### `std.cmd`: reference
+### `std.list`: lists
 
 ```
-import("std.cmd");
-Cmd::add("!kit", "MyMod::kit", "help text");     // MyMod::kit(%args, %channel)
-Cmd::remove("!kit");   Cmd::count();   Cmd::list();
+%l = List::create();
+List::add(%l, "a");
+List::get(%l, 0);
+List::size(%l);
+List::set(%l, 0, "x");
+List::removeAt(%l, 0);
+List::indexOf(%l, "x");          // -1 if absent
+List::clear(%l);
+List::each(%l, "MyMod::show");   // calls MyMod::show(%item, %index, %extra)
+List::destroy(%l);
+
+List::sort(%l);                  // text order, ignoring letter case
+List::sortNum(%l);               // numbers, highest first (pass 1 for lowest first)
+List::reverse(%l);
+List::join(%l, ", ");            // one text; the separator defaults to a space
+%parts = List::split("a,b,c", ",");   // a new list
+List::sum(%l);  List::max(%l);  List::min(%l);   // numbers; max and min are "" for an empty list
 ```
 
-The first `Cmd::add` puts a `Hook::before` on `say()` (`std.hook`), which runs for typed chat in every channel (0 is normal, team chat also works). A registered word halts the call (`halt ""`), so it never reaches chat; other text passes through. The word is matched without regard to case. Only one hook can sit on `say()`; `Cmd::add` reports it if another script has it.
+Sorting is a stable insertion sort (equal items keep their order) and compares letters with `ord` and `String::toLower`; `tests\probe.cs` checks both. It is meant for the short lists a script handles. Requires `std.class` (for `Fn::call`).
+
+### `std.map`: key/value maps
+
+```
+import("std.map");
+%m = Map::create();       // any key, in any letter case
+```
+
+| Function | Purpose |
+|---|---|
+| `Map::set(%m, key, value)` | store; replaces an existing key |
+| `Map::get(%m, key)` | read; `""` if missing |
+| `Map::getOr(%m, key, default)` | read with a fallback |
+| `Map::has(%m, key)`, `Map::remove(%m, key)`, `Map::size(%m)` | basics |
+| `Map::incr(%m, key, by)` | add `by` (default 1), starting from 0; returns the new value |
+| `Map::keyAt(%m, i)`, `Map::valueAt(%m, i)`, `Map::indexOf(%m, key)` | walk the entries |
+| `Map::each(%m, "Fn", extra)` | calls `Fn(key, value, extra)` for each entry |
+| `Map::sortByValue(%m, ascending)` | reorder keys by numeric value, highest first (lowest first if `ascending` is 1) |
+| `Map::clear(%m)`, `Map::destroy(%m)`, `Map::dump(%m)` | housekeeping and debugging |
+
+Notes:
+
+- Keys ignore letter case (`Zed` and `zed` are one key) and can be any text, including spaces. Lookups scan the map, which is fine for a few dozen entries. For bigger maps see *Fast maps* under Advanced.
+- Keys keep the order they were added. `Map::remove` moves the last key into the gap, so do not depend on order after a remove. `Map::sortByValue` sets the order.
+- Do not add or remove keys inside a `Map::each` callback.
+- Requires `std.class`.
+
+Example (kill tally, ranked):
+
+```
+import("std.map");
+%kills = Map::create();
+Map::incr(%kills, "Zed");
+Map::incr(%kills, "Ana", 5);
+Map::sortByValue(%kills);
+for (%i = 0; %i < Map::size(%kills); %i++) {
+    %name = Map::keyAt(%kills, %i);
+    echo(%name @ ": " @ Map::get(%kills, %name));
+}
+```
+
+### `std.match`: reference
+
+```
+import("std.match");
+Match::map();   Match::type();   Match::server();   Match::mod();   Match::version();   Match::info();
+Match::clock();                  // "mm:ss", or "" before the first tick
+```
+
+Filled from `onMapLoaded` and `onServerInfo`. The map and type clear on `onMissionChange`, everything clears on `onDisconnect`. `Match::clock()` hooks `onUpdateTime` (the per-second event) the first time it is called. Whether the clock counts up or down is not known; it is reported as the game gives it. Requires `std.class` and `std.events`.
+
+### `std.menu`: reference
+
+```
+import("std.menu");
+$Main = KeyMenu::create("MyMenu", "My menu", 200, 100, 180, 6);
+KeyMenu::add($Main, "Say hello", "MyMod::pick", "hi");     // MyMod::pick(%arg, %label)
+KeyMenu::addMenu($Main, "Colors", $Sub);   KeyMenu::keepOpen($Main, 1);
+KeyMenu::open($Main);   KeyMenu::close();   KeyMenu::back();   KeyMenu::toggle($Main);
+KeyMenu::isOpen();   KeyMenu::current();   KeyMenu::title($Main, "text");   KeyMenu::clear($Main);
+KeyMenu::setKey("Select", "space");         // Up, Down, Select, Back
+KeyMenu::keyUp();   KeyMenu::keyDown();   KeyMenu::keySelect();
+```
+
+A `Menu` object owns a `HudPanel` with a title label and one `HudLabel` per visible row. Items are fields on the object (`label`, `fn`, `arg`, `sub` by position); the chosen item and the first visible one are kept and scrolled together. Open menus sit in a `std.pile`, so `KeyMenu::back` returns to the previous one. When the first menu opens, `KeyMenu::keysOn` calls `EditActionMap("stdMenuMap.sae")` and `PushActionMap`, then binds each key with two plain calls, `bindCommand(keyboard0, make, %key, TO, %command)` and a matching `break` call that runs `KeyMenu::nothing()` (no `eval` is needed: `bindCommand` is an ordinary engine function and takes the key and command as variables). `KeyMenu::openKey` does the same once, in its own map `stdMenuOpen.sae`; when the last menu closes it is popped with `PopActionMap`. Defaults are `up`, `down`, `space` and `escape` (Enter's key name is unknown, `return` did not work). Picking an item closes all menus first (unless `keepOpen`), then calls the function with `(arg, label)`. Needs the HUD manager. Requires `std.class`, `std.hud`, `std.pile` and `std.textfit`.
+
+### `std.mock`: reference
+
+```
+import("std.mock");
+Mock::returns("Client::getTeam", 1, "cl");
+Mock::with("PlayerStats::get", "MyTest::fake", "name stat");
+Mock::calls("Client::getTeam");   Mock::restore("Client::getTeam");   Mock::restoreAll();   Mock::list();
+```
+
+A mock is a generated `before` hook, `function Mock::h2(%cl) { %r = Mock::answer("Client::getTeam", %cl); halt %r; }`, so the real function is skipped and its after hooks do not run. `Mock::answer` counts the call and returns either the stored value or the result of `Fn::call` on your function (up to five arguments). Mocking a target again replaces the earlier mock. Requires `std.class` and `std.hook`.
+
+### `std.once`: reference
+
+```
+import("std.once");
+Once::map("welcome", "MyMod::welcome");   Once::match("announce", "MyMod::say", "arg");
+Once::session("tip", "MyMod::showTip");
+Once::done("map", "welcome");   Once::forget("map", "welcome");
+```
+
+Each scope has a generation counter, and a key counts as done when its stored value matches the current counter plus one. Starting a scope fresh just adds one to the counter, so nothing has to be walked or deleted. The key is marked before the function is called, so a function that calls `Once::run` again is safe. `OnceTracker` listens to `onMissionChange` and `onDisconnect` (map and match) and `onMatchStart` (match). Requires `std.class` and `std.events`.
+
+### `std.phase`: reference
+
+```
+import("std.phase");
+Phase::now();   Phase::is("playing");   Phase::set("warmup");
+Phase::since();            // seconds in this phase (getSimTime)
+Obj::Event(%this, "onPhase");          // MyClass::onPhase(%this, %phase, %old)
+```
+
+Phases: `unknown`, `offline`, `loading`, `warmup`, `playing`, `ended`. A `PhaseTracker` object listens to `onConnectionAccepted`, `onConnect` (loading), `onMapLoaded` (warmup), `onMatchStart` (playing), `onMissionChange` (ended; it uses the real event, not the `onMissionEnd` alias, so it keeps working if the alias changes), and `onDisconnect` and `onExit` (offline), and emits `onPhase` through `std.signal` only when the phase really changes. Joining a match already in progress may leave the phase at `warmup` if the game sends no match start. Requires `std.class`, `std.events` and `std.signal`.
+
+### `std.pile`: reference
+
+```
+import("std.pile");
+%s = Pile::create();
+Pile::push(%s, item);   Pile::pop(%s);   Pile::peek(%s);
+Pile::size(%s);   Pile::isEmpty(%s);   Pile::clear(%s);   Pile::destroy(%s);
+```
+
+A pile (stack) with a name that avoids clashing with other scripts' `Stack::` functions (T1 ignores letter case). Items sit in `$Pile::Item[id_n]` with one size counter; push and pop touch only the top. Requires `std.class`.
+
+### `std.profile`: reference
+
+```
+import("std.profile");
+Profile::set("p", "$var", value);   Profile::apply("p");   Profile::byMap("Map", "p");   Profile::capture("p", "$a $b");
+```
+
+Profiles are kept in `$Profile::Name[i]`, with their variables in `$Profile::Var[i_j]` and values in `$Profile::Val[i_j]`. `Profile::apply` sets each variable with `eval(var @ " = \"" @ value @ "\";")`, which is why a value cannot hold a double quote, and `Profile::capture` reads one with `eval("$Profile::Tmp = " @ var @ ";")`. Map rules are in `$Profile::MapName[m]` and `$Profile::MapProfile[m]`. The `ProfileTracker` class (the object `ProfileApp`) listens to `onMapLoaded` with `Obj::Event` and applies the rule for the map name, if there is one. `Profile::remove` moves the last profile into the freed slot and drops the map rules that named it.
+
+### `std.queue`: reference
+
+```
+import("std.queue");
+%q = Queue::create();
+Queue::push(%q, item);   Queue::pop(%q);   Queue::peek(%q);
+Queue::size(%q);   Queue::isEmpty(%q);   Queue::clear(%q);   Queue::destroy(%q);
+Queue::drain(%q, "MyMod::show", 2);   Queue::stopDrain(%q);
+```
+
+Items sit in `$Queue::Item[id_n]` with a head and a tail counter, so `pop` never shifts anything; the counters go back to 0 when the queue empties. `drain` hands over one item, then stays busy for the gap (a scheduled `Queue::step`), so items never come out closer together than the gap, even when pushes arrive in a burst; a push to an idle drained queue goes out at once. A destroyed queue stops stepping. Requires `std.class`.
+
+### `std.quiet`: reference
+
+```
+import("std.quiet");
+Quiet::always("word");   Quiet::next("word");   Quiet::off("word");   Quiet::watch(1);   Quiet::list();
+```
+
+The first call hooks `onClientMessage` with `Hook::before` (`std.hook`) as `Quiet::filter(%cl, %msg, %type)`. For each message with a `~` in it, the part after the `~` is lower-cased and checked against two lists of words, `$Quiet::Always` and `$Quiet::Next`. A word in `$Quiet::Next` is removed when it matches. If the message is only the tag, the hook calls `halt 0`, which stops the game's own handler and makes the call return false (muted). If there is text before the tag the message is left alone, because changing `%msg` in a before hook does not stop the sound (checked in the game with a one-message mid-air). `Quiet::watch(1)` echoes each tag with both lists and the text.
+
+### `std.roster`: reference
+
+```
+import("std.roster");
+Roster::count();   Roster::has("Zed");   Roster::team("Zed");
+Roster::nameAt(i);   Roster::teamAt(i);   Roster::onTeam(1);   Roster::all();
+Roster::refresh();   Roster::clear();   Roster::dump();
+Obj::Event(%this, "onRosterChanged");     // %name, %what (join, drop, team, refresh), %team
+```
+
+A `std.map` of name to team, filled by walking `Client::getFirst` and `Client::getNext` (with `Client::getTeam`) when the library loads and on `onConnect`, `onMapLoaded` and `onMatchStart`, and then updated from `onClientJoin`, `onClientDrop` and `onClientChangeTeam`. The name seen at join is remembered by client id, so a drop still finds the right player even though ids are reused. `Roster::all` and `Roster::onTeam` return new `std.list` lists that the caller destroys. For testing, `$Roster::NameFn` and `$Roster::TeamFn` replace `Client::getName` and `Client::getTeam`. Requires `std.class`, `std.events`, `std.map`, `std.list` and `std.signal`.
+
+### `std.scoreboard`: reference
+
+```
+import("std.scoreboard");
+$Board = Scoreboard::create("MyBoard", 440, 8, "kills deaths caps");
+Scoreboard::sortBy($Board, "deaths");
+```
+
+Shows the top eight players from `std.stats`, ranked by the first column (or the one you pick), with your own name highlighted. Each column is its own `HudLabel` in one `HudPanel`, so numbers line up in any font. It listens for the `onStatChanged` and `onStatsReset` signals and redraws once, 0.1 seconds later, however many changes arrive together. Also `Scoreboard::show`, `hide` and `redraw`. Needs the HUD manager script. Requires `std.class`, `std.timer`, `std.stats` and `std.hud`.
+
+### `std.scripts`: reference
+
+```
+import("std.scripts");        // in autoexec.cs, above Autoload("Modules/*.acs.cs")
+Scripts::openKey("f10");   Scripts::open();   Scripts::close();   Scripts::flip();
+Scripts::isOff("Name.acs.cs");   Scripts::setOff("Name.acs.cs", 1);   Scripts::count();   Scripts::name(i);
+```
+
+`Autoload` (in `base/scripts/Autoload.cs`) runs each matching file once and skips any file with `$Autoload::ran["Modules/Name.acs.cs"]` set. Importing the library reads `scripts_off.cs` (written by `export("$Scripts::OffList", ...)` on each change) and sets that flag for every listed file, so `Autoload` skips them; each skip prints `scripts: skipping Modules/<name>`. A `$pref::` variable was not used because its value was empty after the next start. The window is a two-column `HudPanel` of `HudButton` rows, sorted with `List::sort`, with a `HudButton` footer and page buttons for more than 32 scripts. Turning a script on loads it with `exec`; turning one off cannot unload it. `$Scripts::Folder`, `Pattern`, `X`, `Y` and `Cursor` change the defaults. Names with a space are not offered.
+
+### `std.session`: reference
+
+```
+import("std.session");
+Session::get("Ana", "kills");               // over every match, including the one in progress
+Session::getOn("Raindance", "Ana", "kills");
+Session::matches();   Session::players();
+Session::sort("kills");   Session::nameAt(0);   Session::valueAt("kills", 0);
+Session::reset();   Session::dump();
+```
+
+A `SessionTracker` object listens to `onStatsResetting` and adds each player's numbers to per-stat maps (and to per-map maps keyed `map|player`) before `std.stats` clears them, so a hand-called `PlayerStats::reset()` counts too. A match where every number is 0 (players only sat there) is not counted. The map is the last one from `onMapLoaded`, so a match is filed under the map it was played on. Requires `std.class`, `std.map`, `std.signal`, `std.stats` and `std.events`.
+
+### `std.set`: reference
+
+```
+import("std.set");
+%seen = Set::create();
+Set::add(%seen, "Ana");          // 1 (new), 0 if already there
+Set::has(%seen, "ANA");          // 1 (letter case ignored)
+Set::remove(%seen, "Ana");
+Set::size(%seen);   Set::nameAt(%seen, 0);   Set::each(%seen, "MyMod::show");
+%all = Set::union(%a, %b);  %both = Set::intersect(%a, %b);  %only = Set::minus(%a, %b);
+%c = Set::copy(%a);   Set::clear(%seen);   Set::destroy(%seen);
+```
+
+A set is a `std.map` whose values are all 1, so values can be any text and keep the order they were added. `Set::each` calls `Function(value, position, extra)`. Requires `std.class` and `std.map`.
 
 ### `std.settings`: reference
 
@@ -5392,42 +5277,155 @@ Settings::on("$pref::MyMod::On");   Settings::openKey("f9");   Settings::open();
 
 A `HudPanel` (frame 2) whose rows start 28 pixels down, 20 pixels apart. A checkbox is an `FGUniversalButton` with `bitmapRoot "BTN_Checkbox"`, `isCheckbox`, `consoleVariable` and `mirrorConsoleVar`; it stores `True` or `False`. A slider is an `FGSlider` set to 0..1 whose command (`Settings::onSlide`) maps the value to the range and writes it. Variables named `$pref::` are saved by the game to `ClientPrefs.cs`. Variables are read and written with `eval`. `$Settings::X`, `Y`, `Width`, `Rows` and `Cursor` change the panel.
 
-### `std.scripts`: reference
+### `std.signal`: reference
 
 ```
-import("std.scripts");        // in autoexec.cs, above Autoload("Modules/*.acs.cs")
-Scripts::openKey("f10");   Scripts::open();   Scripts::close();   Scripts::flip();
-Scripts::isOff("Name.acs.cs");   Scripts::setOff("Name.acs.cs", 1);   Scripts::count();   Scripts::name(i);
+import("std.signal");
+Signal::define("onScoreChanged");              // once, in the mod that owns it
+Signal::emit("onScoreChanged", "Ana", 7);      // up to five arguments
 ```
 
-`Autoload` (in `base/scripts/Autoload.cs`) runs each matching file once and skips any file with `$Autoload::ran["Modules/Name.acs.cs"]` set. Importing the library reads `scripts_off.cs` (written by `export("$Scripts::OffList", ...)` on each change) and sets that flag for every listed file, so `Autoload` skips them; each skip prints `scripts: skipping Modules/<name>`. A `$pref::` variable was not used because its value was empty after the next start. The window is a two-column `HudPanel` of `HudButton` rows, sorted with `List::sort`, with a `HudButton` footer and page buttons for more than 32 scripts. Turning a script on loads it with `exec`; turning one off cannot unload it. `$Scripts::Folder`, `Pattern`, `X`, `Y` and `Cursor` change the defaults. Names with a space are not offered.
+Listeners hook it with `Obj::Event(%this, "onScoreChanged")` or `Obj::Event(%this, "onScoreChanged", "Fn")`, exactly as for a game event. `Signal::define` calls `EventHub::provide`, and `Signal::emit` calls `Obj::dispatch`, so every rule of `Obj::Event` applies, including not adding or removing handlers from inside a handler. `std.stats` emits `onStatChanged` (`%name, %stat`) and `onStatsReset`. Requires `std.class`.
 
-### `std.quiet`: reference
-
-```
-import("std.quiet");
-Quiet::always("word");   Quiet::next("word");   Quiet::off("word");   Quiet::watch(1);   Quiet::list();
-```
-
-The first call hooks `onClientMessage` with `Hook::before` (`std.hook`) as `Quiet::filter(%cl, %msg, %type)`. For each message with a `~` in it, the part after the `~` is lower-cased and checked against two lists of words, `$Quiet::Always` and `$Quiet::Next`. A word in `$Quiet::Next` is removed when it matches. If the message is only the tag, the hook calls `halt 0`, which stops the game's own handler and makes the call return false (muted). If there is text before the tag the message is left alone, because changing `%msg` in a before hook does not stop the sound (checked in the game with a one-message mid-air). `Quiet::watch(1)` echoes each tag with both lists and the text.
-
-### `std.cycle`: reference
+### `std.stats`: per-player tallies
 
 ```
-import("std.cycle");
-Cycle::add("n", "item");   Cycle::create("n", "a", "b");   Cycle::next("n");   Cycle::random("n");   Cycle::peek("n");
+import("std.stats");
 ```
 
-Items are kept in `$Cycle::Item[name_i]` with the count in `$Cycle::N[name]`. `next` keeps a position in `$Cycle::Pos[name]` and wraps with `%`. `random` works in rounds: `$Cycle::Seen[name_i]` holds the round number plus one for an item already used, `$Cycle::Gen[name]` is the round, `$Cycle::UsedN[name]` counts the items used so far. When all are used a new round starts, and the first pick of the round skips `$Cycle::Last[name]`, the item that ended the round before, so the same item never comes up twice in a row. `getRandom()` gives a number from 0 up to 1 and ignores any argument (checked in the game), so the pick is `floor(getRandom() * left)`.
+Importing it is all it takes. It listens to the game's events and keeps a tally for every player it sees.
 
-### `std.profile`: reference
+| Function | Purpose |
+|---|---|
+| `PlayerStats::get("Ana", "kills")` | the number, or 0 if there is none yet. Names ignore letter case |
+| `PlayerStats::players()` | how many players have been seen |
+| `PlayerStats::sort("kills")` | put the players in order of one stat, highest first |
+| `PlayerStats::nameAt(i)`, `PlayerStats::valueAt("kills", i)` | read the sorted list by position, counted from 0 |
+| `PlayerStats::add("Ana", "headshots", by)` | count something yourself. `by` defaults to 1, and new stat names are created on the fly |
+| `PlayerStats::stats()` | the names of all the stats, as one text with spaces |
+| `PlayerStats::reset()` | forget everything |
+| `PlayerStats::seed()` | add everyone on the server right now, with zeros (runs by itself when a match, mission or connection starts) |
+| `PlayerStats::dump()` | print the whole table to the console |
+
+The stats it keeps: `kills`, `deaths`, `teamkills`, `suicides`, `grabs`, `caps`, `returns`, `assists`, `pickups`, `carrierkills` and `score` (from `onClientScoreAdd`, added up). `deaths` counts every death, including suicides and team kills. Flag events credit the player who did it, and an automatic flag return (no player) is skipped. Numbers start again on a new connection, match or mission. If you join a match already running, they start from when you joined.
 
 ```
-import("std.profile");
-Profile::set("p", "$var", value);   Profile::apply("p");   Profile::byMap("Map", "p");   Profile::capture("p", "$a $b");
+PlayerStats::sort("kills");
+for (%i = 0; %i < PlayerStats::players(); %i++) {
+    echo(PlayerStats::nameAt(%i) @ ": " @ PlayerStats::valueAt("kills", %i));
+}
 ```
 
-Profiles are kept in `$Profile::Name[i]`, with their variables in `$Profile::Var[i_j]` and values in `$Profile::Val[i_j]`. `Profile::apply` sets each variable with `eval(var @ " = \"" @ value @ "\";")`, which is why a value cannot hold a double quote, and `Profile::capture` reads one with `eval("$Profile::Tmp = " @ var @ ";")`. Map rules are in `$Profile::MapName[m]` and `$Profile::MapProfile[m]`. The `ProfileTracker` class (the object `ProfileApp`) listens to `onMapLoaded` with `Obj::Event` and applies the rule for the map name, if there is one. `Profile::remove` moves the last profile into the freed slot and drops the map rules that named it.
+To test without a game, set `$PlayerStats::NameFn` to a function that turns a client id into a name and fire events by hand, as `stats_demo.cs` does. It announces changes with the `onStatChanged`, `onStatsResetting` (just before everything is cleared, numbers still there) and `onStatsReset` signals (see `std.signal`). Requires `std.class`, `std.events`, `std.map` and `std.signal`.
+
+### `std.test`: reference
+
+```
+import("std.test");
+Assert::equal(%actual, %expected, "label");   Assert::exact(...);   Assert::notEqual(...);
+Assert::true(%v, "label");   Assert::false(%v, "label");
+Assert::greater(%a, %b, "label");   Assert::less(...);   Assert::near(%a, %b, %tol, "label");
+Assert::contains(%text, %part, "label");   Assert::fail("label");
+Assert::report();   Assert::reset();
+Test::add("Suite", "name", "Fn");   Test::run("Suite");   Test::setup("Suite", "Fn");   Test::teardown("Suite", "Fn");
+Test::verbose(1);   Test::list();   Test::count();   Test::clear();
+```
+
+Every check goes through `Assert::record`, which counts passes and failures in `$Test::Pass` and `$Test::Fail` and prints `FAIL  [Suite/test] label: expected [x] got [y]` only on failure (or `ok` lines with `Test::verbose(1)`). Values are compared with `==`, which ignores letter case on this build; `Assert::exact` compares characters with `ord`. `Assert::true` means "not empty and not the text 0", so a failed comparison, which gives 0, counts as false. Tests are kept in `$Test::Suite`, `$Test::Name` and `$Test::Fn` by position. `Test::run` clears the counts, runs the setup function, the test and the teardown function for each match in registration order, and gives back the number of failed tests. T1 has no way to catch a script error, so a test that causes one stops the run. It does not wrap the engine's own `assert("expr", "expected")`, whose reporting is not known; these checks take values, not strings to evaluate. `tests\selftest.cs` registers a test for each pure-script library. Requires `std.class`.
+
+### `std.textfit`: reference
+
+```
+import("std.textfit");
+Text::width("Ana");                              // pixels
+Text::fit("[TR] A very long name", 90);          // cut to fit, ending "..."
+Text::fit("[TR] A very long name", 90, "~");     // your own ending
+Text::wrap("a long sentence", 140);              // lines joined with "\n"
+Text::setFont("sf_orange214_10.pft");
+```
+
+Measures with `Font::getStringPixelWidth($Text::Font, text)`; the default font is the one StatHUD uses. `fit` finds the longest cut by binary search. `wrap` never splits a word. Use it on plain text, before color tags or `HudText::escape`. Requires `std.class`.
+
+### `std.timer`: delayed calls, repeating calls and cooldowns
+
+```
+import("std.timer");
+```
+
+Timers call a **method on an instance**, found with `Obj::send`, so the method can live on the class, a mixin or a parent.
+
+| Function | Purpose |
+|---|---|
+| `Timer::after(%obj, "method", %seconds, %arg)` | call once after a delay; returns a timer id. `%arg` is optional |
+| `Timer::every(%obj, "method", %seconds, %arg)` | call repeatedly; returns a timer id |
+| `Timer::cancel(%id)` | stop one timer |
+| `Timer::cancelAll(%obj)` | stop every timer for an instance |
+| `Timer::isActive(%id)` | 1 if it will still fire |
+| `Cooldown::start(%obj, "name", %seconds)` | begin a cooldown. Starting again restarts it |
+| `Cooldown::ready(%obj, "name")` | 1 when the cooldown is over |
+| `Cooldown::try(%obj, "name", %seconds)` | 1 and starts the cooldown if ready, otherwise 0 |
+
+Example:
+
+```
+import("std.timer");
+
+Class::create("Warner");
+
+function Warner::onWarn(%this, %msg)
+{
+    echo("Warning: " @ %msg);
+}
+
+%w = Obj::new("Warner");
+Timer::after(%w, "onWarn", 5, "five seconds passed");
+
+if (Cooldown::try(%w, "greet", 30)) {
+    echo("hello");               // at most once every 30 seconds
+}
+```
+
+Notes:
+
+- T1 cannot take back a `schedule()`, so a cancelled timer simply does nothing when its time comes.
+- A timer whose instance was destroyed stops by itself.
+- The shortest delay is 0.1 seconds. A repeating timer plans its next run **before** it calls your method, so the method may cancel its own timer.
+- One optional argument is passed to the method.
+- Requires `std.class`. Uses only `schedule`, `Obj::send` and `Obj::className`.
+
+### `std.timer` addition: plain functions
+
+`Timer::run("Fn", seconds, arg)` calls a plain function every `seconds`, starting at load time, and `Timer::stop("Fn")` ends it. Scheduled calls made before the first connect are lost by the game, so every active timer is scheduled again on `eventConnected`; a generation number stops a timer from firing twice.
+
+### `std.toast`: reference
+
+```
+import("std.toast");
+Toast::show("text", seconds, color);   Toast::clear();   Toast::count();
+$Toast::X  $Toast::Y  $Toast::Width  $Toast::Lines  $Toast::Center     // set before the first show
+```
+
+One `ToastBoard` object (key `ToastApp`) owns a `HudPanel` and one `HudLabel` per line. Active messages are kept in arrival order and packed from the top; when one expires (a `Timer::after` with a token, so `Toast::clear` makes late timers harmless) the rest move up and the next waiting message, held in a `std.queue` as `seconds color text`, takes the free line. Text is cut with `Text::fit` and passed through `HudText::escape`, and a `<jc>` tag centers it. Position and size are used only when the panel is first created. Needs the HUD manager. Requires `std.class`, `std.hud`, `std.timer`, `std.queue` and `std.textfit`.
+
+### `std.trace`: reference
+
+```
+import("std.trace");
+Trace::on("PlayerStats::get", "name stat");   Trace::off("PlayerStats::get");   Trace::offAll();
+Trace::count("PlayerStats::get");   Trace::list();
+```
+
+`Trace::on` builds two functions from the parameter names with `eval` (`function Trace::b3(%name, %stat) { Trace::enter("PlayerStats::get", %name @ ", " @ %stat); }` and an `after` twin that also receives `%ret`) and attaches them with `Hook::before` and `Hook::after`, so the target's result is never changed. Each target keeps a call count. If `eval` cannot define a function, `Trace::on` prints a message and gives 0. Requires `std.class` and `std.hook`.
+
+### `std.watch`: reference
+
+```
+import("std.watch");
+Watch::var("$MyMod::mode", "MyMod::changed", 0.5);   // MyMod::changed(%name, %old, %new)
+Watch::stop("$MyMod::mode");
+```
+
+`Watch::var(name, fn, seconds)` (default 1 second, minimum 0.1), `Watch::stop(name)`, `Watch::stopAll()`, `Watch::count()` and `Watch::list()`. Each watch is an object with a repeating `std.timer` timer that reads the variable with `eval` and calls your function only when the value differs from the last check. Changes that come and go between two checks are missed. Watching the same variable with the same function again does nothing. Requires `std.class` and `std.timer`.
 
 ### `std.when`: reference
 
