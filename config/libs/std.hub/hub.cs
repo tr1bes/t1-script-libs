@@ -8,7 +8,8 @@
 // Up and down choose, space opens the panel, escape closes the list.
 //
 // These panels are in the list by themselves, as long as their library is loaded:
-//   Scripts (std.scripts), Settings (std.settings) and When rules (std.when).
+//   Scripts (std.scripts), Settings (std.settings, once something has added a toggle or slider)
+//   and When rules (std.when).
 // Nothing is required: a library that is not loaded is simply not shown, and the list is
 // built each time it opens, so a library you import later shows up too.
 //
@@ -67,7 +68,7 @@ function Hub::builtin(%m)
     if (isFunction("Scripts::open") && Hub::shown("Scripts")) {
         KeyMenu::add(%m, "Scripts", "Hub::go", "Scripts::open");
     }
-    if (isFunction("Settings::open") && Hub::shown("Settings")) {
+    if (isFunction("Settings::open") && $Settings::N > 0 && Hub::shown("Settings")) {
         KeyMenu::add(%m, "Settings", "Hub::go", "Settings::open");
     }
     if (isFunction("When::panel") && Hub::shown("When rules")) {

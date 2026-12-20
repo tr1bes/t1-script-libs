@@ -1234,7 +1234,7 @@ To try everything without a game: `exec("demos\\hook_demo.cs"); HookDemo::run();
 
 ### std.hub: one key for all your panels
 
-One key opens a short list of your panels: Scripts, Settings and When rules show up by themselves when their library is loaded, and you can add your own. Up and down choose, space opens the panel, escape closes the list. It needs your HUD manager script, like `std.menu`.
+One key opens a short list of your panels: Scripts, Settings and When rules show up by themselves when their library is loaded (Settings once a script has added a checkbox or slider), and you can add your own. Nothing else is added for you: a HUD only appears in the list if you call `Hub::add` for it. Up and down choose, space opens the panel, escape closes the list. It needs your HUD manager script, like `std.menu`.
 
 ```
 import("std.hub");
