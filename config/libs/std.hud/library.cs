@@ -1,4 +1,4 @@
-Library::declare("std.hud", "1.11.0");
+Library::declare("std.hud", "1.12.0");
 Library::requires("std.class", "1.0");
 Library::requires("std.textfit", "1.0");
 Library::requires("std.list", "1.1");

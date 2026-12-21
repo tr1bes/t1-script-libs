@@ -1067,6 +1067,9 @@ function HudTab::init(%this, %panel, %y, %number)
 // 1 if this page (a tab's area) is the one showing, or the control is not a page at all
 function HudKit::onPage(%panelName, %kid)
 {
+    if ($HudKit::Folded[%kid] == 1) {
+        return 0;                           // a closed accordion section
+    }
     %p = $HudKit::PageOf[%kid];
     if (String::len(%p) == 0) {
         return 1;
@@ -1537,7 +1540,8 @@ function HudGrid::addRow(%this, %a0, %a1, %a2, %a3, %a4, %a5, %a6, %a7)
 {
     %r = Obj::get(%this, "n");
     Obj::set(%this, "n", %r + 1);
-    $HudGrid::Order[%this @ "_" @ %r] = %r;
+    Obj::set(%this, "dirty", 1);
+    $HudGrid::All[%this @ "_" @ %r] = %r;
     %k = %this @ "_" @ %r @ "_";
     $HudGrid::Cell[%k @ 0] = %a0;
     $HudGrid::Cell[%k @ 1] = %a1;
@@ -1555,8 +1559,9 @@ function HudGrid::addRow(%this, %a0, %a1, %a2, %a3, %a4, %a5, %a6, %a7)
 function HudGrid::setCell(%this, %row, %col, %text)
 {
     %n = Obj::get(%this, "n");
+    Obj::set(%this, "dirty", 1);
     for (%r = %n; %r <= %row; %r++) {
-        $HudGrid::Order[%this @ "_" @ %r] = %r;
+        $HudGrid::All[%this @ "_" @ %r] = %r;
         for (%c = 0; %c < 8; %c++) {
             $HudGrid::Cell[%this @ "_" @ %r @ "_" @ %c] = "";
         }
@@ -1586,6 +1591,7 @@ function HudGrid::clear(%this)
     Obj::set(%this, "at", -1);
     Obj::set(%this, "sel", -1);
     Obj::set(%this, "sortCol", -1);
+    Obj::set(%this, "dirty", 1);
     HudGrid::later(%this);
 }
 
@@ -1618,7 +1624,7 @@ function HudGrid::select(%this, %row)
 // where row %row is in the shown order, or -1
 function HudGrid::placeOf(%this, %row)
 {
-    %n = Obj::get(%this, "n");
+    %n = HudGrid::vn(%this);
     for (%p = 0; %p < %n; %p++) {
         if ($HudGrid::Order[%this @ "_" @ %p] == %row) {
             return %p;
@@ -1648,7 +1654,7 @@ function HudGrid::sort(%this, %col, %dir)
     }
     %n = Obj::get(%this, "n");
     for (%i = 1; %i < %n; %i++) {           // insertion sort: equal rows keep their order
-        %key = $HudGrid::Order[%this @ "_" @ %i];
+        %key = $HudGrid::All[%this @ "_" @ %i];
         %kv = $HudGrid::Cell[%this @ "_" @ %key @ "_" @ %c];
         %j = %i - 1;
         %go = 1;
@@ -1657,7 +1663,7 @@ function HudGrid::sort(%this, %col, %dir)
                 %go = 0;
             }
             else {
-                %cur = $HudGrid::Order[%this @ "_" @ %j];
+                %cur = $HudGrid::All[%this @ "_" @ %j];
                 %cv = $HudGrid::Cell[%this @ "_" @ %cur @ "_" @ %c];
                 if (%dir == "down") {
                     %first = List::goesBefore(%cv, %kv, %mode);
@@ -1666,7 +1672,7 @@ function HudGrid::sort(%this, %col, %dir)
                     %first = List::goesBefore(%kv, %cv, %mode);
                 }
                 if (%first == 1) {
-                    $HudGrid::Order[%this @ "_" @ (%j + 1)] = %cur;
+                    $HudGrid::All[%this @ "_" @ (%j + 1)] = %cur;
                     %j--;
                 }
                 else {
@@ -1674,8 +1680,9 @@ function HudGrid::sort(%this, %col, %dir)
                 }
             }
         }
-        $HudGrid::Order[%this @ "_" @ (%j + 1)] = %key;
+        $HudGrid::All[%this @ "_" @ (%j + 1)] = %key;
     }
+    Obj::set(%this, "dirty", 1);
     Obj::set(%this, "sortCol", %c);
     Obj::set(%this, "sortDir", %dir);
     if (Obj::get(%this, "sel") >= 0) {
@@ -1695,6 +1702,91 @@ function HudGrid::numbers(%this, %c)
         }
     }
     return 1;
+}
+
+// ---- the filter ----
+// HudGrid::setFilter(%g, "ana") shows only the rows with that text in any column (capitals do not
+// matter); "" shows them all. HudGrid::addFilter(%g) puts a text box above the grid that does this as
+// you type (leave 22 pixels free above the grid's y; on a grid with no heading it sits just inside it). Sorting, picking and the scroll bar all work on
+// the rows that show. Row numbers do not change, so onSelect and getCell still mean the same row.
+function HudGrid::setFilter(%this, %text)
+{
+    Obj::set(%this, "filter", %text);
+    Obj::set(%this, "top", 0);
+    Obj::set(%this, "dirty", 1);
+    HudGrid::later(%this);
+}
+
+function HudGrid::getFilter(%this)
+{
+    return Obj::get(%this, "filter");
+}
+
+// how many rows show with the filter on
+function HudGrid::shown(%this)
+{
+    return HudGrid::vn(%this);
+}
+
+// the text box that sets the filter as you type
+function HudGrid::addFilter(%this)
+{
+    %fy = Obj::get(%this, "y") - 22;
+    if (Obj::get(%this, "noHead") == 1) {           // no heading row: the box sits right on top of the rows
+        %fy = Obj::get(%this, "y") + 1;
+    }
+    %f = Obj::named(Obj::get(%this, "name") @ "Filter", "HudInput", Obj::get(%this, "panel"), Obj::get(%this, "x"), %fy, Obj::get(%this, "w"));
+    HudInput::onChange(%f, "HudGrid::filterTyped", %this);
+    Obj::set(%this, "filterBox", %f);
+    return %f;
+}
+
+function HudGrid::filterTyped(%this, %text)
+{
+    HudGrid::setFilter(%this, %text);
+}
+
+// the number of rows that show; the shown order is rebuilt from the full order when something changed
+function HudGrid::vn(%this)
+{
+    if (Obj::get(%this, "dirty") == 1) {
+        Obj::set(%this, "dirty", 0);
+        %n = Obj::get(%this, "n");
+        %v = 0;
+        for (%p = 0; %p < %n; %p++) {
+            %row = $HudGrid::All[%this @ "_" @ %p];
+            if (HudGrid::matches(%this, %row)) {
+                $HudGrid::Order[%this @ "_" @ %v] = %row;
+                %v++;
+            }
+        }
+        Obj::set(%this, "vn", %v);
+        Obj::set(%this, "at", -1);
+        for (%p = 0; %p < %v; %p++) {
+            if ($HudGrid::Order[%this @ "_" @ %p] == Obj::get(%this, "sel") && Obj::get(%this, "sel") >= 0) {
+                Obj::set(%this, "at", %p);
+            }
+        }
+    }
+    return Obj::get(%this, "vn") + 0;
+}
+
+function HudGrid::matches(%this, %row)
+{
+    %f = Obj::get(%this, "filter");
+    %fl = String::len(%f);
+    if (%fl == 0) {
+        return 1;
+    }
+    for (%c = 0; %c < Obj::get(%this, "cols"); %c++) {
+        %cell = $HudGrid::Cell[%this @ "_" @ %row @ "_" @ %c];
+        for (%i = 0; %i <= String::len(%cell) - %fl; %i++) {
+            if (String::getSubStr(%cell, %i, %fl) == %f) {     // == ignores capitals
+                return 1;
+            }
+        }
+    }
+    return 0;
 }
 
 // a change from a script draws once, a moment later, so filling 50 rows does not draw 50 times
@@ -1782,7 +1874,7 @@ function HudGrid::refresh(%this)
     %w = Obj::get(%this, "w");
     %rows = Obj::get(%this, "rows");
     %cols = Obj::get(%this, "cols");
-    %n = Obj::get(%this, "n");
+    %n = HudGrid::vn(%this);
     %most = %n - %rows;
     if (%most < 0) { %most = 0; }
     %top = Obj::get(%this, "top");
@@ -1879,7 +1971,7 @@ function HudGrid::placeBar(%this)
     %name = Obj::get(%this, "name");
     %y = Obj::get(%this, "y");
     %rows = Obj::get(%this, "rows");
-    %n = Obj::get(%this, "n");
+    %n = HudGrid::vn(%this);
     %sx = Obj::get(%this, "x") + Obj::get(%this, "w") - 11;
     %th = %rows * 16 + 2;
     %kh = %th;
@@ -1912,7 +2004,7 @@ function HudGrid::dragged(%this, %pos)
     %sx = Obj::get(%this, "x") + Obj::get(%this, "w") - 11;
     %th = Obj::get(%this, "rows") * 16 + 2;
     %kh = Obj::get(%this, "kh");
-    %most = Obj::get(%this, "n") - Obj::get(%this, "rows");
+    %most = HudGrid::vn(%this) - Obj::get(%this, "rows");
     %gy = getWord(%pos, 1);
     if (%gy < %y + 22) { %gy = %y + 22; }
     if (%gy > %y + 22 + %th - %kh) { %gy = %y + 22 + %th - %kh; }
@@ -1970,7 +2062,7 @@ function HudGrid::headClick(%arg, %label)
 function HudGrid::clickRow(%this, %r)
 {
     %p = Obj::get(%this, "top") + %r;
-    if (%p < Obj::get(%this, "n")) {
+    if (%p < HudGrid::vn(%this)) {
         HudGrid::pick(%this, %p);
         %fn = Obj::get(%this, "clickFn");
         if (String::len(%fn) > 0) {
@@ -2038,7 +2130,7 @@ function HudGrid::pick(%this, %p)
 // the item before or after the grid.
 function HudGrid::upDown(%this, %dir)
 {
-    %n = Obj::get(%this, "n");
+    %n = HudGrid::vn(%this);
     %at = Obj::get(%this, "at");
     %p = %at + %dir;
     if (%at < 0) {
@@ -2059,7 +2151,7 @@ function HudGrid::page(%this, %dir)
         Fn::call(%f, Obj::get(%this, "stepArg"), %dir);
         return;
     }
-    %n = Obj::get(%this, "n");
+    %n = HudGrid::vn(%this);
     if (%n == 0) {
         return;
     }
