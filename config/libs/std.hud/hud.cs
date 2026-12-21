@@ -840,6 +840,22 @@ function HudBoxButton::setLabel(%this, %label)
     HudLabel::setText(Obj::get(%this, "text"), HudText::color(1) @ HudText::escape(%label));
 }
 
+// move the button sideways and change its width (the y stays)
+function HudBoxButton::resize(%this, %x, %w)
+{
+    %y = Obj::get(%this, "y");
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "w", %w);
+    %o = Control::getId(Obj::get(%this, "box"));
+    %o.position = %x @ " " @ %y;
+    %o.extent = %w @ " 20";
+    %c = Control::getId(Obj::get(Obj::get(%this, "button"), "name"));
+    %c.position = (%x + 1) @ " " @ (%y + 1);
+    %c.extent = (%w - 2) @ " 18";
+    HudLabel::setSize(Obj::get(%this, "text"), %w - 4, 16);
+    HudBoxButton::setLabel(%this, Obj::get(%this, "label"));
+}
+
 function HudBoxButton::getLabel(%this)
 {
     return Obj::get(%this, "label");
@@ -2041,6 +2057,11 @@ function HudGrid::headClick(%arg, %label)
 {
     %this = getWord(%arg, 0);
     %c = getWord(%arg, 1);
+    %hf = Obj::get(%this, "headFn");
+    if (String::len(%hf) > 0) {                 // a HudTree sorts its own rows
+        Fn::call(%hf, Obj::get(%this, "headArg"), %c);
+        return;
+    }
     if (Obj::get(%this, "fixed") == 1) {
         return;                             // HudGrid::setSortable(%g, 0): the headings only name the columns
     }
@@ -4583,6 +4604,187 @@ function HudTree::onSelect(%this, %fn, %arg)
     Obj::set(%this, "arg", %arg);
 }
 
+// ---- tree table: sort, roll-up sums and a filter ----
+// HudTree::setSortable(%t, 1) lets a click on a heading sort the rows under each parent by that column
+// (HudTree::sort(%t, col, "up" or "down") does it from a script). Rows keep their parents; only the order among
+// brothers changes. A column of numbers sorts as numbers.
+// HudTree::setRollup(%t, 2) makes a row that has rows under it show the sum of what is under it in that column
+// (numbers only; the column number counts from 0, and the first column cannot be rolled up).
+// HudTree::setFilter(%t, "txt") shows only the rows with that text in any column, with their parents above them
+// opened so you can see where they sit; "" shows the tree as before. HudTree::addFilter(%t) puts a text box
+// above the tree that does this as you type (leave 22 pixels above y).
+function HudTree::setSortable(%this, %on)
+{
+    %g = Obj::get(%this, "grid");
+    if (%on == 1) {
+        Obj::set(%g, "headFn", "HudTree::headed");
+        Obj::set(%g, "headArg", %this);
+    }
+    else {
+        Obj::set(%g, "headFn", "");
+    }
+}
+
+function HudTree::setRollup(%this, %col)
+{
+    $HudTree::Roll[%this @ "_" @ %col] = 1;
+    HudTree::later(%this);
+}
+
+function HudTree::setFilter(%this, %text)
+{
+    Obj::set(%this, "filter", %text);
+    HudTree::later(%this);
+}
+
+function HudTree::getFilter(%this)
+{
+    return Obj::get(%this, "filter");
+}
+
+function HudTree::addFilter(%this)
+{
+    %f = HudGrid::addFilter(Obj::get(%this, "grid"));
+    HudInput::onChange(%f, "HudTree::filterTyped", %this);
+    return %f;
+}
+
+function HudTree::filterTyped(%this, %text)
+{
+    HudTree::setFilter(%this, %text);
+}
+
+// a click on a heading: sort by it, or reverse it if it is already the sort
+function HudTree::headed(%this, %c)
+{
+    %dir = "up";
+    if (Obj::get(%this, "sortCol") == %c && Obj::get(%this, "sortDir") == "up") {
+        %dir = "down";
+    }
+    HudTree::sort(%this, %c, %dir);
+    HudKit::keyPick(Obj::get(%this, "grid"));
+}
+
+// the value a row sorts and shows by in a column: its own text, or the sum under it for a rolled-up column
+function HudTree::value(%this, %n, %c)
+{
+    if ($HudTree::Roll[%this @ "_" @ %c] == 1 && $HudTree::KidN[%this @ "_" @ %n] > 0) {
+        return HudTree::sum(%this, %n, %c);
+    }
+    return $HudTree::Txt[%this @ "_" @ %n @ "_" @ %c];
+}
+
+function HudTree::sum(%this, %n, %c)
+{
+    %total = 0;
+    %kids = $HudTree::KidN[%this @ "_" @ %n] + 0;
+    for (%i = 0; %i < %kids; %i++) {
+        %kid = $HudTree::Kid[%this @ "_" @ %n @ "_" @ %i];
+        if ($HudTree::KidN[%this @ "_" @ %kid] > 0) {
+            %total = %total + HudTree::sum(%this, %kid, %c);
+        }
+        else {
+            %total = %total + $HudTree::Txt[%this @ "_" @ %kid @ "_" @ %c];
+        }
+    }
+    return %total;
+}
+
+function HudTree::sort(%this, %col, %dir)
+{
+    if (%dir != "down") {
+        %dir = "up";
+    }
+    %numbers = 1;
+    %n = Obj::get(%this, "n");
+    for (%i = 0; %i < %n; %i++) {
+        %v = $HudTree::Txt[%this @ "_" @ %i @ "_" @ %col];
+        if (String::len(%v) > 0 && (%v + 0) @ "" != %v) {
+            %numbers = 0;
+        }
+    }
+    if ($HudTree::Roll[%this @ "_" @ %col] == 1) {
+        %numbers = 1;
+    }
+    HudTree::sortKids(%this, "r", %col, %dir, %numbers);
+    for (%i = 0; %i < %n; %i++) {
+        HudTree::sortKids(%this, %i, %col, %dir, %numbers);
+    }
+    Obj::set(%this, "sortCol", %col);
+    Obj::set(%this, "sortDir", %dir);
+    HudTree::refresh(%this);
+}
+
+// insertion sort of the rows under %p: equal rows keep their order
+function HudTree::sortKids(%this, %p, %col, %dir, %numbers)
+{
+    %k = %this @ "_" @ %p @ "_";
+    %cnt = $HudTree::KidN[%this @ "_" @ %p] + 0;
+    for (%i = 1; %i < %cnt; %i++) {
+        %key = $HudTree::Kid[%k @ %i];
+        %kv = HudTree::value(%this, %key, %col);
+        %j = %i - 1;
+        %go = 1;
+        for (%t = 0; %t <= %i && %go == 1; %t++) {
+            if (%j < 0) {
+                %go = 0;
+            }
+            else {
+                %cur = $HudTree::Kid[%k @ %j];
+                %cv = HudTree::value(%this, %cur, %col);
+                %first = 0;
+                if (%numbers == 1) {
+                    if (%dir == "up" && %kv < %cv) { %first = 1; }
+                    if (%dir == "down" && %kv > %cv) { %first = 1; }
+                }
+                else if (%dir == "up") {
+                    %first = List::goesBefore(%kv, %cv, 0);
+                }
+                else {
+                    %first = List::goesBefore(%cv, %kv, 0);
+                }
+                if (%first == 1) {
+                    $HudTree::Kid[%k @ (%j + 1)] = %cur;
+                    %j--;
+                }
+                else {
+                    %go = 0;
+                }
+            }
+        }
+        $HudTree::Kid[%k @ (%j + 1)] = %key;
+    }
+}
+
+// 1 if the text is in any column of this row
+function HudTree::textMatch(%this, %n, %f)
+{
+    %fl = String::len(%f);
+    for (%c = 0; %c < 6; %c++) {
+        %cell = HudTree::value(%this, %n, %c);
+        for (%i = 0; %i <= String::len(%cell) - %fl; %i++) {
+            if (String::getSubStr(%cell, %i, %fl) == %f) {      // == ignores capitals
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+// mark which rows the filter keeps: a row that matches, or has one under it that does
+function HudTree::mark(%this, %n, %f)
+{
+    %keep = HudTree::textMatch(%this, %n, %f);
+    %kids = $HudTree::KidN[%this @ "_" @ %n] + 0;
+    for (%i = 0; %i < %kids; %i++) {
+        if (HudTree::mark(%this, $HudTree::Kid[%this @ "_" @ %n @ "_" @ %i], %f) == 1) {
+            %keep = 1;
+        }
+    }
+    $HudTree::Keep[%this @ "_" @ %n] = %keep;
+    return %keep;
+}
+
 // a change from a script refills once, a moment later
 function HudTree::later(%this)
 {
@@ -4601,7 +4803,18 @@ function HudTree::refresh(%this)
     %top = Obj::get(%g, "top");
     HudGrid::clear(%g);
     Obj::set(%this, "vn", 0);
+    %f = Obj::get(%this, "filter");
+    if (String::len(%f) > 0) {
+        %kids = $HudTree::KidN[%this @ "_r"] + 0;
+        for (%i = 0; %i < %kids; %i++) {
+            HudTree::mark(%this, $HudTree::Kid[%this @ "_r_" @ %i], %f);
+        }
+    }
     HudTree::walk(%this, "r");
+    if (String::len(Obj::get(%this, "sortCol")) > 0) {
+        Obj::set(%g, "sortCol", Obj::get(%this, "sortCol"));
+        Obj::set(%g, "sortDir", Obj::get(%this, "sortDir"));
+    }
     Obj::set(%g, "top", %top);
     HudGrid::select(%g, HudTree::rowOf(%this, Obj::get(%this, "sel")));
 }
@@ -4614,12 +4827,15 @@ function HudTree::walk(%this, %p)
     for (%i = 0; %i < %kids; %i++) {
         %n = $HudTree::Kid[%this @ "_" @ %p @ "_" @ %i];
         %k = %this @ "_" @ %n;
-        %v = Obj::get(%this, "vn");
-        $HudTree::Vis[%this @ "_" @ %v] = %n;
-        Obj::set(%this, "vn", %v + 1);
-        HudGrid::addRow(%g, HudTree::label(%this, %n), $HudTree::Txt[%k @ "_1"], $HudTree::Txt[%k @ "_2"], $HudTree::Txt[%k @ "_3"], $HudTree::Txt[%k @ "_4"], $HudTree::Txt[%k @ "_5"]);
-        if ($HudTree::Open[%k] == 1) {
-            HudTree::walk(%this, %n);
+        %filtered = String::len(Obj::get(%this, "filter")) > 0;
+        if (!(%filtered && $HudTree::Keep[%k] != 1)) {
+            %v = Obj::get(%this, "vn");
+            $HudTree::Vis[%this @ "_" @ %v] = %n;
+            Obj::set(%this, "vn", %v + 1);
+            HudGrid::addRow(%g, HudTree::label(%this, %n), HudTree::value(%this, %n, 1), HudTree::value(%this, %n, 2), HudTree::value(%this, %n, 3), HudTree::value(%this, %n, 4), HudTree::value(%this, %n, 5));
+            if ($HudTree::Open[%k] == 1 || %filtered) {
+                HudTree::walk(%this, %n);
+            }
         }
     }
 }
@@ -4633,7 +4849,7 @@ function HudTree::label(%this, %node)
         %s = %s @ "   ";
     }
     if ($HudTree::KidN[%k] > 0) {
-        if ($HudTree::Open[%k] == 1) {
+        if ($HudTree::Open[%k] == 1 || String::len(Obj::get(%this, "filter")) > 0) {
             %s = %s @ "- ";
         }
         else {
