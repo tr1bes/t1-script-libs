@@ -191,6 +191,26 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudDial::set and get](#huddialset-and-get)
   - [HudDial::setLabel](#huddialsetlabel)
   - [HudDial::onChange and setStep](#huddialonchange-and-setstep)
+  - [Obj::named HudColor](#objnamed-hudcolor)
+  - [HudColor::set, get and hex](#hudcolorset-get-and-hex)
+  - [HudColor::onChange](#hudcoloronchange)
+  - [Obj::named HudBar](#objnamed-hudbar)
+  - [HudBar::set, get and setRange](#hudbarset-get-and-setrange)
+  - [HudBar::setColor and warn](#hudbarsetcolor-and-warn)
+  - [Obj::named HudInput](#objnamed-hudinput)
+  - [HudInput::set and get](#hudinputset-and-get)
+  - [HudInput::onChange and onEnter](#hudinputonchange-and-onenter)
+  - [HudInput::setNumbers and setMax](#hudinputsetnumbers-and-setmax)
+  - [Obj::named HudSelect](#objnamed-hudselect)
+  - [HudSelect::add, set and get](#hudselectadd-set-and-get)
+  - [HudSelect::onChange](#hudselectonchange)
+  - [Obj::named HudList](#objnamed-hudlist)
+  - [HudList::add, clear, get and count](#hudlistadd-clear-get-and-count)
+  - [HudList::onPick](#hudlistonpick)
+  - [Obj::named HudSegment](#objnamed-hudsegment)
+  - [HudSegment::set, get and onChange](#hudsegmentset-get-and-onchange)
+  - [Obj::named HudStepper](#objnamed-hudstepper)
+  - [HudStepper::setRange, set, get and onChange](#hudsteppersetrange-set-get-and-onchange)
   - [Obj::named HudGraph](#objnamed-hudgraph)
   - [HudGraph::add](#hudgraphadd)
   - [HudGraph::setRange, setLabel and clear](#hudgraphsetrange-setlabel-and-clear)
@@ -2073,6 +2093,221 @@ Call `Function(arg, value)` each time the value changes. `setStep` is how far on
 ```
 HudDial::onChange(%d, "MyMod::volume", "");
 HudDial::setStep(%d, 5);
+```
+
+### Obj::named HudColor
+
+`Obj::named("MyTint", "HudColor", %panel, x, y)`
+
+A color picker: a plane of shades (white at the left, the full color at the right, black at the bottom), a strip of hues under it, a swatch and the hex color to the right. Drag a knob or click a cell. It is 170 wide and 116 high. With the keys, left and right change the hue and up and down the brightness.
+
+```
+%c = Obj::named("MyTint", "HudColor", %panel, 20, 40);
+HudColor::set(%c, "#f08020");
+```
+
+### HudColor::set, get and hex
+
+`HudColor::set(%color, "#f08020")`, `HudColor::get(%color)` and `HudColor::hex(%color)`
+
+`set` takes a hex color (`#f08020` or `f08020`) or a Tribes color (`"0.94 0.5 0.12"`) and does not call the onChange function. `get` gives the Tribes `"r g b"` (each 0 to 1) that a control's `fillColor` wants, and `hex` gives `f08020`.
+
+```
+%rgb = HudColor::get(%c);
+HudKit::box("MyPanel", "MySwatch", 20, 160, 30, 30, %rgb, "");
+```
+
+### HudColor::onChange
+
+`HudColor::onChange(%color, "Function", arg)`
+
+Call `Function(arg, "r g b", "hex")` each time the color changes.
+
+```
+HudColor::onChange(%c, "MyMod::tint", "");
+```
+
+### Obj::named HudBar
+
+`Obj::named("MyFuel", "HudBar", %panel, x, y, width, height)`
+
+A progress bar: it fills from the left over a dark track. It is the game's own bar control. The range is 0 to 100 to begin with.
+
+```
+%b = Obj::named("MyFuel", "HudBar", %panel, 20, 40, 150, 12);
+HudBar::set(%b, 70);
+```
+
+### HudBar::set, get and setRange
+
+`HudBar::set(%bar, value)`, `HudBar::get(%bar)` and `HudBar::setRange(%bar, "min max")`
+
+The value is kept inside the range.
+
+```
+HudBar::setRange(%b, "0 200");
+HudBar::set(%b, 150);
+```
+
+### HudBar::setColor and warn
+
+`HudBar::setColor(%bar, color)` and `HudBar::warn(%bar, fraction, color)`
+
+The fill color (hex like `#2c9912` or `"r g b"`), and a second color used when the bar is below that fraction (0 to 1) of its range. The game draws the fill a little darker than you set it.
+
+```
+HudBar::warn(%b, 0.3, "#e03020");
+```
+
+### Obj::named HudInput
+
+`Obj::named("MyName", "HudInput", %panel, x, y, width)`
+
+A text box in the theme's colors: the game's own text field inside a drawn frame. Click it to type; Esc gives the keys back to the game (Enter does not). While it is active it takes every key, so your key binds do not see them.
+
+```
+%t = Obj::named("MyName", "HudInput", %panel, 20, 40, 150);
+HudInput::set(%t, "hello");
+```
+
+### HudInput::set and get
+
+`HudInput::set(%input, "text")` and `HudInput::get(%input)`
+
+Show this text, and read the text now in the box. `set` does not call the onChange function.
+
+```
+%text = HudInput::get(%t);
+```
+
+### HudInput::onChange and onEnter
+
+`HudInput::onChange(%input, "Function", arg)` and `HudInput::onEnter(%input, "Function", arg)`
+
+`Function(arg, text)` runs each time the text changes, or when Enter is pressed in the box. Clicking into the box does not count as Enter.
+
+```
+HudInput::onEnter(%t, "MyMod::done", "");
+```
+
+### HudInput::setNumbers and setMax
+
+`HudInput::setNumbers(%input, 1)` and `HudInput::setMax(%input, 12)`
+
+Digits only, and at most this many characters.
+
+```
+HudInput::setNumbers(%t, 1);
+HudInput::setMax(%t, 5);
+```
+
+### Obj::named HudSelect
+
+`Obj::named("MyMode", "HudSelect", %panel, x, y, width, "title")`
+
+A drop-down drawn in the theme's colors: a box showing the choice, with an arrow cell at its right. Click it to open the list under it (click again to close). The title shows beside the choice. The list opens over everything below it and is not cut off at the panel's edge. Choices stay in the order you add them. Add them all before the first click. With the keys, left and right move to the previous and next choice.
+
+```
+%s = Obj::named("MyMode", "HudSelect", %panel, 20, 40, 200, "Mode");
+HudSelect::add(%s, "Day");
+HudSelect::add(%s, "Night");
+```
+
+### HudSelect::add, set and get
+
+`HudSelect::add(%select, "text")`, `HudSelect::set(%select, "text" or index)`, `HudSelect::get(%select)` and `HudSelect::getIndex(%select)`
+
+The index counts from 0 in the order you added the choices. `set` does not call the onChange function.
+
+```
+HudSelect::set(%s, "Night");
+%mode = HudSelect::get(%s);
+```
+
+### HudSelect::onChange
+
+`HudSelect::onChange(%select, "Function", arg)`
+
+`Function(arg, text, index)` runs when a choice is picked.
+
+```
+HudSelect::onChange(%s, "MyMod::mode", "");
+```
+
+### Obj::named HudList
+
+`Obj::named("MyPlayers", "HudList", %panel, x, y, width, height)`
+
+A scrolling list drawn in the theme's colors: click a line to choose it. A scroll bar shows when there are more lines than fit. Lines stay in the order you add them.
+
+```
+%l = Obj::named("MyPlayers", "HudList", %panel, 20, 40, 200, 90);
+HudList::add(%l, "Ana");
+HudList::add(%l, "Bo");
+```
+
+### HudList::add, clear, get and count
+
+`HudList::add(%list, "text")`, `HudList::clear(%list)`, `HudList::get(%list)` and `HudList::count(%list)`
+
+`get` gives the chosen line.
+
+```
+%who = HudList::get(%l);
+```
+
+### HudList::onPick
+
+`HudList::onPick(%list, "Function", arg)`
+
+`Function(arg, text, index)` runs when a line that was not chosen before is clicked (the index counts from 0).
+
+```
+HudList::onPick(%l, "MyMod::picked", "");
+```
+
+### Obj::named HudSegment
+
+`Obj::named("MyView", "HudSegment", %panel, x, y, buttonWidth)`
+
+A row of joined buttons with one chosen, filled in the "on" color. The first one added is chosen to begin with. With the keys, left and right move the choice.
+
+```
+%g = Obj::named("MyView", "HudSegment", %panel, 20, 40, 60);
+HudSegment::add(%g, "Day");
+HudSegment::add(%g, "Night");
+HudSegment::add(%g, "Auto");
+```
+
+### HudSegment::set, get and onChange
+
+`HudSegment::set(%seg, number or "label")`, `HudSegment::get(%seg)`, `HudSegment::getLabel(%seg)` and `HudSegment::onChange(%seg, "Function", arg)`
+
+`get` gives the number (from 0). `Function(arg, number, label)` runs when a button is clicked or the keys move the choice. `set` does not call it.
+
+```
+HudSegment::onChange(%g, "MyMod::view", "");
+```
+
+### Obj::named HudStepper
+
+`Obj::named("MyCount", "HudStepper", %panel, x, y, width)`
+
+A number with a `-` button and a `+` button. It starts at 0 with the range 0 to 100 and a step of 1. With the keys, left and right do the same as `-` and `+`.
+
+```
+%c = Obj::named("MyCount", "HudStepper", %panel, 20, 40, 100);
+HudStepper::setRange(%c, 0, 10, 1);
+```
+
+### HudStepper::setRange, set, get and onChange
+
+`HudStepper::setRange(%stepper, min, max, step)`, `HudStepper::set(%stepper, value)`, `HudStepper::get(%stepper)` and `HudStepper::onChange(%stepper, "Function", arg)`
+
+The value stays inside the range. `Function(arg, value)` runs when the value changes from a click or a key. `set` does not call it.
+
+```
+HudStepper::onChange(%c, "MyMod::count", "");
 ```
 
 ### Obj::named HudGraph
