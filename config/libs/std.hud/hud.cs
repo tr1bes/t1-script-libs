@@ -395,6 +395,114 @@ function HudPanel::setColor(%this, %rgb)
     }
 }
 
+// ------------------------------------------------------------
+// A panel the user can resize: HudPanel::resizable adds a grip in the bottom right corner
+// ------------------------------------------------------------
+//   HudPanel::resizable(%panel, 200, 120);               // smallest width and height
+//   HudPanel::onResize(%panel, "MyMod::fit", arg);       // MyMod::fit(arg, width, height)
+//   HudPanel::setSize(%panel, 300, 200);                 // from a script
+// Drag the grip to make the panel bigger or smaller. The frame, the title boxes and the panel itself
+// follow; what is inside does not move by itself, so your onResize function sets the sizes of
+// labels (HudLabel::setSize) and splits (HudSplit::setBounds). Needs a titled frame (shaded 2).
+// The grip is an empty HudCtrl. The game keeps a dragged HudCtrl inside its parent, so the grip sits
+// 12 pixels in from the corner and the panel is always made 12 pixels larger than that: pulling the
+// grip to the edge of the panel makes the panel grow, and the grip stays under the mouse.
+function HudPanel::resizable(%this, %minW, %minH)
+{
+    %name = Obj::get(%this, "name");
+    Obj::set(%this, "minW", %minW);
+    Obj::set(%this, "minH", %minH);
+    if (!HudKit::check()) {
+        return;
+    }
+    %w = Obj::get(%this, "w");
+    %h = Obj::get(%this, "h");
+    if ($HudKit::LabelMade[%name @ "Grip"] != 1) {
+        $HudKit::LabelMade[%name @ "Grip"] = 1;
+        HudKit::box(%name, %name @ "GripMark", %w - 24, %h - 24, 12, 12, "0.06 0.06 0.06", HudKit::edgeColor());
+        newObject(%name @ "Grip", FearGui::HudCtrl, %w - 24, %h - 24, 12, 12);
+        HudKit::addChild(%name, %name @ "Grip");
+    }
+    Obj::set(%this, "grab", (%w - 24) @ " " @ (%h - 24));
+    if ($HudKit::GripIn[%this] != 1) {
+        $HudKit::GripIn[%this] = 1;
+        $HudKit::Grip[$HudKit::GripN + 0] = %this;
+        $HudKit::GripN = $HudKit::GripN + 1;
+    }
+    if ($HudKit::SliderTick != 1) {
+        $HudKit::SliderTick = 1;
+        schedule("HudSlider::tick();", 0.03);
+    }
+}
+
+function HudPanel::onResize(%this, %fn, %arg)
+{
+    Obj::set(%this, "sizeFn", %fn);
+    Obj::set(%this, "sizeArg", %arg);
+}
+
+// make the panel this size (kept between the smallest size and the screen's) and move its grip
+function HudPanel::setSize(%this, %w, %h)
+{
+    %name = Obj::get(%this, "name");
+    Obj::set(%this, "drag", 0);
+    HudPanel::applySize(%this, %w, %h);
+    if (Obj::get(%this, "w") != "" && $HudKit::LabelMade[%name @ "Grip"] == 1) {
+        %pos = (Obj::get(%this, "w") - 24) @ " " @ (Obj::get(%this, "h") - 24);
+        Control::getId(%name @ "Grip").position = %pos;
+        Obj::set(%this, "grab", %pos);
+    }
+}
+
+// the new size: the panel, its frame and its title boxes; then your onResize function
+function HudPanel::applySize(%this, %w, %h)
+{
+    %name = Obj::get(%this, "name");
+    %minW = Obj::get(%this, "minW");
+    %minH = Obj::get(%this, "minH");
+    if (String::len(%minW) == 0) { %minW = 150; }
+    if (String::len(%minH) == 0) { %minH = 60; }
+    %w = floor(%w);
+    %h = floor(%h);
+    if (%w < %minW) { %w = %minW; }
+    if (%h < %minH) { %h = %minH; }
+    if (%w > getWord(playGui.extent, 0)) { %w = getWord(playGui.extent, 0); }
+    if (%h > getWord(playGui.extent, 1)) { %h = getWord(playGui.extent, 1); }
+    if (%w == Obj::get(%this, "w") && %h == Obj::get(%this, "h")) {
+        return;
+    }
+    Obj::set(%this, "w", %w);
+    Obj::set(%this, "h", %h);
+    %c = Control::getId(%name);
+    if (Obj::get(%this, "collapsed") == 1) {
+        %c.extent = %w @ " 22";
+    }
+    else {
+        %c.extent = %w @ " " @ %h;
+    }
+    Control::getId(%name @ "Outline").extent = (%w - 16) @ " " @ (%h - 28);
+    %cx = %w - 8 - 22;
+    Control::getId(%name @ "CloseBox").position = %cx @ " 2";
+    Control::getId(%name @ "CloseX").position = (%cx + 8) @ " 1";
+    Control::getId(%name @ "TabClose").position = (%cx + 1) @ " 3";
+    Control::getId(%name @ "MinBox").position = (%cx - 22) @ " 2";
+    Control::getId(%name @ "MinText").position = (%cx - 22 + 8) @ " 3";
+    Control::getId(%name @ "TabBtn").position = (%cx - 22 + 1) @ " 3";
+    %fn = Obj::get(%this, "sizeFn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "sizeArg"), %w, %h);
+    }
+}
+
+// the grip was dragged to %pos: the panel's size is that plus 24
+function HudPanel::gripped(%this, %pos)
+{
+    Obj::set(%this, "grab", %pos);
+    HudPanel::applySize(%this, getWord(%pos, 0) + 24, getWord(%pos, 1) + 24);
+    %m = Control::getId(Obj::get(%this, "name") @ "GripMark");
+    %m.position = %pos;
+}
+
 // Add a picture to a panel: a bitmap control (resource tag %tag, for example "IDBMP_MY_PIC"),
 // clear at first. Show it with HudKit::alpha; stretch it with HudKit::fit; change what it
 // shows with HudKit::image. It does not set "transparent": with that on, a changed picture
@@ -556,6 +664,12 @@ function HudLabel::setText(%this, %text)
 {
     Obj::set(%this, "text", %text);
     Control::SetValue(Obj::get(%this, "name"), %text);
+}
+
+// make the label this wide and high (a label's text wraps at its width)
+function HudLabel::setSize(%this, %w, %h)
+{
+    Control::getId(Obj::get(%this, "name")).extent = %w @ " " @ %h;
 }
 
 function HudLabel::getText(%this)
@@ -1133,6 +1247,40 @@ function HudSlider::tick()
             HudSlider::dragged(%s, %pos);
         }
     }
+    for (%i = 0; %i < $HudKit::GridN; %i++) {   // the scroll bars of grids work the same way
+        %g = $HudKit::Grid[%i];
+        %pos = Control::getPosition(Obj::get(%g, "name") @ "G");
+        if (String::len(%pos) > 0 && %pos != Obj::get(%g, "grab")) {
+            HudGrid::dragged(%g, %pos);
+        }
+    }
+    for (%i = 0; %i < $HudKit::PadN; %i++) {    // and the knobs of pads
+        %g = $HudKit::Pad[%i];
+        %pos = Control::getPosition(Obj::get(%g, "name") @ "G");
+        if (String::len(%pos) > 0 && %pos != Obj::get(%g, "grab")) {
+            HudPad::dragged(%g, %pos);
+        }
+    }
+    for (%i = 0; %i < $HudKit::DialN; %i++) {   // dials look at their handle themselves
+        HudDial::poll($HudKit::Dial[%i]);
+    }
+    for (%i = 0; %i < $HudKit::SplitN; %i++) {  // the divider handles of splits
+        %g = $HudKit::Split[%i];
+        %pos = Control::getPosition(Obj::get(%g, "name") @ "G");
+        if (String::len(%pos) > 0 && %pos != Obj::get(%g, "grab")) {
+            HudSplit::dragged(%g, %pos);
+        }
+        else if (Obj::get(%g, "dirty") == 1) {
+            HudSplit::settle(%g);
+        }
+    }
+    for (%i = 0; %i < $HudKit::GripN; %i++) {   // and the grips of resizable panels
+        %g = $HudKit::Grip[%i];
+        %pos = Control::getPosition(Obj::get(%g, "name") @ "Grip");
+        if (String::len(%pos) > 0 && %pos != Obj::get(%g, "grab")) {
+            HudPanel::gripped(%g, %pos);
+        }
+    }
     schedule("HudSlider::tick();", 0.03);
 }
 
@@ -1190,7 +1338,9 @@ function HudSlider::changed(%this)
 
 // HudKit::keyItem(%panel, %item, "Step::fn", "Mark::fn"): Step::fn(%item, 1 or -1) changes it,
 // Mark::fn(%item, 1 or 0) shows whether it is picked. %panel may be a tab.
-function HudKit::keyItem(%panel, %item, %stepFn, %markFn)
+// An item with rows of its own (a grid) passes a fifth "Up::fn": Up::fn(%item, -1 or 1) runs on up and
+// down while it is picked and returns 1 if it used the key (0 at its first or last row: the next item is picked).
+function HudKit::keyItem(%panel, %item, %stepFn, %markFn, %vertFn)
 {
     %in = Obj::get(%panel, "name");
     %top = %panel;
@@ -1208,6 +1358,7 @@ function HudKit::keyItem(%panel, %item, %stepFn, %markFn)
     $HudKit::KeyIn[%tn @ "_" @ %n] = %in;
     $HudKit::KeyStep[%tn @ "_" @ %n] = %stepFn;
     $HudKit::KeyMark[%tn @ "_" @ %n] = %markFn;
+    $HudKit::KeyVert[%tn @ "_" @ %n] = %vertFn;
     $HudKit::KeyTop[%item] = %tn;
     $HudKit::KeyN[%tn] = %n + 1;
 }
@@ -1265,6 +1416,12 @@ function HudPanel::arrow(%panel, %dir)
     if (%dir == "up" || %dir == "down") {
         %by = 1;
         if (%dir == "up") { %by = -1; }
+        %vert = $HudKit::KeyVert[%tn @ "_" @ %at];
+        if (String::len(%vert) > 0) {
+            if (Fn::call(%vert, $HudKit::KeyItem[%tn @ "_" @ %at], %by) == 1) {
+                return;                     // the item moved inside itself (a grid's rows)
+            }
+        }
         %i = %at;
         for (%k = 0; %k < %n; %k++) {
             %i = (%i + %by + %n) % %n;
@@ -1280,6 +1437,2184 @@ function HudPanel::arrow(%panel, %dir)
     }
     if (%dir == "right") {
         Fn::call($HudKit::KeyStep[%tn @ "_" @ %at], $HudKit::KeyItem[%tn @ "_" @ %at], 1);
+    }
+}
+
+// ------------------------------------------------------------
+// HudGrid: a table with a header row, sorting, a picked row and a scroll bar
+// ------------------------------------------------------------
+//   %g = Obj::named("Players", "HudGrid", %panel, 10, 30, 300, 12);   // 12 rows show at once
+//   HudGrid::addColumn(%g, "Name", 160);
+//   HudGrid::addColumn(%g, "Score", 60, "right");
+//   HudGrid::addRow(%g, "Link", 12);
+//   HudGrid::onSelect(%g, "MyMod::picked", arg);                        // MyMod::picked(arg, row)
+// Click a heading to sort by it (again to reverse it), click a row to pick it, drag the bar or click
+// above or below it to scroll. In a panel opened with KeyMenu::claimPanel, up and down move the picked
+// row and left and right go a page. Add every column before the first row: the rows are made after
+// the headings, and a heading made later would sit on top of the row buttons and swallow their clicks.
+// Only the rows that show have controls; the data is kept in $HudGrid::Cell and drawn from there.
+// Rows are numbered in the order they were added and keep that number when the grid is sorted.
+Class::create("HudGrid");
+
+function HudGrid::init(%this, %panel, %x, %y, %w, %rows)
+{
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitGrid" @ %this;
+    }
+    if (%rows < 1) {
+        %rows = 10;
+    }
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "panel", %panel);
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "w", %w);
+    Obj::set(%this, "rows", %rows);
+    Obj::set(%this, "cols", 0);
+    Obj::set(%this, "n", 0);
+    Obj::set(%this, "top", 0);
+    Obj::set(%this, "at", -1);              // the picked row's place on screen order, -1 for none
+    Obj::set(%this, "sel", -1);             // the picked row's number
+    Obj::set(%this, "sortCol", -1);
+    if ($HudKit::GridIn[%this] != 1) {
+        $HudKit::GridIn[%this] = 1;
+        $HudKit::Grid[$HudKit::GridN + 0] = %this;
+        $HudKit::GridN = $HudKit::GridN + 1;
+    }
+    if ($HudKit::SliderTick != 1) {
+        $HudKit::SliderTick = 1;
+        schedule("HudSlider::tick();", 0.03);
+    }
+    HudKit::keyItem(%panel, %this, "HudGrid::page", "HudGrid::mark", "HudGrid::upDown");
+}
+
+// a column: its heading, its width in pixels and "left" (the default), "center" or "right".
+// Adding a column with a heading that is already there changes that column instead.
+function HudGrid::addColumn(%this, %title, %w, %align)
+{
+    %c = HudGrid::find(%this, %title);
+    if (%c == -1) {
+        %c = Obj::get(%this, "cols");
+        Obj::set(%this, "cols", %c + 1);
+    }
+    if (String::len(%align) == 0) {
+        %align = "left";
+    }
+    $HudGrid::Head[%this @ "_" @ %c] = %title;
+    $HudGrid::ColW[%this @ "_" @ %c] = %w;
+    $HudGrid::Align[%this @ "_" @ %c] = %align;
+    return %c;
+}
+
+// the column with heading %title, or -1
+function HudGrid::find(%this, %title)
+{
+    %n = Obj::get(%this, "cols");
+    for (%i = 0; %i < %n; %i++) {
+        if ($HudGrid::Head[%this @ "_" @ %i] == %title) {
+            return %i;
+        }
+    }
+    return -1;
+}
+
+// a column given by its heading or its number
+function HudGrid::col(%this, %c)
+{
+    %i = HudGrid::find(%this, %c);
+    if (%i == -1) {
+        return %c;
+    }
+    return %i;
+}
+
+// a row at the bottom, one value per column (up to 8). Returns its row number.
+function HudGrid::addRow(%this, %a0, %a1, %a2, %a3, %a4, %a5, %a6, %a7)
+{
+    %r = Obj::get(%this, "n");
+    Obj::set(%this, "n", %r + 1);
+    $HudGrid::Order[%this @ "_" @ %r] = %r;
+    %k = %this @ "_" @ %r @ "_";
+    $HudGrid::Cell[%k @ 0] = %a0;
+    $HudGrid::Cell[%k @ 1] = %a1;
+    $HudGrid::Cell[%k @ 2] = %a2;
+    $HudGrid::Cell[%k @ 3] = %a3;
+    $HudGrid::Cell[%k @ 4] = %a4;
+    $HudGrid::Cell[%k @ 5] = %a5;
+    $HudGrid::Cell[%k @ 6] = %a6;
+    $HudGrid::Cell[%k @ 7] = %a7;
+    HudGrid::later(%this);
+    return %r;
+}
+
+// change one value; a row number past the end adds empty rows up to it
+function HudGrid::setCell(%this, %row, %col, %text)
+{
+    %n = Obj::get(%this, "n");
+    for (%r = %n; %r <= %row; %r++) {
+        $HudGrid::Order[%this @ "_" @ %r] = %r;
+        for (%c = 0; %c < 8; %c++) {
+            $HudGrid::Cell[%this @ "_" @ %r @ "_" @ %c] = "";
+        }
+    }
+    if (%row >= %n) {
+        Obj::set(%this, "n", %row + 1);
+    }
+    $HudGrid::Cell[%this @ "_" @ %row @ "_" @ HudGrid::col(%this, %col)] = %text;
+    HudGrid::later(%this);
+}
+
+function HudGrid::getCell(%this, %row, %col)
+{
+    return $HudGrid::Cell[%this @ "_" @ %row @ "_" @ HudGrid::col(%this, %col)];
+}
+
+function HudGrid::count(%this)
+{
+    return Obj::get(%this, "n");
+}
+
+// remove every row (the columns stay)
+function HudGrid::clear(%this)
+{
+    Obj::set(%this, "n", 0);
+    Obj::set(%this, "top", 0);
+    Obj::set(%this, "at", -1);
+    Obj::set(%this, "sel", -1);
+    Obj::set(%this, "sortCol", -1);
+    HudGrid::later(%this);
+}
+
+// HudGrid::onSelect(%g, "MyMod::picked", arg): MyMod::picked(arg, row) runs when a click or a key picks a row
+function HudGrid::onSelect(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+// the picked row's number, or -1
+function HudGrid::selected(%this)
+{
+    return Obj::get(%this, "sel");
+}
+
+// pick a row by its number (-1 for none) and scroll to it. This does not call the onSelect function.
+function HudGrid::select(%this, %row)
+{
+    %p = HudGrid::placeOf(%this, %row);
+    Obj::set(%this, "at", %p);
+    Obj::set(%this, "sel", -1);
+    if (%p >= 0) {
+        Obj::set(%this, "sel", %row);
+        HudGrid::show(%this, %p);
+    }
+    HudGrid::refresh(%this);
+}
+
+// where row %row is in the shown order, or -1
+function HudGrid::placeOf(%this, %row)
+{
+    %n = Obj::get(%this, "n");
+    for (%p = 0; %p < %n; %p++) {
+        if ($HudGrid::Order[%this @ "_" @ %p] == %row) {
+            return %p;
+        }
+    }
+    return -1;
+}
+
+// scroll so that the row at place %top is the first one showing
+function HudGrid::scrollTo(%this, %top)
+{
+    Obj::set(%this, "top", %top);
+    HudGrid::refresh(%this);
+}
+
+// sort by a column (heading or number), "up" (a to z, lowest first) or "down". A column that holds only
+// numbers sorts as numbers. The picked row stays picked.
+function HudGrid::sort(%this, %col, %dir)
+{
+    %c = HudGrid::col(%this, %col);
+    if (%dir != "down") {
+        %dir = "up";
+    }
+    %mode = 0;
+    if (HudGrid::numbers(%this, %c)) {
+        %mode = 2;
+    }
+    %n = Obj::get(%this, "n");
+    for (%i = 1; %i < %n; %i++) {           // insertion sort: equal rows keep their order
+        %key = $HudGrid::Order[%this @ "_" @ %i];
+        %kv = $HudGrid::Cell[%this @ "_" @ %key @ "_" @ %c];
+        %j = %i - 1;
+        %go = 1;
+        for (%k = 0; %k <= %i && %go == 1; %k++) {
+            if (%j < 0) {
+                %go = 0;
+            }
+            else {
+                %cur = $HudGrid::Order[%this @ "_" @ %j];
+                %cv = $HudGrid::Cell[%this @ "_" @ %cur @ "_" @ %c];
+                if (%dir == "down") {
+                    %first = List::goesBefore(%cv, %kv, %mode);
+                }
+                else {
+                    %first = List::goesBefore(%kv, %cv, %mode);
+                }
+                if (%first == 1) {
+                    $HudGrid::Order[%this @ "_" @ (%j + 1)] = %cur;
+                    %j--;
+                }
+                else {
+                    %go = 0;
+                }
+            }
+        }
+        $HudGrid::Order[%this @ "_" @ (%j + 1)] = %key;
+    }
+    Obj::set(%this, "sortCol", %c);
+    Obj::set(%this, "sortDir", %dir);
+    if (Obj::get(%this, "sel") >= 0) {
+        Obj::set(%this, "at", HudGrid::placeOf(%this, Obj::get(%this, "sel")));
+    }
+    HudGrid::later(%this);
+}
+
+// 1 if every value in column %c that is not empty is a number
+function HudGrid::numbers(%this, %c)
+{
+    %n = Obj::get(%this, "n");
+    for (%r = 0; %r < %n; %r++) {
+        %v = $HudGrid::Cell[%this @ "_" @ %r @ "_" @ %c];
+        if (String::len(%v) > 0 && (%v + 0) @ "" != %v) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// a change from a script draws once, a moment later, so filling 50 rows does not draw 50 times
+function HudGrid::later(%this)
+{
+    if (Obj::get(%this, "pending") != 1) {
+        Obj::set(%this, "pending", 1);
+        schedule("HudGrid::refresh(" @ %this @ ");", 0.1);
+    }
+}
+
+// the controls, made the first time the grid is drawn (by then the columns are known).
+// The order matters: the box, the bar for the picked row, the text, then the buttons on top.
+function HudGrid::build(%this)
+{
+    if (Obj::get(%this, "built") == 1 || !HudKit::check()) {
+        return;
+    }
+    Obj::set(%this, "built", 1);
+    %name = Obj::get(%this, "name");
+    %panel = Obj::get(%this, "panel");
+    %pn = Obj::get(%panel, "name");
+    %x = Obj::get(%this, "x");
+    %y = Obj::get(%this, "y");
+    %w = Obj::get(%this, "w");
+    %rows = Obj::get(%this, "rows");
+    %cols = Obj::get(%this, "cols");
+    %edge = HudKit::edgeColor();
+    %cx = %x;
+    for (%c = 0; %c < %cols; %c++) {
+        %cw = $HudGrid::ColW[%this @ "_" @ %c];
+        $HudGrid::X[%this @ "_" @ %c] = %cx;
+        %b = Obj::named(%name @ "H" @ %c, "HudBoxButton", %panel, %cx, %y, %cw, $HudGrid::Head[%this @ "_" @ %c]);
+        HudBoxButton::onClick(%b, "HudGrid::headClick", %this @ " " @ %c);
+        Obj::set(%this, "h" @ %c, %b);
+        %cx = %cx + %cw;
+    }
+    if ($HudKit::LabelMade[%name @ "B"] != 1) {
+        $HudKit::LabelMade[%name @ "B"] = 1;
+        HudKit::box(%pn, %name @ "B", %x, %y + 21, %w, %rows * 16 + 4, "0 0 0", %edge);
+        HudKit::box(%pn, %name @ "S", %x + 1, %y + 23, 0, 0, HudKit::onColor(), "");
+    }
+    for (%r = 0; %r < %rows; %r++) {
+        for (%c = 0; %c < %cols; %c++) {
+            %l = Obj::named(%name @ "R" @ %r @ "C" @ %c, "HudLabel", %panel, $HudGrid::X[%this @ "_" @ %c] + 3, %y + 23 + %r * 16, $HudGrid::ColW[%this @ "_" @ %c] - 6, 16);
+            Obj::set(%this, "L" @ %r @ "_" @ %c, %l);
+        }
+    }
+    if ($HudKit::LabelMade[%name @ "Row"] != 1) {
+        $HudKit::LabelMade[%name @ "Row"] = 1;
+        for (%r = 0; %r < %rows; %r++) {
+            %b = newObject(%name @ "Row" @ %r, FearGui::FGUniversalButton, %x + 1, %y + 23 + %r * 16, %w - 12, 16);
+            HudKit::addChild(%pn, %name @ "Row" @ %r);
+            %b.active = "True";
+            %b.consoleCommand = "HudGrid::clickRow(" @ %this @ ", " @ %r @ ");";
+        }
+        // the scroll bar: a track, a thumb, click strips, and on top an empty HudCtrl to drag
+        %sx = %x + %w - 11;
+        HudKit::box(%pn, %name @ "T", %sx, %y + 21, 11, %rows * 16 + 4, "0.06 0.06 0.06", %edge);
+        HudKit::box(%pn, %name @ "K", %sx, %y + 22, 11, 12, %edge, "0.9 0.9 0.9");
+        for (%r = 0; %r < %rows; %r++) {
+            %b = newObject(%name @ "P" @ %r, FearGui::FGUniversalButton, %sx, %y + 23 + %r * 16, 11, 16);
+            HudKit::addChild(%pn, %name @ "P" @ %r);
+            %b.active = "True";
+            %b.consoleCommand = "HudGrid::trackAt(" @ %this @ ", " @ %r @ ");";
+        }
+        newObject(%name @ "G", FearGui::HudCtrl, %sx, %y + 22, 11, 12);
+        HudKit::addChild(%pn, %name @ "G");
+    }
+}
+
+// draw the rows that show, the picked row, the headings and the scroll bar
+function HudGrid::refresh(%this)
+{
+    Obj::set(%this, "pending", 0);
+    HudGrid::build(%this);
+    if (Obj::get(%this, "built") != 1) {
+        return;
+    }
+    %name = Obj::get(%this, "name");
+    %x = Obj::get(%this, "x");
+    %y = Obj::get(%this, "y");
+    %w = Obj::get(%this, "w");
+    %rows = Obj::get(%this, "rows");
+    %cols = Obj::get(%this, "cols");
+    %n = Obj::get(%this, "n");
+    %most = %n - %rows;
+    if (%most < 0) { %most = 0; }
+    %top = Obj::get(%this, "top");
+    if (%top > %most) { %top = %most; }
+    if (%top < 0) { %top = 0; }
+    Obj::set(%this, "top", %top);
+    for (%r = 0; %r < %rows; %r++) {
+        %p = %top + %r;
+        for (%c = 0; %c < %cols; %c++) {
+            %l = Obj::get(%this, "L" @ %r @ "_" @ %c);
+            %t = "";
+            if (%p < %n) {
+                %t = $HudGrid::Cell[%this @ "_" @ $HudGrid::Order[%this @ "_" @ %p] @ "_" @ %c];
+            }
+            HudGrid::drawCell(%this, %l, %c, %y + 23 + %r * 16, %t);
+        }
+    }
+    %at = Obj::get(%this, "at");
+    %s = Control::getId(%name @ "S");
+    if (%at >= %top && %at < %top + %rows && %at >= 0 && %at < %n) {
+        %s.position = (%x + 1) @ " " @ (%y + 23 + (%at - %top) * 16);
+        %s.extent = (%w - 12) @ " 16";
+    }
+    else {
+        %s.extent = "0 0";
+    }
+    for (%c = 0; %c < %cols; %c++) {
+        HudGrid::drawHead(%this, %c);
+    }
+    HudGrid::placeBar(%this);
+}
+
+// a heading: the sorted one is filled and has " ^" (up) or " v" (down) after it when that fits
+function HudGrid::drawHead(%this, %c)
+{
+    %head = $HudGrid::Head[%this @ "_" @ %c];
+    %room = $HudGrid::ColW[%this @ "_" @ %c] - 6;
+    %on = 0;
+    if (%c == Obj::get(%this, "sortCol")) {
+        %on = 1;
+        %mark = "^";
+        if (Obj::get(%this, "sortDir") == "down") {
+            %mark = "v";
+        }
+        if (Text::width(%head @ " " @ %mark) <= %room) {
+            %head = %head @ " " @ %mark;
+        }
+        else if (Text::width(%head @ %mark) <= %room) {
+            %head = %head @ %mark;
+        }
+    }
+    %head = Text::fit(%head, %room, "...");
+    %b = Obj::get(%this, "h" @ %c);
+    if (HudBoxButton::getLabel(%b) != %head) {
+        HudBoxButton::setLabel(%b, %head);
+    }
+    if (Obj::get(%b, "on") != %on) {
+        Obj::set(%b, "on", %on);
+        HudBoxButton::setOn(%b, %on);
+    }
+}
+
+// one cell: the text cut to fit ("..."), and placed for the column's alignment. Text that has not
+// changed is not set again.
+function HudGrid::drawCell(%this, %l, %c, %ly, %t)
+{
+    %cw = $HudGrid::ColW[%this @ "_" @ %c];
+    %cx = $HudGrid::X[%this @ "_" @ %c];
+    %t = Text::fit(%t, %cw - 6, "...");
+    %lx = %cx + 3;
+    %align = $HudGrid::Align[%this @ "_" @ %c];
+    if (%align == "right") {
+        %lx = %cx + %cw - 3 - Text::width(%t);
+    }
+    if (%align == "center") {
+        %lx = %cx + floor((%cw - Text::width(%t)) / 2);
+    }
+    if (Obj::get(%l, "x") != %lx) {
+        Obj::set(%l, "x", %lx);
+        Control::getId(Obj::get(%l, "name")).position = %lx @ " " @ %ly;
+    }
+    %text = HudText::color(1) @ HudText::escape(%t);
+    if (HudLabel::getText(%l) != %text) {
+        HudLabel::setText(%l, %text);
+    }
+}
+
+// the scroll bar's thumb: its size shows how much of the list shows, its place where
+function HudGrid::placeBar(%this)
+{
+    %name = Obj::get(%this, "name");
+    %y = Obj::get(%this, "y");
+    %rows = Obj::get(%this, "rows");
+    %n = Obj::get(%this, "n");
+    %sx = Obj::get(%this, "x") + Obj::get(%this, "w") - 11;
+    %th = %rows * 16 + 2;
+    %kh = %th;
+    if (%n > %rows) {
+        %kh = floor(%th * %rows / %n);
+    }
+    if (%kh < 12) { %kh = 12; }
+    %most = %n - %rows;
+    %ky = %y + 22;
+    if (%most > 0) {
+        %ky = %y + 22 + floor((%th - %kh) * Obj::get(%this, "top") / %most + 0.5);
+    }
+    Obj::set(%this, "kh", %kh);
+    Obj::set(%this, "ky", %ky);
+    %k = Control::getId(%name @ "K");
+    %k.position = %sx @ " " @ %ky;
+    %k.extent = "11 " @ %kh;
+    if (Obj::get(%this, "drag") != 1) {     // while dragged, the mouse places the handle
+        %g = Control::getId(%name @ "G");
+        %g.position = %sx @ " " @ %ky;
+        %g.extent = "11 " @ %kh;
+        Obj::set(%this, "grab", %sx @ " " @ %ky);
+    }
+}
+
+// the scroll bar's handle was dragged to %pos: scroll to match, keeping the handle on the bar
+function HudGrid::dragged(%this, %pos)
+{
+    %y = Obj::get(%this, "y");
+    %sx = Obj::get(%this, "x") + Obj::get(%this, "w") - 11;
+    %th = Obj::get(%this, "rows") * 16 + 2;
+    %kh = Obj::get(%this, "kh");
+    %most = Obj::get(%this, "n") - Obj::get(%this, "rows");
+    %gy = getWord(%pos, 1);
+    if (%gy < %y + 22) { %gy = %y + 22; }
+    if (%gy > %y + 22 + %th - %kh) { %gy = %y + 22 + %th - %kh; }
+    if (%gy != getWord(%pos, 1) || getWord(%pos, 0) != %sx) {
+        Control::getId(Obj::get(%this, "name") @ "G").position = %sx @ " " @ %gy;
+    }
+    Obj::set(%this, "grab", %sx @ " " @ %gy);
+    %top = 0;
+    if (%most > 0 && %th > %kh) {
+        %top = floor((%gy - %y - 22) / (%th - %kh) * %most + 0.5);
+    }
+    if (%top != Obj::get(%this, "top")) {
+        Obj::set(%this, "drag", 1);
+        HudGrid::scrollTo(%this, %top);
+        Obj::set(%this, "drag", 0);
+    }
+    HudKit::keyPick(%this);
+}
+
+// a click on the scroll bar above or below the thumb: a page up or down
+function HudGrid::trackAt(%this, %r)
+{
+    %cy = Obj::get(%this, "y") + 23 + %r * 16 + 8;
+    %by = Obj::get(%this, "rows");
+    if (%cy < Obj::get(%this, "ky")) {
+        %by = 0 - %by;
+    }
+    HudGrid::scrollTo(%this, Obj::get(%this, "top") + %by);
+    HudKit::keyPick(%this);
+}
+
+// a click on a heading: sort by it, or reverse it if it is already the sort. Numbers start highest first.
+function HudGrid::headClick(%arg, %label)
+{
+    %this = getWord(%arg, 0);
+    %c = getWord(%arg, 1);
+    if (Obj::get(%this, "fixed") == 1) {
+        return;                             // HudGrid::setSortable(%g, 0): the headings only name the columns
+    }
+    %dir = "up";
+    if (Obj::get(%this, "sortCol") == %c) {
+        if (Obj::get(%this, "sortDir") == "up") {
+            %dir = "down";
+        }
+    }
+    else if (HudGrid::numbers(%this, %c)) {
+        %dir = "down";
+    }
+    HudGrid::sort(%this, %c, %dir);
+    HudGrid::refresh(%this);
+    HudKit::keyPick(%this);
+}
+
+// a click on the row showing at line %r
+function HudGrid::clickRow(%this, %r)
+{
+    %p = Obj::get(%this, "top") + %r;
+    if (%p < Obj::get(%this, "n")) {
+        HudGrid::pick(%this, %p);
+        %fn = Obj::get(%this, "clickFn");
+        if (String::len(%fn) > 0) {
+            Fn::call(%fn, Obj::get(%this, "clickArg"), $HudGrid::Order[%this @ "_" @ %p]);
+        }
+    }
+    HudKit::keyPick(%this);
+}
+
+// HudGrid::onClickRow(%g, "MyMod::clicked", arg): MyMod::clicked(arg, row) runs when a row is clicked with
+// the mouse, after it is picked (onSelect runs for the keys too)
+function HudGrid::onClickRow(%this, %fn, %arg)
+{
+    Obj::set(%this, "clickFn", %fn);
+    Obj::set(%this, "clickArg", %arg);
+}
+
+// 0 makes the headings plain names: a click on one no longer sorts
+function HudGrid::setSortable(%this, %on)
+{
+    if (%on == 0) {
+        Obj::set(%this, "fixed", 1);
+    }
+    else {
+        Obj::set(%this, "fixed", 0);
+    }
+}
+
+// HudGrid::onStepKeys(%g, "MyMod::key", arg): the left and right keys call MyMod::key(arg, -1 or 1) instead of
+// going a page
+function HudGrid::onStepKeys(%this, %fn, %arg)
+{
+    Obj::set(%this, "stepFn", %fn);
+    Obj::set(%this, "stepArg", %arg);
+}
+
+// scroll just enough that place %p shows
+function HudGrid::show(%this, %p)
+{
+    %top = Obj::get(%this, "top");
+    %rows = Obj::get(%this, "rows");
+    if (%p < %top) {
+        Obj::set(%this, "top", %p);
+    }
+    if (%p >= %top + %rows) {
+        Obj::set(%this, "top", %p - %rows + 1);
+    }
+}
+
+// pick the row at place %p, show it, and tell the onSelect function
+function HudGrid::pick(%this, %p)
+{
+    %row = $HudGrid::Order[%this @ "_" @ %p];
+    Obj::set(%this, "at", %p);
+    Obj::set(%this, "sel", %row);
+    HudGrid::show(%this, %p);
+    HudGrid::refresh(%this);
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), %row);
+    }
+}
+
+// up and down keys: the next row up or down. 0 past the first or last row, so the panel picks
+// the item before or after the grid.
+function HudGrid::upDown(%this, %dir)
+{
+    %n = Obj::get(%this, "n");
+    %at = Obj::get(%this, "at");
+    %p = %at + %dir;
+    if (%at < 0) {
+        %p = Obj::get(%this, "top");
+    }
+    if (%n == 0 || %p < 0 || %p >= %n) {
+        return 0;
+    }
+    HudGrid::pick(%this, %p);
+    return 1;
+}
+
+// left and right keys: a page up or down
+function HudGrid::page(%this, %dir)
+{
+    %f = Obj::get(%this, "stepFn");
+    if (String::len(%f) > 0) {
+        Fn::call(%f, Obj::get(%this, "stepArg"), %dir);
+        return;
+    }
+    %n = Obj::get(%this, "n");
+    if (%n == 0) {
+        return;
+    }
+    %rows = Obj::get(%this, "rows");
+    %at = Obj::get(%this, "at");
+    if (%at < 0) {
+        %at = Obj::get(%this, "top");
+    }
+    %p = %at + %dir * %rows;
+    if (%p < 0) { %p = 0; }
+    if (%p > %n - 1) { %p = %n - 1; }
+    Obj::set(%this, "top", Obj::get(%this, "top") + %dir * %rows);
+    HudGrid::pick(%this, %p);
+}
+
+// picked by the keys: nothing extra is drawn, the picked row's bar shows it (a box's edge color set
+// after it is made did not change on screen)
+function HudGrid::mark(%this, %on)
+{
+    Obj::set(%this, "mark", %on);
+}
+
+// ------------------------------------------------------------
+// HudToggle: a slide switch with a label
+// ------------------------------------------------------------
+//   %t = Obj::named("SoundOn", "HudToggle", %panel, 20, 40, "Sound");
+//   HudToggle::onChange(%t, "MyMod::sound", arg);       // MyMod::sound(arg, 1 or 0)
+// A click on the switch or its label flips it, and the knob slides across. With the keys, left
+// turns it off and right turns it on.
+Class::create("HudToggle");
+
+function HudToggle::init(%this, %panel, %x, %y, %label)
+{
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitToggle" @ %this;
+    }
+    %pn = Obj::get(%panel, "name");
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "on", 0);
+    Obj::set(%this, "label", %label);
+    %lw = Text::width(%label) + 12;
+    %ok = HudKit::check();
+    if (%ok && $HudKit::LabelMade[%name] != 1) {
+        $HudKit::LabelMade[%name] = 1;
+        HudKit::box(%pn, %name @ "T", %x, %y + 2, 28, 14, "0.06 0.06 0.06", HudKit::edgeColor());
+        HudKit::box(%pn, %name @ "K", %x + 2, %y + 4, 10, 10, "0.5 0.5 0.5", "");
+    }
+    Obj::set(%this, "text", Obj::named(%name @ "L", "HudLabel", %panel, %x + 34, %y, %lw, 16));
+    if (%ok && $HudKit::LabelMade[%name @ "B"] != 1) {
+        $HudKit::LabelMade[%name @ "B"] = 1;
+        %b = newObject(%name @ "B", FearGui::FGUniversalButton, %x, %y, 34 + %lw, 18);
+        HudKit::addChild(%pn, %name @ "B");
+        %b.active = "True";
+        %b.consoleCommand = "HudToggle::flip(" @ %this @ ");";
+    }
+    HudKit::keyItem(%panel, %this, "HudToggle::step", "HudToggle::mark");
+    Obj::set(%this, "kx", %x + 2);
+    HudToggle::slide(%this);
+    HudToggle::draw(%this);
+}
+
+// 1 or 0. Setting it does not call the onChange function.
+function HudToggle::set(%this, %on)
+{
+    if (%on != 1) {
+        %on = 0;
+    }
+    Obj::set(%this, "on", %on);
+    HudToggle::slide(%this);
+}
+
+function HudToggle::get(%this)
+{
+    return Obj::get(%this, "on");
+}
+
+// a click: flip it
+function HudToggle::flip(%this)
+{
+    HudToggle::set(%this, 1 - Obj::get(%this, "on"));
+    HudKit::keyPick(%this);
+    HudToggle::changed(%this);
+}
+
+// left (-1) turns it off, right (1) on
+function HudToggle::step(%this, %dir)
+{
+    %on = 0;
+    if (%dir == 1) {
+        %on = 1;
+    }
+    if (%on != Obj::get(%this, "on")) {
+        HudToggle::set(%this, %on);
+        HudToggle::changed(%this);
+    }
+}
+
+function HudToggle::onChange(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+function HudToggle::changed(%this)
+{
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), Obj::get(%this, "on"));
+    }
+}
+
+// colors at once, then the knob 4 pixels at a time toward its side
+function HudToggle::slide(%this)
+{
+    %name = Obj::get(%this, "name");
+    %x = Obj::get(%this, "x");
+    %goal = %x + 2;
+    %t = Control::getId(%name @ "T");
+    %k = Control::getId(%name @ "K");
+    if (Obj::get(%this, "on") == 1) {
+        %goal = %x + 16;
+        %t.fillColor = HudKit::onColor();
+        %k.fillColor = "0.9 0.9 0.9";
+    }
+    else {
+        %t.fillColor = "0.06 0.06 0.06";
+        %k.fillColor = "0.5 0.5 0.5";
+    }
+    %kx = Obj::get(%this, "kx");
+    if (%kx < %goal) {
+        %kx = %kx + 4;
+        if (%kx > %goal) { %kx = %goal; }
+    }
+    if (%kx > %goal) {
+        %kx = %kx - 4;
+        if (%kx < %goal) { %kx = %goal; }
+    }
+    Obj::set(%this, "kx", %kx);
+    %k.position = %kx @ " " @ (Obj::get(%this, "y") + 4);
+    if (%kx != %goal) {
+        schedule("HudToggle::slide(" @ %this @ ");", 0.03);
+    }
+}
+
+function HudToggle::draw(%this)
+{
+    %color = "<f1>";
+    if (Obj::get(%this, "mark") == 1) { %color = "<f2>"; }
+    HudLabel::setText(Obj::get(%this, "text"), %color @ HudText::escape(Obj::get(%this, "label")));
+}
+
+// picked by the keys: the label in the second color
+function HudToggle::mark(%this, %on)
+{
+    Obj::set(%this, "mark", %on);
+    HudToggle::draw(%this);
+}
+
+// ------------------------------------------------------------
+// HudRadio: pick one of a few choices
+// ------------------------------------------------------------
+//   %r = Obj::named("Color", "HudRadio", %panel, 20, 40, 120);       // x, y, width
+//   HudRadio::add(%r, "Red");  HudRadio::add(%r, "Green");          // one line each, 18 pixels apart
+//   HudRadio::onChange(%r, "MyMod::color", arg);                    // MyMod::color(arg, number, label)
+// The first choice added is chosen until another is. Click a line to choose it; with the keys, up
+// and down (or left and right) move the choice.
+Class::create("HudRadio");
+
+function HudRadio::init(%this, %panel, %x, %y, %w)
+{
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitRadio" @ %this;
+    }
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "panel", %panel);
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "w", %w);
+    Obj::set(%this, "n", 0);
+    Obj::set(%this, "sel", -1);
+    HudKit::keyItem(%panel, %this, "HudRadio::step", "HudRadio::mark", "HudRadio::upDown");
+}
+
+// a choice at the bottom; returns its number (0 for the first). A label that is there already is not added again.
+function HudRadio::add(%this, %label)
+{
+    %n = Obj::get(%this, "n");
+    for (%i = 0; %i < %n; %i++) {
+        if ($HudRadio::Label[%this @ "_" @ %i] == %label) {
+            return %i;
+        }
+    }
+    %i = %n;
+    Obj::set(%this, "n", %n + 1);
+    $HudRadio::Label[%this @ "_" @ %i] = %label;
+    %name = Obj::get(%this, "name");
+    %panel = Obj::get(%this, "panel");
+    %pn = Obj::get(%panel, "name");
+    %x = Obj::get(%this, "x");
+    %ly = Obj::get(%this, "y") + %i * 18;
+    %w = Obj::get(%this, "w");
+    %ok = HudKit::check();
+    if (%ok && $HudKit::LabelMade[%name @ "D" @ %i] != 1) {
+        $HudKit::LabelMade[%name @ "D" @ %i] = 1;
+        HudKit::box(%pn, %name @ "D" @ %i, %x, %ly + 3, 11, 11, "0.06 0.06 0.06", HudKit::edgeColor());
+    }
+    $HudRadio::Text[%this @ "_" @ %i] = Obj::named(%name @ "L" @ %i, "HudLabel", %panel, %x + 17, %ly, %w - 17, 16);
+    if (%ok && $HudKit::LabelMade[%name @ "B" @ %i] != 1) {
+        $HudKit::LabelMade[%name @ "B" @ %i] = 1;
+        %b = newObject(%name @ "B" @ %i, FearGui::FGUniversalButton, %x, %ly, %w, 18);
+        HudKit::addChild(%pn, %name @ "B" @ %i);
+        %b.active = "True";
+        %b.consoleCommand = "HudRadio::clickAt(" @ %this @ ", " @ %i @ ");";
+    }
+    if (Obj::get(%this, "sel") == -1) {
+        Obj::set(%this, "sel", 0);
+    }
+    HudRadio::drawLine(%this, %i);
+    return %i;
+}
+
+// choose by number. This does not call the onChange function.
+function HudRadio::set(%this, %i)
+{
+    %old = Obj::get(%this, "sel");
+    Obj::set(%this, "sel", %i);
+    HudRadio::drawLine(%this, %old);
+    HudRadio::drawLine(%this, %i);
+}
+
+// the chosen number, and the chosen label
+function HudRadio::get(%this)
+{
+    return Obj::get(%this, "sel");
+}
+
+function HudRadio::getLabel(%this)
+{
+    return $HudRadio::Label[%this @ "_" @ Obj::get(%this, "sel")];
+}
+
+function HudRadio::onChange(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+function HudRadio::changed(%this)
+{
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), Obj::get(%this, "sel"), HudRadio::getLabel(%this));
+    }
+}
+
+function HudRadio::clickAt(%this, %i)
+{
+    HudRadio::set(%this, %i);
+    HudKit::keyPick(%this);
+    HudRadio::changed(%this);
+}
+
+// up and down: the choice before or after; 0 past the ends, so the panel picks the next item
+function HudRadio::upDown(%this, %dir)
+{
+    %i = Obj::get(%this, "sel") + %dir;
+    if (%i < 0 || %i >= Obj::get(%this, "n")) {
+        return 0;
+    }
+    HudRadio::set(%this, %i);
+    HudRadio::changed(%this);
+    return 1;
+}
+
+function HudRadio::step(%this, %dir)
+{
+    HudRadio::upDown(%this, %dir);
+}
+
+// one line: its box filled when it is the choice, and its label in the second color when the
+// group is picked by the keys
+function HudRadio::drawLine(%this, %i)
+{
+    if (%i < 0 || %i >= Obj::get(%this, "n")) {
+        return;
+    }
+    %d = Control::getId(Obj::get(%this, "name") @ "D" @ %i);
+    %color = "<f1>";
+    if (%i == Obj::get(%this, "sel")) {
+        %d.fillColor = HudKit::edgeColor();
+        if (Obj::get(%this, "mark") == 1) { %color = "<f2>"; }
+    }
+    else {
+        %d.fillColor = "0.06 0.06 0.06";
+    }
+    HudLabel::setText($HudRadio::Text[%this @ "_" @ %i], %color @ HudText::escape($HudRadio::Label[%this @ "_" @ %i]));
+}
+
+function HudRadio::mark(%this, %on)
+{
+    Obj::set(%this, "mark", %on);
+    HudRadio::drawLine(%this, Obj::get(%this, "sel"));
+}
+
+// ------------------------------------------------------------
+// HudPad: one knob that moves both ways and gives two numbers
+// ------------------------------------------------------------
+//   %p = Obj::named("Aim", "HudPad", %panel, 20, 40, 120, 120);       // x, y, width, height
+//   HudPad::setRange(%p, "0 360", "0 100");                          // across, then up and down
+//   HudPad::onChange(%p, "MyMod::aim", arg);                         // MyMod::aim(arg, x, y)
+// Drag the knob, or click anywhere to jump there. The numbers show under the pad. Across goes
+// from the left end to the right, up and down from the bottom to the top. With the keys, left and
+// right move across and up and down move up and down (past the edge the panel picks the next item).
+Class::create("HudPad");
+
+function HudPad::init(%this, %panel, %x, %y, %w, %h)
+{
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitPad" @ %this;
+    }
+    %pn = Obj::get(%panel, "name");
+    %nc = floor(%w / 12);                   // click cells, about 12 pixels each
+    %nr = floor(%h / 12);
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "w", %w);
+    Obj::set(%this, "h", %h);
+    Obj::set(%this, "nc", %nc);
+    Obj::set(%this, "nr", %nr);
+    if (HudKit::check() && $HudKit::LabelMade[%name] != 1) {
+        $HudKit::LabelMade[%name] = 1;
+        %edge = HudKit::edgeColor();
+        HudKit::box(%pn, %name @ "A", %x, %y, %w, %h, "0.03 0.03 0.03", %edge);
+        HudKit::box(%pn, %name @ "LH", %x + 1, %y, %w - 2, 1, "0.25 0.25 0.25", "");
+        HudKit::box(%pn, %name @ "LV", %x, %y + 1, 1, %h - 2, "0.25 0.25 0.25", "");
+        HudKit::box(%pn, %name @ "K", %x, %y, 9, 9, %edge, "0.9 0.9 0.9");
+        for (%j = 0; %j < %nr; %j++) {
+            for (%i = 0; %i < %nc; %i++) {
+                %b = newObject(%name @ "C" @ %i @ "_" @ %j, FearGui::FGUniversalButton, %x + floor(%i * %w / %nc), %y + floor(%j * %h / %nr), floor(%w / %nc) + 1, floor(%h / %nr) + 1);
+                HudKit::addChild(%pn, %name @ "C" @ %i @ "_" @ %j);
+                %b.active = "True";
+                %b.consoleCommand = "HudPad::clickAt(" @ %this @ ", " @ %i @ ", " @ %j @ ");";
+            }
+        }
+        newObject(%name @ "G", FearGui::HudCtrl, %x - 2, %y - 2, 13, 13);
+        HudKit::addChild(%pn, %name @ "G");
+    }
+    Obj::set(%this, "text", Obj::named(%name @ "V", "HudLabel", %panel, %x, %y + %h + 2, %w, 16));
+    if ($HudKit::PadIn[%this] != 1) {
+        $HudKit::PadIn[%this] = 1;
+        $HudKit::Pad[$HudKit::PadN + 0] = %this;
+        $HudKit::PadN = $HudKit::PadN + 1;
+    }
+    if ($HudKit::SliderTick != 1) {
+        $HudKit::SliderTick = 1;
+        schedule("HudSlider::tick();", 0.03);
+    }
+    HudKit::keyItem(%panel, %this, "HudPad::step", "HudPad::mark", "HudPad::upDown");
+    HudPad::setRange(%this, "0 100", "0 100");
+}
+
+// the two ranges, each "min max"; the knob moves to the middle. The keys move a tenth of each.
+function HudPad::setRange(%this, %xr, %yr)
+{
+    Obj::set(%this, "xmin", getWord(%xr, 0));
+    Obj::set(%this, "xmax", getWord(%xr, 1));
+    Obj::set(%this, "ymin", getWord(%yr, 0));
+    Obj::set(%this, "ymax", getWord(%yr, 1));
+    Obj::set(%this, "xstep", (getWord(%xr, 1) - getWord(%xr, 0)) / 10);
+    Obj::set(%this, "ystep", (getWord(%yr, 1) - getWord(%yr, 0)) / 10);
+    Obj::set(%this, "whole", floor(getWord(%xr, 0)) == getWord(%xr, 0) && floor(getWord(%xr, 1)) == getWord(%xr, 1) && floor(getWord(%yr, 0)) == getWord(%yr, 0) && floor(getWord(%yr, 1)) == getWord(%yr, 1));
+    HudPad::set(%this, (getWord(%xr, 0) + getWord(%xr, 1)) / 2, (getWord(%yr, 0) + getWord(%yr, 1)) / 2);
+}
+
+// set both numbers (kept in range). This does not call the onChange function.
+function HudPad::set(%this, %vx, %vy)
+{
+    %xmin = Obj::get(%this, "xmin");
+    %xmax = Obj::get(%this, "xmax");
+    %ymin = Obj::get(%this, "ymin");
+    %ymax = Obj::get(%this, "ymax");
+    if (%vx < %xmin) { %vx = %xmin; }
+    if (%vx > %xmax) { %vx = %xmax; }
+    if (%vy < %ymin) { %vy = %ymin; }
+    if (%vy > %ymax) { %vy = %ymax; }
+    if (Obj::get(%this, "whole") == 1) {
+        %vx = floor(%vx + 0.5);
+        %vy = floor(%vy + 0.5);
+    }
+    Obj::set(%this, "vx", %vx);
+    Obj::set(%this, "vy", %vy);
+    HudPad::place(%this);
+}
+
+function HudPad::getX(%this)
+{
+    return Obj::get(%this, "vx");
+}
+
+function HudPad::getY(%this)
+{
+    return Obj::get(%this, "vy");
+}
+
+function HudPad::onChange(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+function HudPad::changed(%this)
+{
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), Obj::get(%this, "vx"), Obj::get(%this, "vy"));
+    }
+}
+
+// the knob, the two lines through it and the handle where the numbers say
+function HudPad::place(%this)
+{
+    %name = Obj::get(%this, "name");
+    %x = Obj::get(%this, "x");
+    %y = Obj::get(%this, "y");
+    %fx = 0;
+    %fy = 0;
+    if (Obj::get(%this, "xmax") != Obj::get(%this, "xmin")) {
+        %fx = (Obj::get(%this, "vx") - Obj::get(%this, "xmin")) / (Obj::get(%this, "xmax") - Obj::get(%this, "xmin"));
+    }
+    if (Obj::get(%this, "ymax") != Obj::get(%this, "ymin")) {
+        %fy = (Obj::get(%this, "vy") - Obj::get(%this, "ymin")) / (Obj::get(%this, "ymax") - Obj::get(%this, "ymin"));
+    }
+    %px = floor(%fx * (Obj::get(%this, "w") - 9));
+    %py = floor((1 - %fy) * (Obj::get(%this, "h") - 9));
+    Control::getId(%name @ "K").position = (%x + %px) @ " " @ (%y + %py);
+    Control::getId(%name @ "LH").position = (%x + 1) @ " " @ (%y + %py + 4);
+    Control::getId(%name @ "LV").position = (%x + %px + 4) @ " " @ (%y + 1);
+    if (Obj::get(%this, "drag") != 1) {
+        Obj::set(%this, "grab", (%x + %px - 2) @ " " @ (%y + %py - 2));
+        Control::getId(%name @ "G").position = (%x + %px - 2) @ " " @ (%y + %py - 2);
+    }
+    HudPad::draw(%this);
+}
+
+function HudPad::draw(%this)
+{
+    %color = "<f1>";
+    if (Obj::get(%this, "mark") == 1) { %color = "<f2>"; }
+    HudLabel::setText(Obj::get(%this, "text"), %color @ Obj::get(%this, "vx") @ ", " @ Obj::get(%this, "vy"));
+}
+
+function HudPad::mark(%this, %on)
+{
+    Obj::set(%this, "mark", %on);
+    HudPad::draw(%this);
+}
+
+// the handle was dragged to %pos: keep it inside the pad and set the numbers from it
+function HudPad::dragged(%this, %pos)
+{
+    %x = Obj::get(%this, "x");
+    %y = Obj::get(%this, "y");
+    %w = Obj::get(%this, "w");
+    %h = Obj::get(%this, "h");
+    %ox = Obj::get(%this, "vx");
+    %oy = Obj::get(%this, "vy");
+    %gx = getWord(%pos, 0);
+    %gy = getWord(%pos, 1);
+    if (%gx < %x - 2) { %gx = %x - 2; }
+    if (%gx > %x + %w - 11) { %gx = %x + %w - 11; }
+    if (%gy < %y - 2) { %gy = %y - 2; }
+    if (%gy > %y + %h - 11) { %gy = %y + %h - 11; }
+    if (%gx != getWord(%pos, 0) || %gy != getWord(%pos, 1)) {
+        Control::getId(Obj::get(%this, "name") @ "G").position = %gx @ " " @ %gy;
+    }
+    Obj::set(%this, "grab", %gx @ " " @ %gy);
+    %fx = (%gx + 2 - %x) / (%w - 9);
+    %fy = 1 - (%gy + 2 - %y) / (%h - 9);
+    Obj::set(%this, "drag", 1);
+    HudPad::set(%this, Obj::get(%this, "xmin") + %fx * (Obj::get(%this, "xmax") - Obj::get(%this, "xmin")), Obj::get(%this, "ymin") + %fy * (Obj::get(%this, "ymax") - Obj::get(%this, "ymin")));
+    Obj::set(%this, "drag", 0);
+    HudKit::keyPick(%this);
+    if (Obj::get(%this, "vx") != %ox || Obj::get(%this, "vy") != %oy) {
+        HudPad::changed(%this);
+    }
+}
+
+// a click on cell %i, %j: the numbers at the middle of that cell (the edge cells reach the ends)
+function HudPad::clickAt(%this, %i, %j)
+{
+    %nc = Obj::get(%this, "nc");
+    %nr = Obj::get(%this, "nr");
+    %fx = (%i + 0.5) / %nc;
+    %fy = 1 - (%j + 0.5) / %nr;
+    if (%i == 0) { %fx = 0; }
+    if (%i == %nc - 1) { %fx = 1; }
+    if (%j == 0) { %fy = 1; }
+    if (%j == %nr - 1) { %fy = 0; }
+    HudPad::set(%this, Obj::get(%this, "xmin") + %fx * (Obj::get(%this, "xmax") - Obj::get(%this, "xmin")), Obj::get(%this, "ymin") + %fy * (Obj::get(%this, "ymax") - Obj::get(%this, "ymin")));
+    HudKit::keyPick(%this);
+    HudPad::changed(%this);
+}
+
+// left and right keys
+function HudPad::step(%this, %dir)
+{
+    HudPad::set(%this, Obj::get(%this, "vx") + %dir * Obj::get(%this, "xstep"), Obj::get(%this, "vy"));
+    HudPad::changed(%this);
+}
+
+// up and down keys: 0 at the top or bottom, so the panel picks the next item
+function HudPad::upDown(%this, %dir)
+{
+    %vy = Obj::get(%this, "vy");
+    if (%dir == 1 && %vy <= Obj::get(%this, "ymin")) {
+        return 0;
+    }
+    if (%dir == -1 && %vy >= Obj::get(%this, "ymax")) {
+        return 0;
+    }
+    HudPad::set(%this, Obj::get(%this, "vx"), %vy - %dir * Obj::get(%this, "ystep"));
+    HudPad::changed(%this);
+    return 1;
+}
+
+// ------------------------------------------------------------
+// HudDial: a small round knob; drag up or right to turn it up
+// ------------------------------------------------------------
+//   %d = Obj::named("Vol", "HudDial", %panel, 20, 40, "0 100");      // x, y, "min max"
+//   HudDial::setLabel(%d, "Volume");                                // a name under it
+//   HudDial::onChange(%d, "MyMod::volume", arg);                    // MyMod::volume(arg, value)
+// It is 44 pixels square: a ring of 11 dots lights up as it turns, with the number in the middle.
+// Press on it and move the mouse up to turn it up, down to turn it down (100 pixels go from one end
+// to the other). With the keys, left and right turn it by a tenth.
+// The drag is an empty HudCtrl, as in HudSlider, but 100 pixels taller than the dial and inside an
+// empty strip 100 pixels taller again, so the game keeps it in the strip and it always covers the
+// dial; where it is in the strip is the value. The script never moves it while it may be held: a
+// handle moved by the script while the button was down did not let go when the button came up away
+// from it (checked in game). The strip reaches 100 pixels above and below the dial: a press there
+// turns the dial too, unless another control made after the dial is on that spot.
+Class::create("HudDial");
+
+$HudDial::Dots = "9 31 5 25 4 17 7 11 13 6 20 4 27 6 33 11 36 17 35 25 31 31";
+
+function HudDial::init(%this, %panel, %x, %y, %range)
+{
+    %min = 0;
+    %max = 100;
+    if (String::len(%range) > 0) {
+        %min = getWord(%range, 0);
+        %max = getWord(%range, 1);
+    }
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitDial" @ %this;
+    }
+    %pn = Obj::get(%panel, "name");
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "min", %min);
+    Obj::set(%this, "max", %max);
+    Obj::set(%this, "step", (%max - %min) / 10);
+    Obj::set(%this, "whole", floor(%min) == %min && floor(%max) == %max);
+    Obj::set(%this, "lit", -1);
+    %ok = HudKit::check();
+    if (%ok && $HudKit::LabelMade[%name] != 1) {
+        $HudKit::LabelMade[%name] = 1;
+        HudKit::box(%pn, %name @ "B", %x, %y, 44, 44, "0.03 0.03 0.03", HudKit::edgeColor());
+        for (%i = 0; %i < 11; %i++) {
+            HudKit::box(%pn, %name @ "D" @ %i, %x + getWord($HudDial::Dots, %i * 2), %y + getWord($HudDial::Dots, %i * 2 + 1), 4, 4, "0.2 0.2 0.2", "");
+        }
+    }
+    Obj::set(%this, "text", Obj::named(%name @ "V", "HudLabel", %panel, %x + 4, %y + 14, 40, 16));
+    Obj::set(%this, "cap", Obj::named(%name @ "N", "HudLabel", %panel, %x - 20, %y + 46, 84, 16));
+    if (%ok && $HudKit::LabelMade[%name @ "G"] != 1) {
+        $HudKit::LabelMade[%name @ "G"] = 1;
+        // the strip (it moves and hides with the panel), and the tall handle inside it
+        newObject(%name @ "Z", SimGui::Control, %x, %y - 100, 44, 244);
+        HudKit::addChild(%pn, %name @ "Z");
+        newObject(%name @ "G", FearGui::HudCtrl, 0, 100, 44, 144);
+        addToSet(Control::getId(%name @ "Z"), %name @ "G");
+    }
+    if ($HudKit::DialIn[%this] != 1) {
+        $HudKit::DialIn[%this] = 1;
+        $HudKit::Dial[$HudKit::DialN + 0] = %this;
+        $HudKit::DialN = $HudKit::DialN + 1;
+    }
+    if ($HudKit::SliderTick != 1) {
+        $HudKit::SliderTick = 1;
+        schedule("HudSlider::tick();", 0.03);
+    }
+    HudKit::keyItem(%panel, %this, "HudDial::step", "HudDial::mark");
+    HudDial::set(%this, %min);
+}
+
+// set the value (kept between min and max). This does not call the onChange function.
+function HudDial::set(%this, %v)
+{
+    %min = Obj::get(%this, "min");
+    %max = Obj::get(%this, "max");
+    if (%v < %min) { %v = %min; }
+    if (%v > %max) { %v = %max; }
+    %f = 0;
+    if (%max != %min) {
+        %f = (%v - %min) / (%max - %min);
+    }
+    if (Obj::get(%this, "whole") == 1) { %v = floor(%v + 0.5); }
+    Obj::set(%this, "v", %v);
+    if (Obj::get(%this, "drag") != 1) {     // while dragged, the mouse places the handle
+        %gy = floor(100 - %f * 100 + 0.5);
+        Obj::set(%this, "grab", "0 " @ %gy);
+        Control::getId(Obj::get(%this, "name") @ "G").position = "0 " @ %gy;
+    }
+    HudDial::draw(%this);
+}
+
+function HudDial::get(%this)
+{
+    return Obj::get(%this, "v");
+}
+
+function HudDial::setStep(%this, %step)
+{
+    Obj::set(%this, "step", %step);
+}
+
+function HudDial::onChange(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+function HudDial::changed(%this)
+{
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), Obj::get(%this, "v"));
+    }
+}
+
+// a name under the dial, centered
+function HudDial::setLabel(%this, %label)
+{
+    %l = Obj::get(%this, "cap");
+    Control::getId(Obj::get(%l, "name")).position = (Obj::get(%this, "x") + floor((44 - Text::width(%label)) / 2)) @ " " @ (Obj::get(%this, "y") + 46);
+    HudLabel::setText(%l, HudText::color(1) @ HudText::escape(%label));
+}
+
+// the lit dots and the number in the middle
+function HudDial::draw(%this)
+{
+    %name = Obj::get(%this, "name");
+    %min = Obj::get(%this, "min");
+    %max = Obj::get(%this, "max");
+    %f = 0;
+    if (%max != %min) {
+        %f = (Obj::get(%this, "v") - %min) / (%max - %min);
+    }
+    %lit = floor(%f * 10 + 0.5);
+    if (%lit != Obj::get(%this, "lit")) {
+        Obj::set(%this, "lit", %lit);
+        %on = HudKit::edgeColor();
+        for (%i = 0; %i < 11; %i++) {
+            %d = Control::getId(%name @ "D" @ %i);
+            if (%i <= %lit) {
+                %d.fillColor = %on;
+            }
+            else {
+                %d.fillColor = "0.2 0.2 0.2";
+            }
+        }
+    }
+    %v = Obj::get(%this, "v");
+    %color = "<f1>";
+    if (Obj::get(%this, "mark") == 1) { %color = "<f2>"; }
+    %l = Obj::get(%this, "text");
+    Control::getId(Obj::get(%l, "name")).position = (Obj::get(%this, "x") + floor((44 - Text::width(%v)) / 2)) @ " " @ (Obj::get(%this, "y") + 14);
+    HudLabel::setText(%l, %color @ %v);
+}
+
+function HudDial::mark(%this, %on)
+{
+    Obj::set(%this, "mark", %on);
+    HudDial::draw(%this);
+}
+
+function HudDial::step(%this, %dir)
+{
+    HudDial::set(%this, Obj::get(%this, "v") + %dir * Obj::get(%this, "step"));
+    HudDial::changed(%this);
+}
+
+// each tick: a handle that moved sets the value from its height in the strip (top is the most).
+// The game keeps it in the strip, so the script does not move it back.
+function HudDial::poll(%this)
+{
+    %pos = Control::getPosition(Obj::get(%this, "name") @ "G");
+    if (String::len(%pos) == 0 || %pos == Obj::get(%this, "grab")) {
+        return;
+    }
+    Obj::set(%this, "grab", %pos);
+    %old = Obj::get(%this, "v");
+    %min = Obj::get(%this, "min");
+    Obj::set(%this, "drag", 1);
+    HudDial::set(%this, %min + (100 - getWord(%pos, 1)) / 100 * (Obj::get(%this, "max") - %min));
+    Obj::set(%this, "drag", 0);
+    HudKit::keyPick(%this);
+    if (Obj::get(%this, "v") != %old) {
+        HudDial::changed(%this);
+    }
+}
+
+// ------------------------------------------------------------
+// HudGraph: a bar graph that scrolls left as numbers are added
+// ------------------------------------------------------------
+//   %g = Obj::named("Fps", "HudGraph", %panel, 20, 40, 190, 80);      // x, y, width, height
+//   HudGraph::setLabel(%g, "FPS");
+//   HudGraph::add(%g, 515);                                          // the newest bar, at the right
+// One bar every 3 pixels. Without a range the top is the biggest number showing; HudGraph::setRange
+// fixes it. The label, the newest number and the top show in the corner.
+Class::create("HudGraph");
+
+function HudGraph::init(%this, %panel, %x, %y, %w, %h)
+{
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitGraph" @ %this;
+    }
+    %pn = Obj::get(%panel, "name");
+    %n = floor((%w - 4) / 3);
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "w", %w);
+    Obj::set(%this, "h", %h);
+    Obj::set(%this, "n", %n);
+    Obj::set(%this, "count", 0);
+    Obj::set(%this, "head", 0);
+    if (HudKit::check() && $HudKit::LabelMade[%name] != 1) {
+        $HudKit::LabelMade[%name] = 1;
+        %edge = HudKit::edgeColor();
+        HudKit::box(%pn, %name @ "B", %x, %y, %w, %h, "0.03 0.03 0.03", %edge);
+        for (%i = 0; %i < %n; %i++) {
+            HudKit::box(%pn, %name @ "V" @ %i, %x + 2 + %i * 3, %y + %h - 2, 2, 0, %edge, "");
+        }
+    }
+    Obj::set(%this, "text", Obj::named(%name @ "L", "HudLabel", %panel, %x + 4, %y + 2, %w - 8, 16));
+}
+
+// the newest number
+function HudGraph::add(%this, %v)
+{
+    %n = Obj::get(%this, "n");
+    %count = Obj::get(%this, "count");
+    %head = Obj::get(%this, "head");
+    if (%count < %n) {
+        $HudGraph::V[%this @ "_" @ ((%head + %count) % %n)] = %v;
+        Obj::set(%this, "count", %count + 1);
+    }
+    else {
+        $HudGraph::V[%this @ "_" @ %head] = %v;
+        Obj::set(%this, "head", (%head + 1) % %n);
+    }
+    Obj::set(%this, "last", %v);
+    HudGraph::draw(%this);
+}
+
+// "min max" for the bottom and top, or "" to fit the biggest number showing
+function HudGraph::setRange(%this, %range)
+{
+    Obj::set(%this, "range", %range);
+    HudGraph::draw(%this);
+}
+
+function HudGraph::setLabel(%this, %label)
+{
+    Obj::set(%this, "label", %label);
+    HudGraph::draw(%this);
+}
+
+// no bars
+function HudGraph::clear(%this)
+{
+    Obj::set(%this, "count", 0);
+    Obj::set(%this, "head", 0);
+    Obj::set(%this, "last", "");
+    HudGraph::draw(%this);
+}
+
+function HudGraph::draw(%this)
+{
+    %name = Obj::get(%this, "name");
+    %n = Obj::get(%this, "n");
+    %count = Obj::get(%this, "count");
+    %head = Obj::get(%this, "head");
+    %x = Obj::get(%this, "x");
+    %y = Obj::get(%this, "y");
+    %room = Obj::get(%this, "h") - 4;
+    %range = Obj::get(%this, "range");
+    %min = 0;
+    %max = 0;
+    if (String::len(%range) > 0) {
+        %min = getWord(%range, 0);
+        %max = getWord(%range, 1);
+    }
+    else {
+        for (%i = 0; %i < %count; %i++) {
+            %v = $HudGraph::V[%this @ "_" @ ((%head + %i) % %n)];
+            if (%v > %max) { %max = %v; }
+        }
+    }
+    if (%max <= %min) {
+        %max = %min + 1;
+    }
+    for (%b = 0; %b < %n; %b++) {
+        %bh = 0;
+        %i = %b - (%n - %count);            // the newest bar is at the right
+        if (%i >= 0) {
+            %v = $HudGraph::V[%this @ "_" @ ((%head + %i) % %n)];
+            %bh = floor((%v - %min) / (%max - %min) * %room + 0.5);
+            if (%bh < 0) { %bh = 0; }
+            if (%bh > %room) { %bh = %room; }
+        }
+        %was = $HudGraph::H[%this @ "_" @ %b];
+        if (String::len(%was) == 0 || %was != %bh) {
+            $HudGraph::H[%this @ "_" @ %b] = %bh;
+            %o = Control::getId(%name @ "V" @ %b);
+            %o.position = (%x + 2 + %b * 3) @ " " @ (%y + 2 + %room - %bh);
+            %o.extent = "2 " @ %bh;
+        }
+    }
+    %t = Obj::get(%this, "label");
+    if (String::len(Obj::get(%this, "last")) > 0) {
+        %t = %t @ " " @ Obj::get(%this, "last") @ "   top " @ %max;
+    }
+    HudLabel::setText(Obj::get(%this, "text"), HudText::color(1) @ HudText::escape(%t));
+}
+
+// ------------------------------------------------------------
+// HudClickMap: click a spot and get its cell
+// ------------------------------------------------------------
+//   %m = Obj::named("Map", "HudClickMap", %panel, 20, 40, 192, 128);  // x, y, width, height
+//   HudClickMap::setCells(%m, 12, 8);                                // across, down (16 pixels each by default)
+//   HudClickMap::setImage(%m, "IDBMP_SOMETHING");                    // a picture under it (or a plain grid)
+//   HudClickMap::onClick(%m, "MyMod::spot", arg);                    // MyMod::spot(arg, column, row)
+// Call setCells and setImage right after making it: it is built a moment later. A marker shows the
+// last cell picked. With the keys, the arrows move the marker (past the top or bottom row the
+// panel picks the next item).
+Class::create("HudClickMap");
+
+function HudClickMap::init(%this, %panel, %x, %y, %w, %h)
+{
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitMap" @ %this;
+    }
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "panel", %panel);
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "w", %w);
+    Obj::set(%this, "h", %h);
+    Obj::set(%this, "cols", floor(%w / 16));
+    Obj::set(%this, "rows", floor(%h / 16));
+    Obj::set(%this, "c", -1);
+    Obj::set(%this, "r", -1);
+    schedule("HudClickMap::build(" @ %this @ ");", 0.1);
+    HudKit::keyItem(%panel, %this, "HudClickMap::step", "HudClickMap::keyMark", "HudClickMap::upDown");
+}
+
+function HudClickMap::setCells(%this, %cols, %rows)
+{
+    if (Obj::get(%this, "built") != 1) {
+        Obj::set(%this, "cols", %cols);
+        Obj::set(%this, "rows", %rows);
+    }
+}
+
+function HudClickMap::setImage(%this, %tag)
+{
+    Obj::set(%this, "image", %tag);
+}
+
+// the box, the picture or grid lines, the marker, then a button on each cell
+function HudClickMap::build(%this)
+{
+    if (Obj::get(%this, "built") == 1 || !HudKit::check()) {
+        return;
+    }
+    Obj::set(%this, "built", 1);
+    %name = Obj::get(%this, "name");
+    %pn = Obj::get(Obj::get(%this, "panel"), "name");
+    %x = Obj::get(%this, "x");
+    %y = Obj::get(%this, "y");
+    %w = Obj::get(%this, "w");
+    %h = Obj::get(%this, "h");
+    %cols = Obj::get(%this, "cols");
+    %rows = Obj::get(%this, "rows");
+    %image = Obj::get(%this, "image");
+    if ($HudKit::LabelMade[%name] != 1) {
+        $HudKit::LabelMade[%name] = 1;
+        %edge = HudKit::edgeColor();
+        HudKit::box(%pn, %name @ "A", %x, %y, %w, %h, "0.03 0.03 0.03", %edge);
+        if (String::len(%image) > 0) {
+            HudKit::picture(%pn, %name @ "I", %image);
+            %p = Control::getId(%name @ "I");
+            %p.position = (%x + 1) @ " " @ (%y + 1);
+            %p.extent = (%w - 2) @ " " @ (%h - 2);
+            HudKit::alpha(%name @ "I", 1);
+        }
+        else {
+            for (%i = 1; %i < %cols; %i++) {
+                HudKit::box(%pn, %name @ "LV" @ %i, %x + floor(%i * %w / %cols), %y + 1, 1, %h - 2, "0.16 0.16 0.16", "");
+            }
+            for (%j = 1; %j < %rows; %j++) {
+                HudKit::box(%pn, %name @ "LH" @ %j, %x + 1, %y + floor(%j * %h / %rows), %w - 2, 1, "0.16 0.16 0.16", "");
+            }
+        }
+        HudKit::box(%pn, %name @ "M", %x, %y, 0, 0, %edge, "0.9 0.9 0.9");
+        for (%j = 0; %j < %rows; %j++) {
+            for (%i = 0; %i < %cols; %i++) {
+                %b = newObject(%name @ "C" @ %i @ "_" @ %j, FearGui::FGUniversalButton, %x + floor(%i * %w / %cols), %y + floor(%j * %h / %rows), floor(%w / %cols) + 1, floor(%h / %rows) + 1);
+                HudKit::addChild(%pn, %name @ "C" @ %i @ "_" @ %j);
+                %b.active = "True";
+                %b.consoleCommand = "HudClickMap::clickAt(" @ %this @ ", " @ %i @ ", " @ %j @ ");";
+            }
+        }
+    }
+    HudClickMap::pick(%this, Obj::get(%this, "c"), Obj::get(%this, "r"));
+}
+
+// put the marker on a cell (-1 -1 for none). This does not call the onClick function.
+function HudClickMap::pick(%this, %c, %r)
+{
+    Obj::set(%this, "c", %c);
+    Obj::set(%this, "r", %r);
+    if (Obj::get(%this, "built") != 1) {
+        return;
+    }
+    %m = Control::getId(Obj::get(%this, "name") @ "M");
+    if (%c < 0 || %r < 0) {
+        %m.extent = "0 0";
+        return;
+    }
+    %cx = Obj::get(%this, "x") + floor((%c + 0.5) * Obj::get(%this, "w") / Obj::get(%this, "cols"));
+    %cy = Obj::get(%this, "y") + floor((%r + 0.5) * Obj::get(%this, "h") / Obj::get(%this, "rows"));
+    %m.position = (%cx - 4) @ " " @ (%cy - 4);
+    %m.extent = "8 8";
+}
+
+// "column row" of the marked cell, or "-1 -1"
+function HudClickMap::picked(%this)
+{
+    return Obj::get(%this, "c") @ " " @ Obj::get(%this, "r");
+}
+
+function HudClickMap::onClick(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+function HudClickMap::changed(%this)
+{
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), Obj::get(%this, "c"), Obj::get(%this, "r"));
+    }
+}
+
+function HudClickMap::clickAt(%this, %c, %r)
+{
+    HudClickMap::pick(%this, %c, %r);
+    HudKit::keyPick(%this);
+    HudClickMap::changed(%this);
+}
+
+// left and right keys: the next cell across
+function HudClickMap::step(%this, %dir)
+{
+    %c = Obj::get(%this, "c") + %dir;
+    %r = Obj::get(%this, "r");
+    if (%r < 0) {
+        %c = 0;
+        %r = 0;
+    }
+    if (%c < 0) { %c = 0; }
+    if (%c >= Obj::get(%this, "cols")) { %c = Obj::get(%this, "cols") - 1; }
+    HudClickMap::pick(%this, %c, %r);
+    HudClickMap::changed(%this);
+}
+
+// up and down keys: the next row; 0 past the top or bottom row, so the panel picks the next item
+function HudClickMap::upDown(%this, %dir)
+{
+    %c = Obj::get(%this, "c");
+    %r = Obj::get(%this, "r") + %dir;
+    if (Obj::get(%this, "r") < 0) {
+        %c = 0;
+        %r = 0;
+    }
+    if (%r < 0 || %r >= Obj::get(%this, "rows")) {
+        return 0;
+    }
+    HudClickMap::pick(%this, %c, %r);
+    HudClickMap::changed(%this);
+    return 1;
+}
+
+// picked by the keys: nothing extra is drawn, the marker shows where the keys are
+function HudClickMap::keyMark(%this, %on)
+{
+    Obj::set(%this, "mark", %on);
+}
+
+// ------------------------------------------------------------
+// HudSplit: two areas with a divider you can drag
+// ------------------------------------------------------------
+//   %s = Obj::named("Split", "HudSplit", %panel, 10, 30, "400 200", "side");   // x, y, "width height"
+//   %left  = HudSplit::pane(%s, 1);      // use these as the panel for labels, buttons, grids...
+//   %right = HudSplit::pane(%s, 2);      // their x and y count from the pane's own top left corner
+//   HudSplit::onResize(%s, "MyMod::fit", arg);   // MyMod::fit(arg, firstSize, secondSize)
+// "side" puts the panes left and right with an upright divider; "stack" puts them top and bottom.
+// Drag the divider (6 pixels), or use the left and right keys when it is picked. The first pane is
+// 120 pixels wide (or high) to begin with: HudSplit::setSize(%s, 200) changes that and
+// HudSplit::setMin(%s, 60, 60) sets the smallest size of each pane. What is in a pane does not stretch
+// by itself: your onResize function sets the sizes it wants (HudLabel::setSize).
+Class::create("HudSplit");
+
+function HudSplit::init(%this, %panel, %x, %y, %size, %mode)
+{
+    %w = getWord(%size, 0);
+    %h = getWord(%size, 1);
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitSplit" @ %this;
+    }
+    if (%mode != "stack") {
+        %mode = "side";
+    }
+    %pn = Obj::get(%panel, "name");
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "panel", %panel);
+    Obj::set(%this, "mode", %mode);
+    Obj::set(%this, "min1", 40);
+    Obj::set(%this, "min2", 40);
+    Obj::set(%this, "step", 20);
+    if (%mode == "side") {
+        Obj::set(%this, "size", 120);
+    }
+    else {
+        Obj::set(%this, "size", 60);
+    }
+    if (HudKit::check() && $HudKit::LabelMade[%name] != 1) {
+        $HudKit::LabelMade[%name] = 1;
+        HudKit::box(%pn, %name @ "D", %x, %y, 6, 6, "0.06 0.06 0.06", HudKit::edgeColor());
+        HudKit::box(%pn, %name @ "M", %x, %y, 2, 2, HudKit::edgeColor(), "");
+        newObject(%name @ "G", FearGui::HudCtrl, %x, %y, 6, 6);
+        HudKit::addChild(%pn, %name @ "G");
+    }
+    // the two areas are tabs with no page number: always showing (a split inside a tab hides with it)
+    %top = %panel;
+    if ($HudKit::IsTab[%pn] == 1) {
+        %top = Obj::get(%panel, "panel");
+    }
+    %a = Obj::named(%name @ "A", "HudTab", %panel, %y, "");
+    %b = Obj::named(%name @ "B", "HudTab", %panel, %y, "");
+    Obj::set(%a, "panel", %top);
+    Obj::set(%b, "panel", %top);
+    $HudKit::PageOf[Obj::get(%a, "name")] = $HudKit::PageOf[%pn];
+    $HudKit::PageOf[Obj::get(%b, "name")] = $HudKit::PageOf[%pn];
+    Obj::set(%this, "a", %a);
+    Obj::set(%this, "b", %b);
+    if ($HudKit::SplitIn[%this] != 1) {
+        $HudKit::SplitIn[%this] = 1;
+        $HudKit::Split[$HudKit::SplitN + 0] = %this;
+        $HudKit::SplitN = $HudKit::SplitN + 1;
+    }
+    if ($HudKit::SliderTick != 1) {
+        $HudKit::SliderTick = 1;
+        schedule("HudSlider::tick();", 0.03);
+    }
+    HudKit::keyItem(%panel, %this, "HudSplit::step", "HudSplit::mark");
+    HudSplit::setBounds(%this, %x, %y, %w, %h);
+}
+
+// the area (1 or 2): give it to labels, buttons and the other controls as their panel
+function HudSplit::pane(%this, %n)
+{
+    if (%n == 2) {
+        return Obj::get(%this, "b");
+    }
+    return Obj::get(%this, "a");
+}
+
+// where the split is and how big (a panel's onResize function can call this)
+function HudSplit::setBounds(%this, %x, %y, %w, %h)
+{
+    Obj::set(%this, "x", %x);
+    Obj::set(%this, "y", %y);
+    Obj::set(%this, "w", %w);
+    Obj::set(%this, "h", %h);
+    HudSplit::setSize(%this, Obj::get(%this, "size"));
+}
+
+// the first area's width (or height) in pixels, kept between the two smallest sizes
+function HudSplit::setSize(%this, %size)
+{
+    %total = Obj::get(%this, "w");
+    if (Obj::get(%this, "mode") == "stack") {
+        %total = Obj::get(%this, "h");
+    }
+    %size = floor(%size);
+    if (%size > %total - 6 - Obj::get(%this, "min2")) { %size = %total - 6 - Obj::get(%this, "min2"); }
+    if (%size < Obj::get(%this, "min1")) { %size = Obj::get(%this, "min1"); }
+    %old = Obj::get(%this, "size");
+    Obj::set(%this, "size", %size);
+    HudSplit::place(%this);
+    if (%size != %old || Obj::get(%this, "placed") != 1) {
+        Obj::set(%this, "placed", 1);
+        HudSplit::changed(%this);
+    }
+}
+
+function HudSplit::getSize(%this)
+{
+    return Obj::get(%this, "size");
+}
+
+// the smallest size of each area
+function HudSplit::setMin(%this, %min1, %min2)
+{
+    Obj::set(%this, "min1", %min1);
+    Obj::set(%this, "min2", %min2);
+    HudSplit::setSize(%this, Obj::get(%this, "size"));
+}
+
+function HudSplit::onResize(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+function HudSplit::changed(%this)
+{
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        %total = Obj::get(%this, "w");
+        if (Obj::get(%this, "mode") == "stack") {
+            %total = Obj::get(%this, "h");
+        }
+        Fn::call(%fn, Obj::get(%this, "arg"), Obj::get(%this, "size"), %total - 6 - Obj::get(%this, "size"));
+    }
+}
+
+// the two areas, the divider and its handle where the size says
+function HudSplit::place(%this)
+{
+    %name = Obj::get(%this, "name");
+    %x = Obj::get(%this, "x");
+    %y = Obj::get(%this, "y");
+    %w = Obj::get(%this, "w");
+    %h = Obj::get(%this, "h");
+    %s = Obj::get(%this, "size");
+    %a = Control::getId(Obj::get(Obj::get(%this, "a"), "name"));
+    %b = Control::getId(Obj::get(Obj::get(%this, "b"), "name"));
+    %d = Control::getId(%name @ "D");
+    %m = Control::getId(%name @ "M");
+    %g = Control::getId(%name @ "G");
+    if (Obj::get(%this, "mode") == "side") {
+        %a.position = %x @ " " @ %y;
+        %a.extent = %s @ " " @ %h;
+        %b.position = (%x + %s + 6) @ " " @ %y;
+        %b.extent = (%w - %s - 6) @ " " @ %h;
+        %d.position = (%x + %s) @ " " @ %y;
+        %d.extent = "6 " @ %h;
+        %m.position = (%x + %s + 2) @ " " @ (%y + floor(%h / 2) - 7);
+        %m.extent = "2 14";
+        %gp = (%x + %s) @ " " @ %y;
+        %ge = "6 " @ %h;
+    }
+    else {
+        %a.position = %x @ " " @ %y;
+        %a.extent = %w @ " " @ %s;
+        %b.position = %x @ " " @ (%y + %s + 6);
+        %b.extent = %w @ " " @ (%h - %s - 6);
+        %d.position = %x @ " " @ (%y + %s);
+        %d.extent = %w @ " 6";
+        %m.position = (%x + floor(%w / 2) - 7) @ " " @ (%y + %s + 2);
+        %m.extent = "14 2";
+        %gp = %x @ " " @ (%y + %s);
+        %ge = %w @ " 6";
+    }
+    if (Obj::get(%this, "ge") != %ge) {         // set only when it changed (setting it every time broke the drag)
+        Obj::set(%this, "ge", %ge);
+        %g.extent = %ge;
+    }
+    if (Obj::get(%this, "drag") != 1) {         // while dragged, the mouse places the handle
+        %g.position = %gp;
+        Obj::set(%this, "grab", %gp);
+    }
+}
+
+// the handle was dragged to %pos: keep it on its line and between the two smallest sizes, and set the size
+function HudSplit::dragged(%this, %pos)
+{
+    %x = Obj::get(%this, "x");
+    %y = Obj::get(%this, "y");
+    %gx = getWord(%pos, 0);
+    %gy = getWord(%pos, 1);
+    if (Obj::get(%this, "mode") == "side") {
+        %gy = %y;
+        %size = %gx - %x;
+    }
+    else {
+        %gx = %x;
+        %size = %gy - %y;
+    }
+    %total = Obj::get(%this, "w");
+    if (Obj::get(%this, "mode") == "stack") {
+        %total = Obj::get(%this, "h");
+    }
+    if (%size < Obj::get(%this, "min1")) { %size = Obj::get(%this, "min1"); }
+    if (%size > %total - 6 - Obj::get(%this, "min2")) { %size = %total - 6 - Obj::get(%this, "min2"); }
+    if (Obj::get(%this, "mode") == "side") { %gx = %x + %size; } else { %gy = %y + %size; }
+    if (%gx @ " " @ %gy != %pos) {
+        Control::getId(Obj::get(%this, "name") @ "G").position = %gx @ " " @ %gy;
+        Obj::set(%this, "dirty", 1);            // the mouse is off the handle: see HudSplit::settle
+    }
+    Obj::set(%this, "idle", 0);
+    Obj::set(%this, "grab", %gx @ " " @ %gy);
+    Obj::set(%this, "drag", 1);
+    HudSplit::setSize(%this, %size);
+    Obj::set(%this, "drag", 0);
+    HudKit::keyPick(%this);
+}
+
+// a handle that was pulled back by the script while the mouse was past its limit does not catch the
+// next press (checked in game); once it has been still for 8 ticks it is put in place again
+function HudSplit::settle(%this)
+{
+    %idle = Obj::get(%this, "idle") + 1;
+    Obj::set(%this, "idle", %idle);
+    if (%idle < 8) {
+        return;
+    }
+    Obj::set(%this, "dirty", 0);
+    Obj::set(%this, "idle", 0);
+    %g = Control::getId(Obj::get(%this, "name") @ "G");
+    %pos = Obj::get(%this, "grab");
+    %g.position = (getWord(%pos, 0) + 1) @ " " @ getWord(%pos, 1);
+    %g.position = %pos;
+}
+
+// left and right keys: the divider moves a step
+function HudSplit::step(%this, %dir)
+{
+    HudSplit::setSize(%this, Obj::get(%this, "size") + %dir * Obj::get(%this, "step"));
+}
+
+// picked by the keys: the divider's middle mark is white
+function HudSplit::mark(%this, %on)
+{
+    %m = Control::getId(Obj::get(%this, "name") @ "M");
+    if (%on == 1) {
+        %m.fillColor = "0.9 0.9 0.9";
+    }
+    else {
+        %m.fillColor = HudKit::edgeColor();
+    }
+}
+
+// ------------------------------------------------------------
+// HudTree: a table whose rows fold under their parents
+// ------------------------------------------------------------
+//   %t = Obj::named("Scripts", "HudTree", %panel, 10, 30, 340, 12);     // 12 rows show at once
+//   HudTree::addColumn(%t, "Name", 220);                                // the first column holds the tree
+//   HudTree::addColumn(%t, "Size", 90, "right");
+//   %dir  = HudTree::add(%t, "", "Modules", "");                        // "" for the top level
+//   %file = HudTree::add(%t, %dir, "Hud.cs", "12 KB");                  // a row under it
+//   HudTree::open(%t, %dir);
+//   HudTree::onSelect(%t, "MyMod::picked", arg);                        // MyMod::picked(arg, node)
+// It is a HudGrid underneath (its scroll bar, its look and its keys), refilled with the rows that
+// show whenever one is folded or unfolded. A row with rows under it shows "+" (folded) or "-"
+// (open) before its text, and each level is indented. Click a row with rows under it to fold or
+// unfold it; click any row to pick it. With the keys, up and down move, right unfolds (or goes to
+// the first row under it), left folds (or goes to the parent row). The headings only name the
+// columns: they do not sort. Nodes are numbered 0, 1, 2 in the order they were added.
+Class::create("HudTree");
+
+function HudTree::init(%this, %panel, %x, %y, %w, %rows)
+{
+    %name = Obj::newKey();
+    if (String::len(%name) == 0) {
+        %name = "HudKitTree" @ %this;
+    }
+    Obj::set(%this, "name", %name);
+    Obj::set(%this, "n", 0);
+    Obj::set(%this, "sel", -1);
+    %g = Obj::named(%name @ "Grid", "HudGrid", %panel, %x, %y, %w, %rows);
+    Obj::set(%this, "grid", %g);
+    HudGrid::setSortable(%g, 0);
+    HudGrid::onSelect(%g, "HudTree::picked", %this);
+    HudGrid::onClickRow(%g, "HudTree::clicked", %this);
+    HudGrid::onStepKeys(%g, "HudTree::key", %this);
+}
+
+// a column, as HudGrid::addColumn. The first one holds the tree (the indent and the + or -).
+function HudTree::addColumn(%this, %title, %w, %align)
+{
+    return HudGrid::addColumn(Obj::get(%this, "grid"), %title, %w, %align);
+}
+
+// a row under %parent ("" for the top level), with its text for each column (up to 6). It starts
+// folded. Returns its number.
+function HudTree::add(%this, %parent, %a0, %a1, %a2, %a3, %a4, %a5)
+{
+    %n = Obj::get(%this, "n");
+    Obj::set(%this, "n", %n + 1);
+    %p = "r";
+    %depth = 0;
+    if (String::len(%parent) > 0 && %parent != -1) {
+        %p = %parent;
+        %depth = $HudTree::Dep[%this @ "_" @ %parent] + 1;
+    }
+    %k = %this @ "_" @ %n;
+    $HudTree::Par[%k] = %p;
+    $HudTree::Dep[%k] = %depth;
+    $HudTree::Open[%k] = 0;
+    $HudTree::KidN[%k] = 0;
+    $HudTree::Txt[%k @ "_0"] = %a0;
+    $HudTree::Txt[%k @ "_1"] = %a1;
+    $HudTree::Txt[%k @ "_2"] = %a2;
+    $HudTree::Txt[%k @ "_3"] = %a3;
+    $HudTree::Txt[%k @ "_4"] = %a4;
+    $HudTree::Txt[%k @ "_5"] = %a5;
+    %i = $HudTree::KidN[%this @ "_" @ %p] + 0;
+    $HudTree::Kid[%this @ "_" @ %p @ "_" @ %i] = %n;
+    $HudTree::KidN[%this @ "_" @ %p] = %i + 1;
+    HudTree::later(%this);
+    return %n;
+}
+
+// no rows (the columns stay)
+function HudTree::clear(%this)
+{
+    Obj::set(%this, "n", 0);
+    Obj::set(%this, "sel", -1);
+    $HudTree::KidN[%this @ "_r"] = 0;
+    HudTree::later(%this);
+}
+
+function HudTree::setText(%this, %node, %col, %text)
+{
+    $HudTree::Txt[%this @ "_" @ %node @ "_" @ %col] = %text;
+    HudTree::later(%this);
+}
+
+function HudTree::getText(%this, %node, %col)
+{
+    return $HudTree::Txt[%this @ "_" @ %node @ "_" @ %col];
+}
+
+function HudTree::isOpen(%this, %node)
+{
+    return $HudTree::Open[%this @ "_" @ %node] == 1;
+}
+
+function HudTree::open(%this, %node)
+{
+    $HudTree::Open[%this @ "_" @ %node] = 1;
+    HudTree::later(%this);
+}
+
+function HudTree::close(%this, %node)
+{
+    $HudTree::Open[%this @ "_" @ %node] = 0;
+    HudTree::later(%this);
+}
+
+function HudTree::toggle(%this, %node)
+{
+    $HudTree::Open[%this @ "_" @ %node] = 1 - ($HudTree::Open[%this @ "_" @ %node] + 0);
+    HudTree::later(%this);
+}
+
+// unfold or fold every row that has rows under it
+function HudTree::openAll(%this)
+{
+    HudTree::setAll(%this, 1);
+}
+
+function HudTree::closeAll(%this)
+{
+    HudTree::setAll(%this, 0);
+}
+
+function HudTree::setAll(%this, %open)
+{
+    %n = Obj::get(%this, "n");
+    for (%i = 0; %i < %n; %i++) {
+        $HudTree::Open[%this @ "_" @ %i] = %open;
+    }
+    HudTree::later(%this);
+}
+
+// the picked row's number, or -1
+function HudTree::selected(%this)
+{
+    return Obj::get(%this, "sel");
+}
+
+// pick a row by its number: the rows above it unfold, and it scrolls into view. This does not call
+// the onSelect function.
+function HudTree::select(%this, %node)
+{
+    Obj::set(%this, "sel", %node);
+    %p = $HudTree::Par[%this @ "_" @ %node];
+    for (%k = 0; %k < 64 && String::len(%p) > 0 && %p != "r"; %k++) {
+        $HudTree::Open[%this @ "_" @ %p] = 1;
+        %p = $HudTree::Par[%this @ "_" @ %p];
+    }
+    HudTree::refresh(%this);
+}
+
+// HudTree::onSelect(%t, "MyMod::picked", arg): MyMod::picked(arg, node) runs when a click or a key picks a row
+function HudTree::onSelect(%this, %fn, %arg)
+{
+    Obj::set(%this, "fn", %fn);
+    Obj::set(%this, "arg", %arg);
+}
+
+// a change from a script refills once, a moment later
+function HudTree::later(%this)
+{
+    if (Obj::get(%this, "pending") != 1) {
+        Obj::set(%this, "pending", 1);
+        schedule("HudTree::refresh(" @ %this @ ");", 0.1);
+    }
+}
+
+// refill the grid with the rows that show (a row under a folded one is left out), and keep the
+// picked row picked and the scroll where it was
+function HudTree::refresh(%this)
+{
+    Obj::set(%this, "pending", 0);
+    %g = Obj::get(%this, "grid");
+    %top = Obj::get(%g, "top");
+    HudGrid::clear(%g);
+    Obj::set(%this, "vn", 0);
+    HudTree::walk(%this, "r");
+    Obj::set(%g, "top", %top);
+    HudGrid::select(%g, HudTree::rowOf(%this, Obj::get(%this, "sel")));
+}
+
+// add the rows under %p, and under each open one of them
+function HudTree::walk(%this, %p)
+{
+    %g = Obj::get(%this, "grid");
+    %kids = $HudTree::KidN[%this @ "_" @ %p] + 0;
+    for (%i = 0; %i < %kids; %i++) {
+        %n = $HudTree::Kid[%this @ "_" @ %p @ "_" @ %i];
+        %k = %this @ "_" @ %n;
+        %v = Obj::get(%this, "vn");
+        $HudTree::Vis[%this @ "_" @ %v] = %n;
+        Obj::set(%this, "vn", %v + 1);
+        HudGrid::addRow(%g, HudTree::label(%this, %n), $HudTree::Txt[%k @ "_1"], $HudTree::Txt[%k @ "_2"], $HudTree::Txt[%k @ "_3"], $HudTree::Txt[%k @ "_4"], $HudTree::Txt[%k @ "_5"]);
+        if ($HudTree::Open[%k] == 1) {
+            HudTree::walk(%this, %n);
+        }
+    }
+}
+
+// the first column's text: the indent, the + or - and the text
+function HudTree::label(%this, %node)
+{
+    %k = %this @ "_" @ %node;
+    %s = "";
+    for (%d = 0; %d < $HudTree::Dep[%k]; %d++) {
+        %s = %s @ "   ";
+    }
+    if ($HudTree::KidN[%k] > 0) {
+        if ($HudTree::Open[%k] == 1) {
+            %s = %s @ "- ";
+        }
+        else {
+            %s = %s @ "+ ";
+        }
+    }
+    else {
+        %s = %s @ "  ";
+    }
+    return %s @ $HudTree::Txt[%k @ "_0"];
+}
+
+// the row (place in the shown list) of a node, or -1 if it is not showing
+function HudTree::rowOf(%this, %node)
+{
+    %vn = Obj::get(%this, "vn");
+    for (%i = 0; %i < %vn; %i++) {
+        if ($HudTree::Vis[%this @ "_" @ %i] == %node) {
+            return %i;
+        }
+    }
+    return -1;
+}
+
+// the grid's row picked (by a click or a key)
+function HudTree::picked(%this, %row)
+{
+    %node = $HudTree::Vis[%this @ "_" @ %row];
+    Obj::set(%this, "sel", %node);
+    %fn = Obj::get(%this, "fn");
+    if (String::len(%fn) > 0) {
+        Fn::call(%fn, Obj::get(%this, "arg"), %node);
+    }
+}
+
+// the grid's row clicked with the mouse: a row with rows under it folds or unfolds
+function HudTree::clicked(%this, %row)
+{
+    %node = $HudTree::Vis[%this @ "_" @ %row];
+    if ($HudTree::KidN[%this @ "_" @ %node] > 0) {
+        HudTree::toggle(%this, %node);
+        HudTree::refresh(%this);
+    }
+}
+
+// left and right keys
+function HudTree::key(%this, %dir)
+{
+    %node = Obj::get(%this, "sel");
+    if (%node == -1) {
+        return;
+    }
+    %k = %this @ "_" @ %node;
+    %g = Obj::get(%this, "grid");
+    %row = HudTree::rowOf(%this, %node);
+    if (%dir == 1 && $HudTree::KidN[%k] > 0) {
+        if ($HudTree::Open[%k] != 1) {
+            $HudTree::Open[%k] = 1;
+            HudTree::refresh(%this);
+        }
+        else {
+            HudGrid::pick(%g, %row + 1);        // the first row under it
+        }
+        return;
+    }
+    if (%dir == -1) {
+        if ($HudTree::Open[%k] == 1) {
+            $HudTree::Open[%k] = 0;
+            HudTree::refresh(%this);
+        }
+        else if ($HudTree::Par[%k] != "r") {
+            HudGrid::pick(%g, HudTree::rowOf(%this, $HudTree::Par[%k]));
+        }
     }
 }
 
