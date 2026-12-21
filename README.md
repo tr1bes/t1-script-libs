@@ -85,6 +85,10 @@ Obj::new("Greeter");
 | `std.test` | checks (`Assert::equal`, ...) and named tests you can run, with a self-test for the libraries |
 | `std.textfit` | measure text in pixels, cut it or wrap it to fit |
 | `std.timer` | delayed and repeating calls, cooldowns |
+| `std.palette` | a command palette: press a key, type, press Enter (needs std.hud and std.menu) |
+| `std.hudaccordion` | stacked sections with headers you click to open and close |
+| `std.hudchart` | a line chart with a left axis, grid lines and a legend you can click |
+| `std.hudwindow` | a dialog over a dimmed screen (`HudModal`) and a panel that slides in from an edge (`HudDrawer`) |
 | `std.toast` | short messages that stack on screen and fade (needs the HUD manager) |
 | `std.trace` | print every call to a function with its arguments and result |
 | `std.watch` | call a function when a variable changes |

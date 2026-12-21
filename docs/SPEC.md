@@ -214,9 +214,9 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudList::add, clear, get and count](#hudlistadd-clear-get-and-count)
   - [HudList::onPick](#hudlistonpick)
   - [Obj::named HudSegment](#objnamed-hudsegment)
-- [HudSegment::set, get and onChange](#hudsegmentset-get-and-onchange)
-- [Obj::named HudStepper](#objnamed-hudstepper)
-- [HudStepper::setRange, set, get and onChange](#hudsteppersetrange-set-get-and-onchange)
+  - [HudSegment::set, get and onChange](#hudsegmentset-get-and-onchange)
+  - [Obj::named HudStepper](#objnamed-hudstepper)
+  - [HudStepper::setRange, set, get and onChange](#hudsteppersetrange-set-get-and-onchange)
 - [Obj::named HudGraph](#objnamed-hudgraph)
   - [HudGraph::add](#hudgraphadd)
   - [HudGraph::setRange, setLabel and clear](#hudgraphsetrange-setlabel-and-clear)
@@ -241,6 +241,7 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudTree::setText and getText](#hudtreesettext-and-gettext)
   - [HudTree::clear and refresh](#hudtreeclear-and-refresh)
   - [HudGrid::setSortable](#hudgridsetsortable)
+  - [HudGrid::setFilter, addFilter and shown](#hudgridsetfilter-addfilter-and-shown)
   - [HudGrid::onClickRow](#hudgridonclickrow)
   - [HudGrid::onStepKeys](#hudgridonstepkeys)
   - [HudTree](#hudtree)
@@ -501,6 +502,35 @@ A note on the examples: `%name` variables only last for one function or one type
 - [std.timer: running a plain function on a timer](#stdtimer-running-a-plain-function-on-a-timer)
   - [Timer::run](#timerrun)
   - [Timer::stop](#timerstop)
+- [std.palette: a command palette](#stdpalette-a-command-palette)
+  - [Palette::add](#paletteadd)
+  - [Palette::bind](#palettebind)
+  - [Palette::open, close and toggle](#paletteopen-close-and-toggle)
+  - [Palette::clear](#paletteclear)
+- [std.hudaccordion: sections you open and close](#stdhudaccordion-sections-you-open-and-close)
+  - [Obj::named HudAccordion](#objnamed-hudaccordion)
+  - [HudAccordion::add](#hudaccordionadd)
+  - [HudAccordion::open, close and toggle](#hudaccordionopen-close-and-toggle)
+  - [HudAccordion::setSingle](#hudaccordionsetsingle)
+  - [HudAccordion::onToggle](#hudaccordionontoggle)
+- [std.hudchart: a line chart with axes and a legend](#stdhudchart-a-line-chart-with-axes-and-a-legend)
+  - [Obj::named HudChart](#objnamed-hudchart)
+  - [HudChart::addSeries](#hudchartaddseries)
+  - [HudChart::add and push](#hudchartadd-and-push)
+  - [HudChart::setRange](#hudchartsetrange)
+  - [HudChart::setXAxis](#hudchartsetxaxis)
+  - [HudChart::clear](#hudchartclear)
+  - [HudChart::setStep](#hudchartsetstep)
+- [std.hudwindow: dialogs and drawers](#stdhudwindow-dialogs-and-drawers)
+  - [Obj::named HudModal](#objnamed-hudmodal)
+  - [HudModal::show and hide](#hudmodalshow-and-hide)
+  - [HudModal::setText and setTitle](#hudmodalsettext-and-settitle)
+  - [HudModal::addButton](#hudmodaladdbutton)
+  - [HudModal::setDismiss and onClose](#hudmodalsetdismiss-and-onclose)
+  - [HudModal::panel](#hudmodalpanel)
+  - [Obj::named HudDrawer](#objnamed-huddrawer)
+  - [HudDrawer::open, close and toggle](#huddraweropen-close-and-toggle)
+  - [HudDrawer::panel](#huddrawerpanel)
 - [std.toast: short messages on screen](#stdtoast-short-messages-on-screen)
   - [Toast::show](#toastshow)
   - [Toast::clear](#toastclear)
@@ -2289,7 +2319,7 @@ HudSegment::add(%g, "Night");
 HudSegment::add(%g, "Auto");
 ```
 
-### HudSegment::set, get and onChange
+#### HudSegment::set, get and onChange
 
 `HudSegment::set(%seg, number or "label")`, `HudSegment::get(%seg)`, `HudSegment::getLabel(%seg)` and `HudSegment::onChange(%seg, "Function", arg)`
 
@@ -2299,7 +2329,7 @@ HudSegment::add(%g, "Auto");
 HudSegment::onChange(%g, "MyMod::view", "");
 ```
 
-### Obj::named HudStepper
+#### Obj::named HudStepper
 
 `Obj::named("MyCount", "HudStepper", %panel, x, y, width)`
 
@@ -2310,7 +2340,7 @@ A number with a `-` button and a `+` button. It starts at 0 with the range 0 to 
 HudStepper::setRange(%c, 0, 10, 1);
 ```
 
-### HudStepper::setRange, set, get and onChange
+#### HudStepper::setRange, set, get and onChange
 
 `HudStepper::setRange(%stepper, min, max, step)`, `HudStepper::set(%stepper, value)`, `HudStepper::get(%stepper)` and `HudStepper::onChange(%stepper, "Function", arg)`
 
@@ -2591,6 +2621,17 @@ Make the headings plain names: a click on one no longer sorts. `HudTree` does th
 
 ```
 HudGrid::setSortable(%g, 0);
+```
+
+#### HudGrid::setFilter, addFilter and shown
+
+`HudGrid::setFilter(%grid, "text")`, `HudGrid::getFilter(%grid)`, `HudGrid::addFilter(%grid)` and `HudGrid::shown(%grid)`
+
+Show only the rows that have this text in any column (capitals do not matter). `""` shows every row again. `addFilter` puts a text box above the grid that sets the filter as you type: leave 22 pixels free above the grid's y (a grid with no heading row puts the box just inside its top instead). Sorting, the picked row and the scroll bar work on the rows that show. Row numbers do not change, so `onSelect` and `getCell` still mean the same row. `shown` is how many rows show now; `count` is all of them.
+
+```
+HudGrid::addFilter(%g);
+HudGrid::setFilter(%g, "ana");
 ```
 
 #### HudGrid::onClickRow
@@ -5331,6 +5372,307 @@ Timer::stop("MyMod::tick");
 ```
 
 ---
+
+### std.palette: a command palette
+
+Press a key, type a few letters, press Enter. It lists the commands you add, narrows the list as you type, and runs the one picked. It is built from the `std.hud` list and text box and needs `std.menu` for the key.
+
+```
+import("std.palette");
+Palette::add("Reload HUD", "MyMod::reload");
+Palette::add("Night mode", "MyMod::mode", "night", "Mode");
+Palette::bind("p");
+```
+
+Click the text box and type: only the commands with those letters in their name or group show (capitals do not matter) and the first one is picked. Enter runs the picked command and closes the palette; a click on a line runs that line. Esc gives the keys back to the game and leaves the palette open.
+
+#### Palette::add
+
+`Palette::add("text", "Function", arg, "group")`
+
+Add a command. `Function(arg)` runs when it is chosen. The group is optional and shows at the right.
+
+```
+Palette::add("Say good game", "MyMod::say", "gg", "Chat");
+```
+
+#### Palette::bind
+
+`Palette::bind("key")`
+
+The key that opens and closes the palette.
+
+```
+Palette::bind("p");
+```
+
+#### Palette::open, close and toggle
+
+`Palette::open()`, `Palette::close()` and `Palette::toggle()`
+
+Open it from your own code. Opening clears the text box and picks the first command.
+
+```
+Palette::open();
+```
+
+#### Palette::clear
+
+`Palette::clear()`
+
+Forget every command.
+
+```
+Palette::clear();
+```
+
+### std.hudaccordion: sections you open and close
+
+Stacked sections, each with a header you click to open or close it. It is built from `std.hud` boxes and labels, in the theme's colors.
+
+```
+import("std.hudaccordion");
+```
+
+Each section's content is its own area, used like a tab: pass it where a control asks for its panel, and its x and y count from the top left corner of the area under the header. When a section closes the ones below it move up; when one opens they move down. All sections start closed, and the panel's minimize button and tabs leave a closed section closed. Sections are cut at the bottom of the panel, so leave room for the open ones.
+
+#### Obj::named HudAccordion
+
+`Obj::named("Opts", "HudAccordion", %panel, x, y, width)`
+
+Make the accordion. Headers are 20 pixels high, 2 apart, and the width is the same for every section.
+
+```
+%a = Obj::named("Opts", "HudAccordion", %panel, 14, 34, 250);
+```
+
+#### HudAccordion::add
+
+`HudAccordion::add(%accordion, "title", height)`
+
+Add a section; `height` is the height of its content area. Returns the area, to use as the panel of the controls inside it.
+
+```
+%video = HudAccordion::add(%a, "Video", 60);
+Obj::named("Fov", "HudSlider", %video, 4, 4, 200, "60 120");
+```
+
+#### HudAccordion::open, close and toggle
+
+`HudAccordion::open(%accordion, "title")`, `HudAccordion::close(%accordion, "title")`, `HudAccordion::toggle(%accordion, "title")` and `HudAccordion::isOpen(%accordion, "title")`
+
+A section by its title or its number (from 0). A click on a header does `toggle`.
+
+```
+HudAccordion::open(%a, "Video");
+```
+
+#### HudAccordion::setSingle
+
+`HudAccordion::setSingle(%accordion, 1)`
+
+With 1, opening a section closes the others, so only one shows at a time.
+
+```
+HudAccordion::setSingle(%a, 1);
+```
+
+#### HudAccordion::onToggle
+
+`HudAccordion::onToggle(%accordion, "Function", arg)`
+
+`Function(arg, title, open)` runs when a section opens or closes, with `open` 1 or 0. With `setSingle` it runs for the one that closed too.
+
+```
+HudAccordion::onToggle(%a, "MyMod::folded", "");
+```
+
+### std.hudchart: a line chart with axes and a legend
+
+A line chart for numbers that change over time: a left axis with the bottom, middle and top of the range, grid lines, a caption at each end under the plot, and a legend that hides and shows lines when you click a name. It is built from `std.hud` boxes and labels, in the theme's colors.
+
+```
+import("std.hudchart");
+```
+
+Each number moves the lines one step left; the newest is at the right. The lines are drawn as steps: a flat piece for each number with a riser to the next, 4 pixels apart. Up to six lines. Without a range the bottom is 0 and the top is the biggest number showing, rounded up to 1, 2 or 5 times a power of ten.
+
+#### Obj::named HudChart
+
+`Obj::named("Fps", "HudChart", %panel, x, y, width, height)`
+
+Make the chart. The left axis takes 34 pixels, and under the plot there is a row for the captions and one for the legend, so the plot is 36 pixels shorter than the height.
+
+```
+%c = Obj::named("Fps", "HudChart", %panel, 20, 40, 260, 140);
+```
+
+#### HudChart::addSeries
+
+`HudChart::addSeries(%chart, "name", "color")`
+
+Add a line. The color is hex like `#e08030` or `"r g b"`; leave it out to take the next one in the set (the theme's frame color first). Returns the line's number, from 0. Add every line before the first number.
+
+```
+HudChart::addSeries(%c, "Ping", "#e08030");
+HudChart::addSeries(%c, "Fps");
+```
+
+#### HudChart::add and push
+
+`HudChart::add(%chart, "name" or number, value)` and `HudChart::push(%chart, "v0 v1 v2")`
+
+`add` gives one number to one line. `push` gives one number to every line at once, in the order they were added; use it when the numbers come together.
+
+```
+HudChart::add(%c, "Ping", 42);
+HudChart::push(%c, "42 61");
+```
+
+#### HudChart::setRange
+
+`HudChart::setRange(%chart, "min max")`
+
+Fix the bottom and top. `""` goes back to fitting the data. A number outside the range is drawn at the edge.
+
+```
+HudChart::setRange(%c, "0 100");
+```
+
+#### HudChart::setXAxis
+
+`HudChart::setXAxis(%chart, "left", "right")`
+
+The two captions under the plot.
+
+```
+HudChart::setXAxis(%c, "30 s ago", "now");
+```
+
+#### HudChart::clear
+
+`HudChart::clear(%chart)`
+
+Forget every number. The lines and the legend stay.
+
+```
+HudChart::clear(%c);
+```
+
+#### HudChart::setStep
+
+`HudChart::setStep(%chart, pixels)`
+
+The distance between numbers (4 by default; at least 2). Call it before the first line is added: it decides how many numbers fit.
+
+```
+HudChart::setStep(%c, 3);
+```
+
+### std.hudwindow: dialogs and drawers
+
+A dialog over a dimmed screen (`HudModal`) and a panel that slides in from an edge (`HudDrawer`). Both are built from `std.hud` panels.
+
+```
+import("std.hudwindow");
+```
+
+A modal covers the whole screen with a dimmed panel that takes every click, so nothing under it can be clicked until it closes. A drawer slides in over the game from its edge and slides back out.
+
+#### Obj::named HudModal
+
+`Obj::named("Sure", "HudModal", width, height, "title")`
+
+Make a dialog. It starts hidden.
+
+```
+%m = Obj::named("Sure", "HudModal", 300, 140, "Delete this?");
+HudModal::setText(%m, "This cannot be undone.");
+HudModal::addButton(%m, "Delete", "MyMod::delete", 3);
+HudModal::addButton(%m, "Cancel");
+HudModal::show(%m);
+```
+
+#### HudModal::show and hide
+
+`HudModal::show(%modal)`, `HudModal::hide(%modal)` and `HudModal::isOpen(%modal)`
+
+Open the dialog in the middle of the screen, or close it. Showing it turns the mouse cursor on.
+
+```
+HudModal::show(%m);
+```
+
+#### HudModal::setText and setTitle
+
+`HudModal::setText(%modal, "text")` and `HudModal::setTitle(%modal, "title")`
+
+The message in the dialog (it wraps) and its title.
+
+```
+HudModal::setText(%m, "Really delete the thing?");
+```
+
+#### HudModal::addButton
+
+`HudModal::addButton(%modal, "label", "Function", arg)`
+
+A button at the bottom right. The first one added is the right-most and is filled. `Function(arg)` runs after the dialog has closed, so it may open another one. With no function the button just closes the dialog.
+
+```
+HudModal::addButton(%m, "Cancel");
+```
+
+#### HudModal::setDismiss and onClose
+
+`HudModal::setDismiss(%modal, 1)` and `HudModal::onClose(%modal, "Function", arg)`
+
+`setDismiss` makes a click on the dimmed screen close the dialog. `Function(arg)` runs when the dialog is closed with the x in its corner or by that click, but not when a button closes it.
+
+```
+HudModal::setDismiss(%m, 1);
+```
+
+#### HudModal::panel
+
+`HudModal::panel(%modal)`
+
+The panel inside the dialog, so you can add your own controls to it (the content starts about 30 pixels down).
+
+```
+%p = HudModal::panel(%m);
+```
+
+#### Obj::named HudDrawer
+
+`Obj::named("Side", "HudDrawer", "edge", size)`
+
+A panel on an edge of the screen: `"left"`, `"right"`, `"top"` or `"bottom"`. The size is its width for left and right, or its height for top and bottom; it fills the rest of that edge. It starts shut.
+
+```
+%d = Obj::named("Side", "HudDrawer", "right", 220);
+HudPanel::setTitle(HudDrawer::panel(%d), "Players");
+```
+
+#### HudDrawer::open, close and toggle
+
+`HudDrawer::open(%drawer)`, `HudDrawer::close(%drawer)`, `HudDrawer::toggle(%drawer)` and `HudDrawer::isOpen(%drawer)`
+
+Slide it in or out. The x in its corner slides it out too.
+
+```
+HudDrawer::toggle(%d);
+```
+
+#### HudDrawer::panel
+
+`HudDrawer::panel(%drawer)`
+
+The panel to put your controls in.
+
+```
+%p = HudDrawer::panel(%d);
+```
 
 ### std.toast: short messages on screen
 
