@@ -191,8 +191,12 @@ def write_helpdocs(libs, problems):
         if lid != "lib" and not os.path.isdir(ROOT + "config/libs/" + lid):
             problems.append("START-HERE.md has a section for %s, but there is no folder config/libs/%s" % (lid, lid))
             continue
+        text = make_helpdoc(lid, entries)
+        for n, line in enumerate(text.splitlines(), 1):
+            if any(ord(ch) > 127 for ch in line):       # the game's script parser stops at a character like x or an em dash
+                problems.append("%s helpdoc.cs line %d has a non-ASCII character; use plain ASCII in START-HERE.md" % (lid, n))
         with open(helpdoc_path(lid), "w", newline="") as f:
-            f.write(make_helpdoc(lid, entries))
+            f.write(text)
         total += 1
     # a library folder with no section has no help: say so, and remove a stale file
     for lib in sorted(os.listdir(ROOT + "config/libs")):

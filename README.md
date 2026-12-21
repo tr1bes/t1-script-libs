@@ -87,6 +87,9 @@ Obj::new("Greeter");
 | `std.timer` | delayed and repeating calls, cooldowns |
 | `std.palette` | a command palette: press a key, type, press Enter (needs std.hud and std.menu) |
 | `std.hudaccordion` | stacked sections with headers you click to open and close |
+| `std.hudmenubar` | a menu bar with drop-down menus and submenus |
+| `std.chattabs` | tabs on the game's chat box, with unread counts |
+| `std.huddock` | panels that share the screen edges and snap to them |
 | `std.hudchart` | a line chart with a left axis, grid lines and a legend you can click |
 | `std.hudwindow` | a dialog over a dimmed screen (`HudModal`) and a panel that slides in from an edge (`HudDrawer`) |
 | `std.toast` | short messages that stack on screen and fade (needs the HUD manager) |

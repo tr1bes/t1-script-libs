@@ -234,6 +234,9 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudTree::select and selected](#hudtreeselect-and-selected)
   - [HudTree::setText and getText](#hudtreesettext-and-gettext)
   - [HudTree::clear and refresh](#hudtreeclear-and-refresh)
+  - [HudTree::setSortable and sort](#hudtreesetsortable-and-sort)
+  - [HudTree::setRollup](#hudtreesetrollup)
+  - [HudTree::setFilter and addFilter](#hudtreesetfilter-and-addfilter)
   - [HudGrid::setSortable](#hudgridsetsortable)
   - [HudGrid::setFilter, addFilter and shown](#hudgridsetfilter-addfilter-and-shown)
   - [HudGrid::onClickRow](#hudgridonclickrow)
@@ -506,6 +509,21 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudAccordion::open, close and toggle](#hudaccordionopen-close-and-toggle)
   - [HudAccordion::setSingle](#hudaccordionsetsingle)
   - [HudAccordion::onToggle](#hudaccordionontoggle)
+- [std.hudmenubar: a menu bar with drop-down menus](#stdhudmenubar-a-menu-bar-with-drop-down-menus)
+  - [Obj::named HudMenuBar](#objnamed-hudmenubar)
+  - [HudMenuBar::add](#hudmenubaradd)
+  - [HudMenuBar::close](#hudmenubarclose)
+- [std.chattabs: tabs on the chat](#stdchattabs-tabs-on-the-chat)
+  - [ChatTabs::show and hide](#chattabsshow-and-hide)
+  - [ChatTabs::addTab](#chattabsaddtab)
+  - [ChatTabs::select](#chattabsselect)
+  - [ChatTabs::count, unread and clear](#chattabscount-unread-and-clear)
+- [std.huddock: panels that share the edges of the screen](#stdhuddock-panels-that-share-the-edges-of-the-screen)
+  - [Obj::named HudDock](#objnamed-huddock)
+  - [HudDock::add](#huddockadd)
+  - [HudDock::allowSnap and setSnap](#huddockallowsnap-and-setsnap)
+  - [HudDock::setSize, undock and isDocked](#huddocksetsize-undock-and-isdocked)
+  - [HudDock::layout](#huddocklayout)
 - [std.hudchart: a line chart with axes and a legend](#stdhudchart-a-line-chart-with-axes-and-a-legend)
   - [Obj::named HudChart](#objnamed-hudchart)
   - [HudChart::addSeries](#hudchartaddseries)
@@ -1855,7 +1873,7 @@ HudSlider::setStep(%s, 5);
 
 `Obj::named("MyGrid", "HudGrid", %panel, x, y, width, rows)`
 
-A table: a row of headings, then `rows` lines of 16 pixels, with a scroll bar on the right (it is 21 + rows × 16 + 4 pixels high). Click a heading to sort by it, and click it again to reverse it. Click a row to pick it. Drag the scroll bar, or click above or below it to go a page. In a panel opened with `KeyMenu::claimPanel`, up and down move the picked row and left and right go a page. Text that does not fit ends in `...`. It can hold any number of rows, but only the rows that show are drawn. Add every column before the first row.
+A table: a row of headings, then `rows` lines of 16 pixels, with a scroll bar on the right (it is 21 + rows * 16 + 4 pixels high). Click a heading to sort by it, and click it again to reverse it. Click a row to pick it. Drag the scroll bar, or click above or below it to go a page. In a panel opened with `KeyMenu::claimPanel`, up and down move the picked row and left and right go a page. Text that does not fit ends in `...`. It can hold any number of rows, but only the rows that show are drawn. Add every column before the first row.
 
 ```
 %g = Obj::named("Players", "HudGrid", %panel, 10, 30, 340, 12);
@@ -2601,6 +2619,38 @@ Remove every row (the columns stay), and draw now instead of a moment later. You
 
 ```
 HudTree::clear(%t);
+```
+
+### HudTree::setSortable and sort
+
+`HudTree::setSortable(%tree, 1)` and `HudTree::sort(%tree, column, "up" or "down")`
+
+Let a click on a heading sort the tree, or sort it from a script. Rows keep their parents: only the order among the rows under each parent changes. A column of numbers sorts as numbers. A second click on the same heading reverses it.
+
+```
+HudTree::setSortable(%t, 1);
+HudTree::sort(%t, 1, "down");
+```
+
+### HudTree::setRollup
+
+`HudTree::setRollup(%tree, column)`
+
+A row that has rows under it shows the sum of what is under it in that column, added up through every level. The numbers are plain numbers, so use it for sizes, counts and scores. The column counts from 0, and the first column (the tree itself) cannot be rolled up. Sorting by a rolled-up column uses the sums.
+
+```
+HudTree::setRollup(%t, 1);
+```
+
+### HudTree::setFilter and addFilter
+
+`HudTree::setFilter(%tree, "text")`, `HudTree::getFilter(%tree)` and `HudTree::addFilter(%tree)`
+
+Show only the rows with that text in any column (capitals do not matter), with their parents above them opened so you can see where they sit. `""` brings the tree back as it was. `addFilter` puts a text box above the tree that does this as you type: leave 22 pixels free above the tree's y.
+
+```
+HudTree::addFilter(%t);
+HudTree::setFilter(%t, "hud");
 ```
 
 ### HudGrid::setSortable
@@ -5505,6 +5555,164 @@ HudAccordion::setSingle(%a, 1);
 
 ```
 HudAccordion::onToggle(%a, "MyMod::folded", "");
+```
+
+---
+
+## std.hudmenubar: a menu bar with drop-down menus
+
+A row of menu names; click one and its items drop down, with submenus to the side. It is built from `std.hud` boxes and lists, in the theme's colors.
+
+```
+import("std.hudmenubar");
+```
+
+There is no hover: click a name to open its menu, and click it again to close it. A click anywhere else closes the menus too. Menus open over everything below them and are not cut off at the edge of the panel.
+
+### Obj::named HudMenuBar
+
+`Obj::named("Bar", "HudMenuBar", %panel, x, y)`
+
+The bar's names go along from `x`, 20 pixels high. It starts empty; add items, then use it.
+
+```
+%m = Obj::named("Bar", "HudMenuBar", %panel, 14, 30);
+```
+
+### HudMenuBar::add
+
+`HudMenuBar::add(%bar, "Menu/Item", "Function", arg)`
+
+Add an item by its path: the menu's name, then the item, then (for a submenu) its item, up to three names separated by `/`. A name that is already there is reused, so adding `File/Open` and `File/Quit` makes one File menu. An item with items under it opens them to the side; any other item runs `Function(arg)` and closes the menus. Add every item before the first click.
+
+```
+HudMenuBar::add(%m, "File/Open", "MyMod::open");
+HudMenuBar::add(%m, "File/Recent/Map one", "MyMod::recent", "one");
+```
+
+### HudMenuBar::close
+
+`HudMenuBar::close(%bar)`
+
+Close whatever is open.
+
+```
+HudMenuBar::close(%m);
+```
+
+---
+
+## std.chattabs: tabs on the chat
+
+Tabs on the game's own chat box, with unread counts. Every message the game gets is also kept by type, so each tab can show its own kind of line. The tabs and the list for the other tabs live in one panel that is sent behind the game's HUDs, so the game's chat box stays on top of it (and stays untouched on the All tab).
+
+```
+import("std.chattabs");
+```
+
+Needs your HUD manager script (the one with Hud::New), like `std.hud`.
+
+### ChatTabs::show and hide
+
+`ChatTabs::show()` and `ChatTabs::hide()`
+
+Put tabs on top of the game's own chat box, or take them away and give the chat box back. The tabs start as All (the game's own chat box, untouched), Chat, Team and Server. The tab strip is as wide as the chat box: if the chat box is too narrow for the tabs it is made wider (and moved left if it would run off the screen). The tabs follow the chat box when it is moved or resized.
+
+```
+ChatTabs::show();
+```
+
+### ChatTabs::addTab
+
+`ChatTabs::addTab("name", "types", "contains")`
+
+Add a tab. The types are the game's message type numbers it takes, as words (`"2 3"`), or `""` for any: 0 system, 1 game, 2 chat, 3 team chat, 4 command. The text is something a line must contain (capitals do not matter), or `""` for none. Adding a name that exists changes nothing. Returns the tab's number.
+
+```
+ChatTabs::addTab("Mentions", "", "alex");
+ChatTabs::addTab("Team talk", "3", "");
+```
+
+### ChatTabs::select
+
+`ChatTabs::select("name")`
+
+Show a tab by name or number. All shows the game's own chat box; any other tab hides it and draws the matching lines in the same place, wrapped to fit, newest at the bottom (it keeps following the bottom unless you scrolled up). A tab you are not looking at counts new lines in its name, like `Team (3)`; opening it clears the count.
+
+```
+ChatTabs::select("Team");
+```
+
+### ChatTabs::count, unread and clear
+
+`ChatTabs::count("name")`, `ChatTabs::unread("name")` and `ChatTabs::clear()`
+
+How many lines a tab holds and how many are new since you opened it (-1 for a tab that does not exist), and forget every line. It keeps the last 300 lines. `ChatTabs::feed(type, "text")` gives it a line by hand, for tests.
+
+```
+echo(ChatTabs::unread("Team"));
+```
+
+---
+
+## std.huddock: panels that share the edges of the screen
+
+Panels that sit against the edges of the screen (or of an area) and share it, with a center panel that takes what is left. A panel you drag far from its place leaves the dock, and one you leave near an edge docks there. It uses `HudPanel::setSize`, so give each panel a titled frame (shaded 2), and `HudPanel::onResize` if what is inside should follow.
+
+```
+import("std.huddock");
+```
+
+### Obj::named HudDock
+
+`Obj::named("Main", "HudDock", x, y, width, height)`
+
+The area the panels share. With `0, 0, 0, 0` it is the whole screen.
+
+```
+%d = Obj::named("Main", "HudDock", 0, 0, 0, 0);
+```
+
+### HudDock::add
+
+`HudDock::add(%dock, %panel, "edge", size)`
+
+Dock a panel. The edge is `"left"`, `"right"`, `"top"`, `"bottom"` or `"center"`. The size is the width for left and right and the height for top and bottom; the center ignores it. Top and bottom panels run the full width of the area; left and right panels fill what is between them; the center gets the rest. Several panels on one edge sit side by side in the order they were added. A panel cannot be smaller than 150 by 60.
+
+```
+HudDock::add(%d, %players, "left", 200);
+HudDock::add(%d, %log, "bottom", 120);
+HudDock::add(%d, %map, "center", 0);
+```
+
+### HudDock::allowSnap and setSnap
+
+`HudDock::allowSnap(%dock, %panel)` and `HudDock::setSnap(%dock, pixels)`
+
+A floating panel that docks itself to the nearest edge when you leave it within 20 pixels of one (change the distance with `setSnap`). It keeps its size: its width for left and right, its height for top and bottom. The check runs every quarter of a second while the mouse cursor is on.
+
+```
+HudDock::allowSnap(%d, %tools);
+```
+
+### HudDock::setSize, undock and isDocked
+
+`HudDock::setSize(%dock, %panel, size)`, `HudDock::undock(%dock, %panel)` and `HudDock::isDocked(%dock, %panel)`
+
+A new width or height for a docked panel, take a panel out of the dock where it stands, and ask whether it is docked.
+
+```
+HudDock::setSize(%d, %players, 240);
+```
+
+### HudDock::layout
+
+`HudDock::layout(%dock)`
+
+Place every docked panel again. The dock does this itself whenever something changes; call it after the screen size changes.
+
+```
+HudDock::layout(%d);
 ```
 
 ---
