@@ -173,12 +173,65 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudSlider::set and get](#hudsliderset-and-get)
   - [HudSlider::onChange](#hudslideronchange)
   - [HudSlider::setStep](#hudslidersetstep)
+  - [Obj::named HudGrid](#objnamed-hudgrid)
+  - [HudGrid::addColumn](#hudgridaddcolumn)
+  - [HudGrid::addRow](#hudgridaddrow)
+  - [HudGrid::setCell and getCell](#hudgridsetcell-and-getcell)
+  - [HudGrid::sort](#hudgridsort)
+  - [HudGrid::onSelect](#hudgridonselect)
+  - [HudGrid::select and selected](#hudgridselect-and-selected)
+  - [HudGrid::count and clear](#hudgridcount-and-clear)
+  - [HudGrid::scrollTo](#hudgridscrollto)
+  - [HudGrid::refresh](#hudgridrefresh)
+  - [Obj::named HudToggle](#objnamed-hudtoggle)
+  - [HudToggle::set and get](#hudtoggleset-and-get)
+  - [Obj::named HudRadio](#objnamed-hudradio)
+  - [HudRadio::add](#hudradioadd)
+  - [HudRadio::set, get and getLabel](#hudradioset-get-and-getlabel)
+  - [HudRadio::onChange](#hudradioonchange)
+  - [Obj::named HudPad](#objnamed-hudpad)
+  - [HudPad::setRange](#hudpadsetrange)
+  - [HudPad::set, getX and getY](#hudpadset-getx-and-gety)
+  - [HudPad::onChange](#hudpadonchange)
+  - [Obj::named HudDial](#objnamed-huddial)
+  - [HudDial::set and get](#huddialset-and-get)
+  - [HudDial::setLabel](#huddialsetlabel)
+  - [HudDial::onChange and setStep](#huddialonchange-and-setstep)
+  - [Obj::named HudGraph](#objnamed-hudgraph)
+  - [HudGraph::add](#hudgraphadd)
+  - [HudGraph::setRange, setLabel and clear](#hudgraphsetrange-setlabel-and-clear)
+  - [Obj::named HudClickMap](#objnamed-hudclickmap)
+  - [HudClickMap::setCells and setImage](#hudclickmapsetcells-and-setimage)
+  - [HudClickMap::pick, picked and onClick](#hudclickmappick-picked-and-onclick)
+  - [Obj::named HudSplit](#objnamed-hudsplit)
+  - [HudSplit::pane](#hudsplitpane)
+  - [HudSplit::setSize, getSize and setMin](#hudsplitsetsize-getsize-and-setmin)
+  - [HudSplit::onResize](#hudsplitonresize)
+  - [HudSplit::setBounds](#hudsplitsetbounds)
+  - [HudPanel::resizable](#hudpanelresizable)
+  - [HudPanel::onResize](#hudpanelonresize)
+  - [HudPanel::setSize](#hudpanelsetsize)
+  - [HudLabel::setSize](#hudlabelsetsize)
+  - [Obj::named HudTree](#objnamed-hudtree)
+  - [HudTree::addColumn](#hudtreeaddcolumn)
+  - [HudTree::add](#hudtreeadd)
+  - [HudTree::open, close and toggle](#hudtreeopen-close-and-toggle)
+  - [HudTree::onSelect](#hudtreeonselect)
+  - [HudTree::select and selected](#hudtreeselect-and-selected)
+  - [HudTree::setText and getText](#hudtreesettext-and-gettext)
+  - [HudTree::clear and refresh](#hudtreeclear-and-refresh)
+  - [HudGrid::setSortable](#hudgridsetsortable)
+  - [HudGrid::onClickRow](#hudgridonclickrow)
+  - [HudGrid::onStepKeys](#hudgridonstepkeys)
+  - [HudTree](#hudtree)
   - [HudPanel::arrow](#hudpanelarrow)
   - [HudKit::keyItem](#hudkitkeyitem)
   - [Adding your own controls to a panel](#adding-your-own-controls-to-a-panel)
   - [HudKit::color and HudKit::hex](#hudkitcolor-and-hudkithex)
   - [HudKit::overlay](#hudkitoverlay)
   - [HudSlider](#hudslider)
+  - [HudGrid](#hudgrid)
+  - [The handle controls: pad, dial, split and grip](#the-handle-controls-pad-dial-split-and-grip)
   - [HudKit::picture, HudKit::image and HudKit::fit](#hudkitpicture-hudkitimage-and-hudkitfit)
   - [HudKit::alpha](#hudkitalpha)
 - [std.item: the items you carry](#stditem-the-items-you-carry)
@@ -393,6 +446,23 @@ A note on the examples: `%name` variables only last for one function or one type
   - [Test::setup](#testsetup)
   - [Test::verbose](#testverbose)
   - [Test::list](#testlist)
+- [std.hudlayout: place controls without counting pixels](#stdhudlayout-place-controls-without-counting-pixels)
+  - [Obj::named HudStack](#objnamed-hudstack)
+  - [HudStack::next](#hudstacknext)
+  - [HudStack::x and y](#hudstackx-and-y)
+  - [HudStack::setGap](#hudstacksetgap)
+  - [HudStack::skip](#hudstackskip)
+  - [HudStack::wrap](#hudstackwrap)
+  - [HudStack::size](#hudstacksize)
+  - [HudStack::reset](#hudstackreset)
+- [std.hudsize: resize the default HUDs](#stdhudsize-resize-the-default-huds)
+  - [HudSize::add](#hudsizeadd)
+  - [HudSize::addAll](#hudsizeaddall)
+  - [HudSize::edit and flip](#hudsizeedit-and-flip)
+  - [HudSize::openKey](#hudsizeopenkey)
+  - [HudSize::set](#hudsizeset)
+  - [HudSize::reset](#hudsizereset)
+  - [HudSize::get](#hudsizeget)
 - [std.textfit: make text fit](#stdtextfit-make-text-fit)
   - [Text::width](#textwidth)
   - [Text::fit](#textfit)
@@ -1741,11 +1811,584 @@ How far one left or right arrow moves it. The default is a tenth of the range.
 HudSlider::setStep(%s, 5);
 ```
 
+#### Obj::named HudGrid
+
+`Obj::named("MyGrid", "HudGrid", %panel, x, y, width, rows)`
+
+A table: a row of headings, then `rows` lines of 16 pixels, with a scroll bar on the right (it is 21 + rows × 16 + 4 pixels high). Click a heading to sort by it, and click it again to reverse it. Click a row to pick it. Drag the scroll bar, or click above or below it to go a page. In a panel opened with `KeyMenu::claimPanel`, up and down move the picked row and left and right go a page. Text that does not fit ends in `...`. It can hold any number of rows, but only the rows that show are drawn. Add every column before the first row.
+
+```
+%g = Obj::named("Players", "HudGrid", %panel, 10, 30, 340, 12);
+HudGrid::addColumn(%g, "Name", 150);
+HudGrid::addColumn(%g, "Score", 50, "right");
+HudGrid::addRow(%g, "Link", 12);
+HudGrid::addRow(%g, "Nova", 30);
+```
+
+#### HudGrid::addColumn
+
+`HudGrid::addColumn(%grid, "Heading", width, "left")`
+
+A column with its heading and width in pixels. The last word is `"left"` (the default), `"center"` or `"right"`. The widths should add up to the grid's width less 12 (the scroll bar). Adding a heading that is already there changes that column, so running the script again is safe.
+
+```
+HudGrid::addColumn(%g, "Ping", 58, "right");
+```
+
+#### HudGrid::addRow
+
+`HudGrid::addRow(%grid, value1, value2, ...)`
+
+A row at the bottom, one value per column (up to 8). It returns the row's number: rows are numbered 0, 1, 2 in the order they were added, and keep that number when the grid is sorted. A grid drawn from a script is drawn once, a moment after the last change, so adding many rows at once is quick.
+
+```
+%row = HudGrid::addRow(%g, "Link", 12);
+```
+
+#### HudGrid::setCell and getCell
+
+`HudGrid::setCell(%grid, row, column, text)` and `HudGrid::getCell(%grid, row, column)`
+
+Change or read one value. The column is its heading or its number (0 is the first). Setting a row past the end adds empty rows up to it.
+
+```
+HudGrid::setCell(%g, 0, "Score", 13);
+echo(HudGrid::getCell(%g, 0, "Name"));
+```
+
+#### HudGrid::sort
+
+`HudGrid::sort(%grid, column, "up")`
+
+Sort by a column: `"up"` is a to z and lowest first, `"down"` the other way. A column that holds only numbers sorts as numbers. The sorted heading is filled in, with `^` or `v` after it when that fits. A click on a heading sorts too (numbers start highest first).
+
+```
+HudGrid::sort(%g, "Score", "down");
+```
+
+#### HudGrid::onSelect
+
+`HudGrid::onSelect(%grid, "Function", arg)`
+
+Call `Function(arg, row)` when a click or a key picks a row.
+
+```
+HudGrid::onSelect(%g, "MyMod::picked", "");
+
+function MyMod::picked(%arg, %row)
+{
+    echo("picked " @ HudGrid::getCell(Obj::find("Players"), %row, "Name"));
+}
+```
+
+#### HudGrid::select and selected
+
+`HudGrid::select(%grid, row)` and `HudGrid::selected(%grid)`
+
+Pick a row from your script (and scroll to it), or read the picked row's number (-1 for none). `select` does not call the `onSelect` function. `-1` picks none.
+
+```
+HudGrid::select(%g, 0);
+```
+
+#### HudGrid::count and clear
+
+`HudGrid::count(%grid)` and `HudGrid::clear(%grid)`
+
+How many rows there are, and remove every row (the columns stay). Clear and add again to fill the grid anew.
+
+```
+HudGrid::clear(%g);
+```
+
+#### HudGrid::scrollTo
+
+`HudGrid::scrollTo(%grid, place)`
+
+Scroll so the row at that place in the shown order is the first line (0 is the top). It stops at the ends.
+
+```
+HudGrid::scrollTo(%g, 0);
+```
+
+#### HudGrid::refresh
+
+`HudGrid::refresh(%grid)`
+
+Draw the grid now instead of a moment later. You rarely need it.
+
+```
+HudGrid::refresh(%g);
+```
+
+#### Obj::named HudToggle
+
+`Obj::named("MyToggle", "HudToggle", %panel, x, y, "Label")`
+
+A slide switch with a label. Click the switch or its label and the knob slides across; it is on when the track is filled. With the arrow keys (panel opened with `KeyMenu::claimPanel`), left turns it off and right turns it on.
+
+```
+%t = Obj::named("MySound", "HudToggle", %panel, 20, 40, "Sound");
+HudToggle::onChange(%t, "MyMod::sound", "");
+
+function MyMod::sound(%arg, %on)
+{
+    echo("sound is " @ %on);
+}
+```
+
+#### HudToggle::set and get
+
+`HudToggle::set(%toggle, 1)` and `HudToggle::get(%toggle)`
+
+Turn it on (1) or off (0) from a script, or read it. Setting it does not call the `onChange` function.
+
+```
+HudToggle::set(%t, 1);
+```
+
+#### Obj::named HudRadio
+
+`Obj::named("MyChoice", "HudRadio", %panel, x, y, width)`
+
+A group of choices where one is chosen. Add the choices with `HudRadio::add`; each is a line 18 pixels high. Click a line to choose it. With the keys, up and down move the choice, and past the first or last one the panel picks the next control.
+
+```
+%r = Obj::named("MyColor", "HudRadio", %panel, 20, 40, 120);
+HudRadio::add(%r, "Red");
+HudRadio::add(%r, "Green");
+HudRadio::add(%r, "Blue");
+```
+
+#### HudRadio::add
+
+`HudRadio::add(%radio, "Label")`
+
+A choice at the bottom. It returns its number (0 for the first). The first choice added is chosen until another is. Adding a label that is already there does nothing, so running the script again is safe.
+
+```
+HudRadio::add(%r, "Blue");
+```
+
+#### HudRadio::set, get and getLabel
+
+`HudRadio::set(%radio, number)`, `HudRadio::get(%radio)` and `HudRadio::getLabel(%radio)`
+
+Choose by number from a script, or read the chosen number or label. Setting it does not call the `onChange` function.
+
+```
+HudRadio::set(%r, 2);
+echo(HudRadio::getLabel(%r));
+```
+
+#### HudRadio::onChange
+
+`HudRadio::onChange(%radio, "Function", arg)`
+
+Call `Function(arg, number, label)` when a click or a key changes the choice.
+
+```
+HudRadio::onChange(%r, "MyMod::color", "");
+
+function MyMod::color(%arg, %number, %label)
+{
+    echo("chose " @ %label);
+}
+```
+
+#### Obj::named HudPad
+
+`Obj::named("MyPad", "HudPad", %panel, x, y, width, height)`
+
+A square you drag one knob around to set two numbers at once, for example a color picker or an aim point. Click anywhere on it to jump there. The numbers show under it. The range is 0 to 100 each way until you set it with `HudPad::setRange`. With the keys, left and right change the first number and up and down the second (past the top or bottom the panel picks the next control).
+
+```
+%p = Obj::named("MyAim", "HudPad", %panel, 20, 40, 120, 120);
+HudPad::setRange(%p, "0 360", "0 100");
+```
+
+#### HudPad::setRange
+
+`HudPad::setRange(%pad, "xmin xmax", "ymin ymax")`
+
+The range across (left to right) and the range up and down (bottom to top). The knob goes to the middle. If all four ends are whole numbers the values are whole numbers. The keys move a tenth of each range.
+
+```
+HudPad::setRange(%p, "0 255", "0 255");
+```
+
+#### HudPad::set, getX and getY
+
+`HudPad::set(%pad, x, y)`, `HudPad::getX(%pad)` and `HudPad::getY(%pad)`
+
+Move the knob from a script (kept in range), or read the two numbers. Setting it does not call the `onChange` function.
+
+```
+HudPad::set(%p, 180, 50);
+echo(HudPad::getX(%p) @ " " @ HudPad::getY(%p));
+```
+
+#### HudPad::onChange
+
+`HudPad::onChange(%pad, "Function", arg)`
+
+Call `Function(arg, x, y)` when a drag, a click or a key changes a number.
+
+```
+HudPad::onChange(%p, "MyMod::aim", "");
+
+function MyMod::aim(%arg, %x, %y)
+{
+    echo("aim " @ %x @ " " @ %y);
+}
+```
+
+#### Obj::named HudDial
+
+`Obj::named("MyDial", "HudDial", %panel, x, y, "min max")`
+
+A small round knob, 44 pixels square, with a ring of dots that light up as it turns and the number in the middle. Press on it and move the mouse up to turn it up and down to turn it down (100 pixels go from one end to the other). With the keys, left and right turn it by a tenth of the range. The range defaults to `"0 100"`.
+
+```
+%d = Obj::named("MyVolume", "HudDial", %panel, 20, 40, "0 100");
+HudDial::setLabel(%d, "Volume");
+```
+
+#### HudDial::set and get
+
+`HudDial::set(%dial, value)` and `HudDial::get(%dial)`
+
+Set the value (kept between the ends) or read it. Setting it does not call the `onChange` function.
+
+```
+HudDial::set(%d, 50);
+```
+
+#### HudDial::setLabel
+
+`HudDial::setLabel(%dial, "Name")`
+
+A name under the dial, centered on it.
+
+```
+HudDial::setLabel(%d, "Volume");
+```
+
+#### HudDial::onChange and setStep
+
+`HudDial::onChange(%dial, "Function", arg)` and `HudDial::setStep(%dial, step)`
+
+Call `Function(arg, value)` each time the value changes. `setStep` is how far one left or right key turns it (a tenth of the range by default).
+
+```
+HudDial::onChange(%d, "MyMod::volume", "");
+HudDial::setStep(%d, 5);
+```
+
+#### Obj::named HudGraph
+
+`Obj::named("MyGraph", "HudGraph", %panel, x, y, width, height)`
+
+A bar graph. Each number you add is a bar 2 pixels wide, 3 pixels apart, and the graph scrolls left as new ones arrive. Without a range the bottom is 0 and the top is the biggest number showing. The label, the newest number and the top show in the corner.
+
+```
+%g = Obj::named("MyFps", "HudGraph", %panel, 20, 40, 190, 80);
+HudGraph::setLabel(%g, "FPS");
+```
+
+#### HudGraph::add
+
+`HudGraph::add(%graph, value)`
+
+The newest number, at the right. Call it from a timer to get a live graph.
+
+```
+$Console::updateMetrics = true;
+HudGraph::add(%g, floor(getWord($ConsoleWorld::FrameRate, 0)));
+```
+
+#### HudGraph::setRange, setLabel and clear
+
+`HudGraph::setRange(%graph, "min max")`, `HudGraph::setLabel(%graph, "Name")` and `HudGraph::clear(%graph)`
+
+A fixed bottom and top (give `""` to fit the biggest number again), the name in the corner, and remove every bar. A fixed range shows small changes better.
+
+```
+HudGraph::setRange(%g, "400 800");
+```
+
+#### Obj::named HudClickMap
+
+`Obj::named("MyMap", "HudClickMap", %panel, x, y, width, height)`
+
+Click a spot and get its cell. It draws a grid (16 pixel cells unless you change it) or a picture of yours under it, and a marker on the last cell picked. Call `HudClickMap::setCells` and `setImage` right after making it: the controls are built a moment later. With the keys the arrows move the marker.
+
+```
+%m = Obj::named("MyMap", "HudClickMap", %panel, 20, 40, 192, 128);
+HudClickMap::setCells(%m, 12, 8);
+HudClickMap::onClick(%m, "MyMod::spot", "");
+
+function MyMod::spot(%arg, %column, %row)
+{
+    echo("cell " @ %column @ " " @ %row);
+}
+```
+
+#### HudClickMap::setCells and setImage
+
+`HudClickMap::setCells(%map, columns, rows)` and `HudClickMap::setImage(%map, "IDBMP_TAG")`
+
+How many cells across and down, and a picture (a bitmap resource tag) to show instead of the grid lines. Both only work before the controls are built, a moment after the map is made.
+
+```
+HudClickMap::setCells(%m, 8, 8);
+```
+
+#### HudClickMap::pick, picked and onClick
+
+`HudClickMap::pick(%map, column, row)`, `HudClickMap::picked(%map)` and `HudClickMap::onClick(%map, "Function", arg)`
+
+Put the marker on a cell (-1 -1 for none), read the marked cell as `"column row"`, and call `Function(arg, column, row)` when a click or a key picks a cell. `pick` does not call the function.
+
+```
+HudClickMap::pick(%m, 3, 2);
+```
+
+#### Obj::named HudSplit
+
+`Obj::named("MySplit", "HudSplit", %panel, x, y, "width height", "side")`
+
+Two areas with a divider you drag. The size is two numbers in one string, like a slider's range. `"side"` puts them left and right; `"stack"` puts them top and bottom. The areas are panes: give `HudSplit::pane(%split, 1)` or `(%split, 2)` to labels, buttons, grids and the other controls as their panel, and their x and y count from the pane's own top left corner. A control that sticks out past its pane is cut off at the pane's edge. The first pane starts 120 pixels wide (60 high when stacked). With the keys, left and right move the divider 20 pixels. Panes do not stretch what is in them: use `HudSplit::onResize` and set the sizes you want.
+
+```
+%s = Obj::named("MySplit", "HudSplit", %panel, 10, 30, "400 200", "side");
+%left = HudSplit::pane(%s, 1);
+%right = HudSplit::pane(%s, 2);
+Obj::named("MyLeftText", "HudLabel", %left, 4, 4, 100, 40);
+```
+
+#### HudSplit::pane
+
+`HudSplit::pane(%split, 1)`
+
+The first (left or top) or second (right or bottom) area, to use as the panel of other controls.
+
+```
+%right = HudSplit::pane(%s, 2);
+```
+
+#### HudSplit::setSize, getSize and setMin
+
+`HudSplit::setSize(%split, pixels)`, `HudSplit::getSize(%split)` and `HudSplit::setMin(%split, first, second)`
+
+The first pane's width (or height when stacked), and the smallest each pane can be (40 pixels each by default). `setSize` keeps the size between the two smallest sizes.
+
+```
+HudSplit::setMin(%s, 60, 80);
+HudSplit::setSize(%s, 200);
+```
+
+#### HudSplit::onResize
+
+`HudSplit::onResize(%split, "Function", arg)`
+
+Call `Function(arg, firstSize, secondSize)` each time the divider moves, and once when the split is first placed. Set the sizes of what is in the panes here.
+
+```
+HudSplit::onResize(%s, "MyMod::fit", "");
+
+function MyMod::fit(%arg, %a, %b)
+{
+    HudLabel::setSize(Obj::find("MyLeftText"), %a - 8, 40);
+}
+```
+
+#### HudSplit::setBounds
+
+`HudSplit::setBounds(%split, x, y, width, height)`
+
+Move and resize the whole split, for example from a panel's `onResize` function. The first pane keeps its size unless it no longer fits.
+
+```
+HudSplit::setBounds(%s, 10, 30, %w - 20, %h - 45);
+```
+
+#### HudPanel::resizable
+
+`HudPanel::resizable(%panel, minWidth, minHeight)`
+
+Adds a small square in the bottom right corner of a titled panel (made with shaded 2). Drag it to make the panel bigger or smaller. The frame, the title boxes and the close and minimize boxes follow. What is inside does not move by itself: set `HudPanel::onResize` to resize your labels and splits. Leave the bottom right corner free of other controls, about 30 pixels, so a press lands on the square.
+
+```
+HudPanel::resizable(%panel, 260, 140);
+HudPanel::onResize(%panel, "MyMod::fit", "");
+```
+
+#### HudPanel::onResize
+
+`HudPanel::onResize(%panel, "Function", arg)`
+
+Call `Function(arg, width, height)` each time the panel's size changes, by the grip or by `HudPanel::setSize`.
+
+```
+function MyMod::fit(%arg, %w, %h)
+{
+    HudSplit::setBounds(Obj::find("MySplit"), 10, 30, %w - 20, %h - 45);
+}
+```
+
+#### HudPanel::setSize
+
+`HudPanel::setSize(%panel, width, height)`
+
+Make a panel this size from a script (kept between the smallest size and the screen's). The grip moves too.
+
+```
+HudPanel::setSize(%panel, 400, 240);
+```
+
+#### HudLabel::setSize
+
+`HudLabel::setSize(%label, width, height)`
+
+Change a label's size. Its text wraps at the width, and what does not fit in the height is cut off.
+
+```
+HudLabel::setSize(%label, 150, 40);
+```
+
+#### Obj::named HudTree
+
+`Obj::named("MyTree", "HudTree", %panel, x, y, width, rows)`
+
+A table whose rows fold under their parents, like a file list. It is a `HudGrid` underneath, so it has the same look, scroll bar and keys. The first column holds the tree: each row shows `+` (folded) or `-` (open) when it has rows under it, and each level is indented. Click a row that has rows under it to fold or unfold it, and click any row to pick it. With the keys (panel opened with `KeyMenu::claimPanel`), up and down move, right unfolds a row (or goes to the first row under it) and left folds it (or goes to its parent). The headings only name the columns: clicking one does not sort. Add the columns before the first row.
+
+```
+%t = Obj::named("MyFiles", "HudTree", %panel, 10, 30, 340, 12);
+HudTree::addColumn(%t, "Name", 240);
+HudTree::addColumn(%t, "Size", 90, "right");
+%dir = HudTree::add(%t, "", "Modules", "");
+HudTree::add(%t, %dir, "Hud.cs", "120 KB");
+HudTree::open(%t, %dir);
+```
+
+#### HudTree::addColumn
+
+`HudTree::addColumn(%tree, "Heading", width, "left")`
+
+A column, as `HudGrid::addColumn`. The first column holds the tree.
+
+```
+HudTree::addColumn(%t, "Size", 90, "right");
+```
+
+#### HudTree::add
+
+`HudTree::add(%tree, parent, text1, text2, ...)`
+
+A row under `parent` (`""` for the top level), with its text for each column (up to 6). It starts folded. It returns the row's number: rows are numbered 0, 1, 2 in the order they were added, and keep that number however the tree is folded.
+
+```
+%dir = HudTree::add(%t, "", "Modules", "");
+%file = HudTree::add(%t, %dir, "Hud.cs", "120 KB");
+```
+
+#### HudTree::open, close and toggle
+
+`HudTree::open(%tree, row)`, `HudTree::close(%tree, row)` and `HudTree::toggle(%tree, row)`
+
+Unfold, fold or flip a row from a script. `HudTree::openAll(%tree)` and `HudTree::closeAll(%tree)` do every row. `HudTree::isOpen(%tree, row)` tells you.
+
+```
+HudTree::openAll(%t);
+```
+
+#### HudTree::onSelect
+
+`HudTree::onSelect(%tree, "Function", arg)`
+
+Call `Function(arg, row)` when a click or a key picks a row (a click on a row that folds also folds it).
+
+```
+HudTree::onSelect(%t, "MyMod::picked", "");
+
+function MyMod::picked(%arg, %row)
+{
+    echo("picked " @ HudTree::getText(Obj::find("MyFiles"), %row, 0));
+}
+```
+
+#### HudTree::select and selected
+
+`HudTree::select(%tree, row)` and `HudTree::selected(%tree)`
+
+Pick a row from a script (the rows above it unfold, and it scrolls into view), or read the picked row's number (-1 for none). `select` does not call the `onSelect` function.
+
+```
+HudTree::select(%t, %file);
+```
+
+#### HudTree::setText and getText
+
+`HudTree::setText(%tree, row, column, text)` and `HudTree::getText(%tree, row, column)`
+
+Change or read one value. The column is its number (0 is the first).
+
+```
+HudTree::setText(%t, %file, 1, "130 KB");
+```
+
+#### HudTree::clear and refresh
+
+`HudTree::clear(%tree)` and `HudTree::refresh(%tree)`
+
+Remove every row (the columns stay), and draw now instead of a moment later. You rarely need `refresh`.
+
+```
+HudTree::clear(%t);
+```
+
+#### HudGrid::setSortable
+
+`HudGrid::setSortable(%grid, 0)`
+
+Make the headings plain names: a click on one no longer sorts. `HudTree` does this. `1` turns sorting back on.
+
+```
+HudGrid::setSortable(%g, 0);
+```
+
+#### HudGrid::onClickRow
+
+`HudGrid::onClickRow(%grid, "Function", arg)`
+
+Call `Function(arg, row)` when a row is clicked with the mouse, after it is picked. The `onSelect` function runs for the keys too; this one does not.
+
+```
+HudGrid::onClickRow(%g, "MyMod::clicked", "");
+```
+
+#### HudGrid::onStepKeys
+
+`HudGrid::onStepKeys(%grid, "Function", arg)`
+
+Make the left and right keys call `Function(arg, -1 or 1)` instead of going a page.
+
+```
+HudGrid::onStepKeys(%g, "MyMod::key", "");
+```
+
+#### HudTree
+
+A `HudTree` owns a `HudGrid` (`<key>Grid`) and keeps the tree in globals: `$HudTree::Par` (the parent's number, or `r` for the top level), `Dep` (the depth), `Open`, `KidN` and `Kid[tree_parent_i]` (the children in the order added, `tree_r` being the top level) and `Txt[tree_node_column]`. `HudTree::refresh` clears the grid and walks the tree with `HudTree::walk`, which adds a row for each node and goes into the open ones; `$HudTree::Vis[tree_row]` maps a grid row back to the node. The first column's text is `HudTree::label`: three spaces for each level, then `- ` or `+ ` for a node with children and two spaces for one without. (Leading spaces were kept by the game's text label, checked in game.) The picked node and the grid's top row are kept across a refresh. Changes from a script refresh once, 0.1 seconds later (`HudTree::later`); clicks and keys refresh at once.
+
+The grid has three hooks for this, all optional: `HudGrid::setSortable(%g, 0)` makes `HudGrid::headClick` return at once, `HudGrid::onClickRow` calls a function from `HudGrid::clickRow` after the pick (the pick function runs for keys too, so folding on a click uses this one), and `HudGrid::onStepKeys` makes `HudGrid::page` (the left and right keys) call a function instead. Checked in game with the mouse and keys on a three level tree: clicking a folder folds and unfolds it, the keys unfold, go to the first row under it, go back to the parent and fold, and a long name is cut with "...".
+
 #### HudPanel::arrow
 
 `HudPanel::arrow(%panel, "up")`
 
-Moves through a panel's sliders with the keys: `"up"` and `"down"` pick one (the picked one shows its number in the second color), `"left"` and `"right"` move it. With tabs, only the shown tab's sliders are picked. You rarely call it yourself: open the panel with `KeyMenu::claimPanel` and the arrow keys call it.
+Moves through a panel's sliders and grids with the keys: `"up"` and `"down"` pick one (the picked slider shows its number in the second color; in a grid they move the picked row, and go on to the next item past its first or last row), `"left"` and `"right"` move it. With tabs, only the shown tab's items are picked. You rarely call it yourself: open the panel with `KeyMenu::claimPanel` and the arrow keys call it.
 
 ```
 HudPanel::arrow(%panel, "down");
@@ -1753,9 +2396,9 @@ HudPanel::arrow(%panel, "down");
 
 #### HudKit::keyItem
 
-`HudKit::keyItem(%panel, %item, "StepFunction", "MarkFunction")`
+`HudKit::keyItem(%panel, %item, "StepFunction", "MarkFunction", "UpDownFunction")`
 
-Adds your own control to a panel's arrow keys, the way a `HudSlider` adds itself. `StepFunction(%item, dir)` runs on left (dir -1) and right (dir 1); `MarkFunction(%item, on)` runs with 1 when the item is picked and 0 when it is not. Adding the same item again does nothing.
+Adds your own control to a panel's arrow keys, the way a `HudSlider` adds itself. `StepFunction(%item, dir)` runs on left (dir -1) and right (dir 1); `MarkFunction(%item, on)` runs with 1 when the item is picked and 0 when it is not. The last one is for a control with rows of its own and can be left off: `UpDownFunction(%item, dir)` runs on up (-1) and down (1) while the item is picked, and returns 1 if it used the key or 0 to let the panel pick the next item. Adding the same item again does nothing.
 
 ```
 HudKit::keyItem(%panel, "Speed", "MyMod::step", "MyMod::mark");
@@ -1781,6 +2424,28 @@ So the slider is a track, a filled bar and a knob (`FGControl` boxes named `<key
 
 `HudKit::keyItem` keeps a list of key items for each panel (a tab's items are kept on its panel): `$HudKit::KeyN`, `KeyItem`, `KeyIn`, `KeyStep` and `KeyMark`. `HudPanel::arrow` picks among the items on the shown tab (`HudKit::onPage`), wrapping at the ends, and calls the step function for left and right; a picked item that is no longer shown is replaced by the first shown one.
 
+
+#### HudGrid
+
+A `HudGrid` is built from the same pieces as `HudSlider`, made the first time it is drawn (`HudGrid::build`, so the columns are known by then) in this order: a `HudBoxButton` per heading (`<key>H<c>`), a bordered black box (`<key>B`), the bar for the picked row (`<key>S`, an `FGControl` in `HudKit::onColor`, given extent "0 0" when its row is not showing), a `HudLabel` per cell that shows (`<key>R<r>C<c>`), an unskinned `FGUniversalButton` over each line (`<key>Row<r>`, calling `HudGrid::clickRow`), then the scroll bar: a track (`<key>T`), a thumb (`<key>K`), a button strip per line (`<key>P<r>`, `HudGrid::trackAt`, a page up or down depending on which side of the thumb it is) and on top an empty `FearGui::HudCtrl` as the handle (`<key>G`). The row buttons come after the labels because a label on top swallows the click. Columns added after the first draw get no controls.
+
+Only the lines that show have controls. The data is in globals: `$HudGrid::Cell[grid_row_col]` and the shown order `$HudGrid::Order[grid_place]` (place to row number); `$HudGrid::Head`, `ColW`, `Align` and `X` per column. `HudGrid::refresh` clamps the top place, sets each cell's text (`Text::fit` with "...") and, for right and center columns, moves the label by `Text::width`; text and positions that have not changed are not set again. Script changes (`addRow`, `setCell`, `sort`, `clear`) call `HudGrid::later`, which draws once 0.1 seconds later; clicks and keys draw at once. The thumb is the track height times the shown share (at least 12 pixels). Grids join the `HudSlider::tick` pass (`$HudKit::Grid`, `GridN`): a handle that moved is kept on the bar by `HudGrid::dragged`, which scrolls to the matching place and leaves the handle where the mouse put it.
+
+`HudGrid::sort` is an insertion sort of the order with `List::goesBefore` (std.list), text order or (when every value that is not empty is a number, `(%v + 0) @ ""` equal to `%v`) number order; equal rows keep their order. `HudKit::keyItem` takes a fifth function, kept in `$HudKit::KeyVert`: `HudPanel::arrow` calls it first on up and down, and moves to the next item only when it returns something other than 1. A grid's mark function draws nothing: a box's `borderColor` set after it was made did not change on screen. Checked in game with the mouse and keys on 50 rows: sorting by a heading both ways, picking a row by click, up and down, a page with right, dragging the bar to the end, paging with clicks on the bar, and Escape closing the panel.
+
+#### The handle controls: pad, dial, split and grip
+
+All four use the `HudSlider` handle: an empty `FearGui::HudCtrl` added last, so nothing sits on it, with its position read by the shared `HudSlider::tick` (`$HudKit::PadN`, `DialN`, `SplitN` and `GripN` are their lists) and a "grab" field holding the last position the script put it at. A handle that is somewhere else has been dragged. The script writes the position field only when it has to keep the handle on its line or inside its limits, and never while the "drag" flag is set. Checked in game with the real mouse and keys for each.
+
+`HudPad` has one 13 pixel handle over its knob and a grid of click cells (12 pixels, `FGUniversalButton`) under it; the lines through the knob are two 1 pixel boxes. `HudToggle`, `HudRadio` and `HudClickMap` have no handle: each is boxes with unskinned `FGUniversalButton` areas on top. The toggle's knob slides 4 pixels every 0.03 seconds by `schedule`.
+
+`HudDial` sets the value from the height of its handle. A handle the script moves while the button is down does not let go when the button comes up away from it (a first version that put the handle back over the dial after a pause did exactly that, and it then blocked every other click). So the handle is 144 pixels high inside an empty `SimGui::Control` strip (named `<key>Z`) 244 pixels high, which the game keeps it in, and the script never moves it during a drag: its height in the strip is the value (top is the most, 100 pixels of travel). The strip also reaches 100 pixels above and below the dial.
+
+`HudSplit` makes its panes with `HudTab`, with no page number (so they always show, and a split in a tab takes the page of that tab). Their `extent` is changed to resize them, and the game cuts a control's children at its edge, so a pane cuts off what is in it. Its handle is as long as the divider and 6 pixels thick, and `HudSplit::dragged` keeps it on its line and between the smallest sizes. `HudSplit::place` writes the handle's extent only when it changed.
+
+`HudPanel::resizable` puts a 12 pixel handle in the bottom right, `GripMark` under it. The game keeps a dragged `HudCtrl` inside its parent, so a handle in the corner could not make the panel bigger; the handle therefore sits 12 pixels in from the corner and the panel is always the handle's position plus 24 in each direction. Pulling the handle to the panel's edge grows the panel by 12 pixels, and the handle stays under the mouse. `HudPanel::applySize` sets the panel's extent (22 high when minimized), the outline and the title boxes' positions (`CloseBox`, `CloseX`, `TabClose`, `MinBox`, `MinText`, `TabBtn`), and calls the `onResize` function. A control (a pane or a button) that overlaps a handle took its presses in the overlapped part (checked in game): keep the corner free.
+
+`HudKit::keyItem` takes a fifth function for up and down. `HudGraph` keeps its numbers in `$HudGraph::V`, in a ring, and the heights drawn in `$HudGraph::H`, so a bar whose height did not change is not set again.
 
 #### HudKit::picture, HudKit::image and HudKit::fit
 
@@ -4052,6 +4717,197 @@ To see it work, including a failure on purpose: `exec("demos\\test_demo.cs"); Te
 
 ---
 
+### std.hudlayout: place controls without counting pixels
+
+Place HUD controls in a column, a row, or rows that wrap, without counting pixels. A `HudStack` only works out positions: it makes nothing and draws nothing, so it works with every control from std.hud (sliders, toggles, buttons, grids, labels) and inside panels, tabs and splits.
+
+```
+import("std.hudlayout");
+```
+
+Make one with where it starts and which way it goes, ask it for the room each control needs, in the order you want them, and put each control at the position it gives you:
+
+```
+%col = Obj::named("MyColumn", "HudStack", 16, 34, "down");
+HudStack::reset(%col);
+%pos = HudStack::next(%col, 150, 18);
+Obj::named("MyVolume", "HudSlider", %panel, getWord(%pos, 0), getWord(%pos, 1), 150, "0 100");
+%pos = HudStack::next(%col, 120, 18);
+Obj::named("MySound", "HudToggle", %panel, getWord(%pos, 0), getWord(%pos, 1), "Sound");
+```
+
+To try it: `exec("demos\hudlayout_demo.cs"); HudLayoutDemo::run();`.
+
+#### Obj::named HudStack
+
+`Obj::named("MyStack", "HudStack", x, y, "down")`
+
+Where the first control goes, and the way it goes: `"down"` (one under the other, the default), `"across"` (side by side) or `"flow"` (side by side, and on to the next row when the width runs out; give the width as a fifth number: `Obj::named("MyFlow", "HudStack", 10, 30, "flow", 300)`).
+
+```
+%row = Obj::named("MyRow", "HudStack", 10, 30, "flow", 300);
+```
+
+#### HudStack::next
+
+`HudStack::next(%stack, width, height)`
+
+Gives the `"x y"` for the next control, which needs that much room, and moves on past it. In a flow, a control that does not fit in what is left of the row goes at the start of the next row.
+
+```
+%pos = HudStack::next(%row, 70, 20);
+Obj::named("MyKit1", "HudBoxButton", %panel, getWord(%pos, 0), getWord(%pos, 1), 70, "Kit 1");
+```
+
+#### HudStack::x and y
+
+`HudStack::x(%stack)` and `HudStack::y(%stack)`
+
+The x or the y that `next` gave last, so you do not need `getWord`.
+
+```
+HudStack::next(%col, 150, 18);
+Obj::named("MyVolume", "HudSlider", %panel, HudStack::x(%col), HudStack::y(%col), 150, "0 100");
+```
+
+#### HudStack::setGap
+
+`HudStack::setGap(%stack, pixels)`
+
+The space between controls. It is 6 to begin with.
+
+```
+HudStack::setGap(%col, 10);
+```
+
+#### HudStack::skip
+
+`HudStack::skip(%stack, pixels)`
+
+Extra space before the next control, in the way the stack goes: down for a column, across for a row.
+
+```
+HudStack::skip(%col, 8);
+```
+
+#### HudStack::wrap
+
+`HudStack::wrap(%stack)`
+
+Start the next row (across and flow) or the next column (down) now.
+
+```
+HudStack::wrap(%col);
+```
+
+#### HudStack::size
+
+`HudStack::size(%stack)`
+
+The `"width height"` of everything placed so far, to size a panel around its controls.
+
+```
+%size = HudStack::size(%col);
+echo(getWord(%size, 0) @ " by " @ getWord(%size, 1));
+```
+
+#### HudStack::reset
+
+`HudStack::reset(%stack)`
+
+Go back to the start. A script that runs again gets the same stack back from `Obj::named`, still where it stopped, so call this first and the controls come out in the same places.
+
+```
+HudStack::reset(%col);
+```
+
+---
+
+### std.hudsize: resize the default HUDs
+
+Resize the game's own HUDs with a grip: the chat box, and the box you get when you press Tab (the score screen). In edit mode each HUD you added gets a small grip on its bottom right corner; drag it and the HUD follows. The sizes are remembered (in `hudsize_saved.cs` in your config folder), so they are back next time you start.
+
+```
+import("std.hudsize");
+HudSize::add("chatDisplayHud", 150, 40);     // the HUD's control name, then its smallest width and height
+HudSize::add("ScoreGui", 400, 250);          // the Tab score screen
+HudSize::openKey("f7");                      // F7 shows and hides the grips
+```
+
+A bigger HUD means more room, not bigger letters: the chat box shows more lines and the score screen shows more players. A HUD that is only a fixed picture (the health bar, the clock) does not stretch. The grips are hidden outside edit mode, so they never get in the way of play. The game only makes the score screen the first time you press Tab; `HudSize` watches for it and puts its grip on the menu's corner.
+
+To try it: `exec("demos\hudsize_demo.cs"); HudSizeDemo::run();`.
+
+#### HudSize::add
+
+`HudSize::add(name, minW, minH)`
+
+Add a HUD by its control name. The smallest width and height keep it from being dragged away to nothing. If the HUD has a saved size, it gets that size at once. Safe to call again.
+
+```
+HudSize::add("chatDisplayHud", 150, 40);
+```
+
+#### HudSize::addAll
+
+`HudSize::addAll(minW, minH)`
+
+Add every HUD there is: each control in `playGui` that has a name and a real size, the game's own ones and HUDs made with `Hud::New` (like `CtfHUD::Container`). Grips, unnamed controls, the 1 pixel ones the game uses for hooks, and the HUDs that are one fixed picture (`healthHud`, `jetPackHud`, `clockHud`, `compassHud`, `sensorHUD`, `reticleCompass`, `weaponHud`, `crosshairHud`) are left out. Leave out more with `HudSize::skip("name")` before `addAll`; `HudSize::add` still works on any of them. HUDs the game makes later are added when a match starts. A HUD with controls inside it has them moved and sized along with it; their text keeps its size.
+
+```
+HudSize::addAll(30, 16);
+```
+
+#### HudSize::edit and flip
+
+`HudSize::edit(1)`, `HudSize::edit(0)`, `HudSize::flip()`
+
+Show the grips, or hide them. Edit mode turns the mouse on, and turning it off turns the mouse off again.
+
+```
+HudSize::edit(1);
+```
+
+#### HudSize::openKey
+
+`HudSize::openKey(key)`
+
+A key that switches edit mode on and off. Needs `std.menu`.
+
+```
+HudSize::openKey("f7");
+```
+
+#### HudSize::set
+
+`HudSize::set(name, width, height)`
+
+Make a HUD this size from a script. It is kept between its smallest size and the screen, and remembered.
+
+```
+HudSize::set("chatDisplayHud", 400, 90);
+```
+
+#### HudSize::reset
+
+`HudSize::reset(name)`
+
+Back to the size the HUD had when it was added, and forget the saved size.
+
+```
+HudSize::reset("chatDisplayHud");
+```
+
+#### HudSize::get
+
+`HudSize::get(name)`
+
+The HUD's size as `"width height"`.
+
+```
+%size = HudSize::get("chatDisplayHud");
+```
+
 ### std.textfit: make text fit
 
 Measure text in pixels and make it fit a width. It uses the same font call as StatHUD (`sf_orange214_10.pft`) unless you change it.
@@ -5786,6 +6642,31 @@ Test::verbose(1);   Test::list();   Test::count();   Test::clear();
 ```
 
 Every check goes through `Assert::record`, which counts passes and failures in `$Test::Pass` and `$Test::Fail` and prints `FAIL  [Suite/test] label: expected [x] got [y]` only on failure (or `ok` lines with `Test::verbose(1)`). Values are compared with `==`, which ignores letter case on this build; `Assert::exact` compares characters with `ord`. `Assert::true` means "not empty and not the text 0", so a failed comparison, which gives 0, counts as false. Tests are kept in `$Test::Suite`, `$Test::Name` and `$Test::Fn` by position. `Test::run` clears the counts, runs the setup function, the test and the teardown function for each match in registration order, and gives back the number of failed tests. T1 has no way to catch a script error, so a test that causes one stops the run. It does not wrap the engine's own `assert("expr", "expected")`, whose reporting is not known; these checks take values, not strings to evaluate. `tests\selftest.cs` registers a test for each pure-script library. Requires `std.class`.
+
+### `std.hudlayout`: reference
+
+```
+import("std.hudlayout");
+%s = Obj::named("Col", "HudStack", 16, 34, "down");        // "down", "across", or "flow" with a width
+HudStack::reset(%s);
+%pos = HudStack::next(%s, 150, 18);                         // "x y", then moves on
+HudStack::x(%s);  HudStack::y(%s);                          // what next gave last
+HudStack::setGap(%s, 6);  HudStack::skip(%s, 8);  HudStack::wrap(%s);
+HudStack::size(%s);                                          // "width height"
+```
+
+A `HudStack` is plain arithmetic on fields (no controls, no timers, no globals beyond the class's own): the origin `ox`/`oy`, the cursor `cx`/`cy`, the tallest control on this row `rowH`, the widest in this column `colW`, the largest corner reached `maxX`/`maxY` and the last position `lx`/`ly`. `next` in a column returns the cursor and moves it down by the height and the gap; in a row it moves it across by the width and the gap. In a flow, a control wider than what is left of the row (`cx + width > ox + rowWidth`) wraps first, unless the row is still empty, so one control wider than the whole row still gets placed. `wrap` moves a row to `oy + rowH + gap` or a column to `ox + colW + gap`. `size` is the largest corner minus the origin. It works with std.hud's controls because those take their x and y when made; it does not move controls that already exist. Checked in game: a column of a slider and two toggles, and seven box buttons in a flow 300 wide (four on the first row, three on the second, 298 pixels used). Requires `std.class`.
+
+### `std.hudsize`: reference
+
+```
+import("std.hudsize");
+HudSize::add("chatDisplayHud", 150, 40);   HudSize::add("ScoreGui", 400, 250);
+HudSize::edit(1);  HudSize::edit(0);  HudSize::flip();  HudSize::openKey("f7");
+HudSize::set(name, w, h);  HudSize::reset(name);  HudSize::get(name);
+```
+
+Each added HUD gets, in `playGui`, a green triangle (12 one-pixel rows, each one wider than the last, because a control can only be a rectangle) and an empty 12 x 12 `FearGui::HudCtrl` on top of it at the HUD's bottom right corner (the same handle trick as `HudSlider` and `HudPanel::resizable`: the game drags a HudCtrl and keeps it inside its parent, and a timer reads where it is). The grip goes inside `playGui` next to the HUD, not inside it, because the chat box does not draw or pass clicks to children. While edit mode is on, a 0.02 second timer, and a grip that rests for 0.1 seconds is put back on the corner (a limit may have stopped the HUD short of it) compares each grip's position with the last one it saw and sets the HUD's `extent` to the grip's position minus the HUD's position plus 12; the script never moves a grip while it is dragged. Outside edit mode the grips are `visible = False` and there is no timer. Sizes are kept as `name w h` triples in `$HudSize::Saved`, written to `hudsize_saved.cs` in the config folder with `export` and run again when the library loads (a `$pref::` string came back empty after a restart, as it did for `std.scripts`). The game also saves the whole HUD layout (`play.gui.cs`) when it exits, grips included, so `HudSize::purge` deletes the old copies before new ones are made. The score screen (`ScoreGui`) is made by the game the first time Tab is pressed (`eventGuiOpen` does not fire for it), so a 0.3 second loop looks for a new `Control::getId("ScoreGui")`; when it finds one it remembers the position and extent of everything under the menu (the first child, 580 x 400) and scales them from those originals, so repeated sizing never drifts. The menu stays centered, so a grip at its corner is at (screen + menu) / 2 and the size is `2 * (grip + 12) - screen`. Checked in game: the chat box grown and shrunk by its grip, and the score screen made smaller by its grip with its contents scaled. `addAll` walks `Group::getObject(playGui, i)` and adds each control whose `Object::getName` is not empty or `false`, is at least 24 x 12 and is not one of ours; `edit` runs it again and a match start runs it after 1 second. A HUD with controls inside (`Group::objectCount` above 0) has the position and extent of everything below it remembered when its grip is made, and `HudSize::fit` scales them from those, the same code the score screen uses. Checked in game: `addAll` found 9 HUDs, and dragging the CtfHUD grip grew its container and spread its icons and text; F7, and the sizes coming back after a restart. Requires `std.menu`.
 
 ### `std.textfit`: reference
 
