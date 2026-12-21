@@ -1117,9 +1117,15 @@ function HudSlider::mark(%this, %on)
     HudSlider::draw(%this);
 }
 
-// about 30 times a second: a grab handle that was dragged sets its slider
+// about 30 times a second: a grab handle that was dragged sets its slider. A drag needs the mouse
+// cursor, so while it is off (in play) the pass over the sliders is skipped: with 40 or more
+// sliders it stalled a frame on every tick.
 function HudSlider::tick()
 {
+    if (!isCursorOn(MainWindow)) {
+        schedule("HudSlider::tick();", 0.03);
+        return;
+    }
     for (%i = 0; %i < $HudKit::SliderN; %i++) {
         %s = $HudKit::Slider[%i];
         %pos = Control::getPosition(Obj::get(%s, "name") @ "G");
