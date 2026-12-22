@@ -95,6 +95,59 @@ def fix_toc(path, first_heading, last_before, top_level):
     return True
 
 
+# SPEC.md's contents: one row per category, each library a link to its section.
+# A new library goes in one of these rows; until it does, it shows under "Not sorted yet".
+SPEC_CATEGORIES = [
+    ("Writing scripts", "class signal hook once help test mock trace"),
+    ("Game info and events", "events match roster item phase stats session goals listen when watch"),
+    ("HUDs and screens", "hud hudaccordion hudchart huddock hudlayout hudmenubar hudsize hudwindow scoreboard textfit toast chattabs"),
+    ("Menus and input", "menu palette confirm settings hub cmd"),
+    ("Lists and data", "list map set pile queue cycle"),
+    ("Timing", "timer break"),
+    ("Your setup", "scripts profiles quiet"),
+]
+
+
+def fix_spec_contents(path):
+    """Rewrite SPEC.md's contents as a table of library categories. True if the file changed."""
+    lines = read(path).split("\n")
+    c = next(i for i, l in enumerate(lines) if l == "### Contents")
+    e = next(i for i, l in enumerate(lines) if i > c and (l.startswith("#") or l == "---"))
+    goals = next(i for i, l in enumerate(lines) if l.startswith("## 1. Goals"))
+    first, others, fence = {}, [], False
+    for ln in lines[e:goals]:
+        if ln.startswith("```"):
+            fence = not fence
+        m = None if fence else re.match(r"### (.*)", ln)
+        if not m:
+            continue
+        t = m.group(1).strip()
+        if t.startswith("std."):
+            lib = t.split(":")[0].split()[0][4:]            # "std.hud panels: ..." -> "hud"
+            first.setdefault(lib, slug(t))                   # the library's first section
+        elif t != "Contents":
+            others.append("[%s](#%s)" % (t, slug(t)))
+    gen = ["", "Start with the [Quick start](#quick-start). Each library name links to its section.", "",
+           "| Category | Libraries |", "|---|---|"]
+    placed = set()
+    for name, libs in SPEC_CATEGORIES:
+        have = sorted(l for l in libs.split() if l in first)
+        placed.update(have)
+        if have:
+            gen.append("| **%s** | %s |" % (name, ", ".join("[%s](#%s)" % (l, first[l]) for l in have)))
+    rest = sorted(l for l in first if l not in placed)
+    if rest:
+        gen.append("| **Not sorted yet** | %s |" % ", ".join("[%s](#%s)" % (l, first[l]) for l in rest))
+    if others:
+        gen += ["", "Also: " + " · ".join(others)]
+    gen.append("")
+    new = lines[:c + 1] + gen + lines[e:]
+    if new == lines:
+        return False
+    with open(path, "w", newline="") as f:
+        f.write("\n".join(new))
+    return True
+
 # ---------------------------------------------------------------- helpdoc.cs
 
 def esc(t):
@@ -394,7 +447,7 @@ def main():
     # the contents lists are made from the headings
     if fix_toc(ROOT + "docs/START-HERE.md", "## Contents", None, 2):
         print("START-HERE.md: contents list rewritten")
-    if fix_toc(ROOT + "docs/SPEC.md", "### Quick start", "## 1. Goals", 3):
+    if fix_spec_contents(ROOT + "docs/SPEC.md"):
         print("SPEC.md: contents list rewritten")
     start = read(ROOT + "docs/START-HERE.md")
     spec = read(ROOT + "docs/SPEC.md")
