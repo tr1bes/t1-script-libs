@@ -59,6 +59,7 @@ function ControlsTest::run()
     import("std.hudaccordion");
     import("std.toast");
     import("std.chattabs");
+    import("std.hudmove");
     %p = Obj::named("CtlTestPanel" @ $ControlsTest::Gen, "HudPanel", 20, 40, 300, 330, 2);
     HudPanel::setTitle(%p, "Control tests");
     ControlsTest::basics(%p);
@@ -68,6 +69,7 @@ function ControlsTest::run()
     ControlsTest::more(%p);
     ControlsTest::windows(%p);
     ControlsTest::chat();
+    ControlsTest::move();
     HudPanel::hide(%p);
     schedule("ControlsTest::finish();", 3);
 }
@@ -530,6 +532,76 @@ function ControlsTest::chatDone()
     ChatTabs::select("All");
     ChatTabs::hide();
     ControlsTest::check("chat hide", $ChatTabs::On == 0);
+}
+
+// ---- layout editor (hudmove) ----
+function ControlsTest::move()
+{
+    newObject("MoveTestHud", FearGui::FGControl, 100, 100, 80, 40);
+    addToSet(playGui, Control::getId("MoveTestHud"));
+    newObject("MoveTestHud2", FearGui::FGControl, 300, 100, 60, 40);
+    addToSet(playGui, Control::getId("MoveTestHud2"));
+    Control::getId("MoveTestHud").position = "100 100";
+    Control::getId("MoveTestHud2").position = "300 100";
+    HudMove::add("MoveTestHud");
+    HudMove::add("MoveTestHud2");
+    HudMove::reset("MoveTestHud");
+    HudMove::reset("MoveTestHud2");
+    HudMove::setGrid(8);
+    ControlsTest::check("move grid snaps", HudMove::onGrid(13) == 16 && HudMove::onGrid(11) == 8);
+    HudMove::setGrid(0);
+    ControlsTest::check("move grid off", HudMove::onGrid(13) == 13);
+    HudMove::setGrid(8);
+    ControlsTest::check("move edge near side", HudMove::snapEdge(97, 50, "100 200") == "100 100");
+    ControlsTest::check("move edge far side", HudMove::snapEdge(145, 50, "200") == "150 200");
+    ControlsTest::check("move edge too far", HudMove::snapEdge(300, 50, "100") == "300 -1");
+    HudMove::set("MoveTestHud", 40, 60);
+    ControlsTest::check("move set and get", HudMove::get("MoveTestHud") == "40 60");
+    ControlsTest::check("move remembered", HudMove::saved("MoveTestHud") == "40 60");
+    HudMove::reset("MoveTestHud");
+    ControlsTest::check("move reset", HudMove::get("MoveTestHud") == "100 100" && HudMove::saved("MoveTestHud") == "");
+    HudMove::set("MoveTestHud", 5000, 5000);
+    ControlsTest::check("move kept on screen", getWord(HudMove::get("MoveTestHud"), 0) == getWord(playGui.extent, 0) - 80 && getWord(HudMove::get("MoveTestHud"), 1) == getWord(playGui.extent, 1) - 40);
+    HudMove::set("MoveTestHud", 100, 100);
+    // a drag, as the game does it: the grip is somewhere new and the timer notices
+    %i = HudMove::find("MoveTestHud");
+    Control::getId("MoveTestHudMoveGrip").position = "203 77";
+    HudMove::gripTick(%i);
+    ControlsTest::check("move drag snaps to the grid", HudMove::get("MoveTestHud") == "200 80");
+    Control::getId("MoveTestHudMoveGrip").position = "222 100";
+    HudMove::gripTick(%i);
+    ControlsTest::check("move drag catches a neighbor edge", getWord(HudMove::get("MoveTestHud"), 0) == 220 && $HudMove::GX == 300);
+    // layouts
+    HudMove::set("MoveTestHud", 16, 24);
+    HudMove::saveLayout("TestL");
+    HudMove::set("MoveTestHud", 64, 64);
+    ControlsTest::check("move layout used", HudMove::useLayout("TestL") == 1 && HudMove::get("MoveTestHud") == "16 24");
+    ControlsTest::check("move layout listed", String::findSubStr(HudMove::layouts(), "TestL") != -1);
+    HudMove::deleteLayout("TestL");
+    ControlsTest::check("move layout deleted", HudMove::useLayout("TestL") == 0 && String::findSubStr(HudMove::layouts(), "TestL") == -1);
+    // the window
+    HudMove::toolbar();
+    HudInput::set($HudMove::BarName, "TestBar");
+    HudMove::barSave("", "");
+    ControlsTest::check("move window saves a layout", String::findSubStr(HudMove::layouts(), "TestBar") != -1);
+    HudMove::barPick("", "TestBar", 0);
+    ControlsTest::check("move window pick fills the name", HudInput::get($HudMove::BarName) == "TestBar");
+    HudMove::barGrid("", 1, "16");
+    ControlsTest::check("move window grid", HudMove::getGrid() == 16);
+    HudMove::barDelete("", "");
+    ControlsTest::check("move window deletes", String::findSubStr(HudMove::layouts(), "TestBar") == -1);
+    ControlsTest::check("move saved file never empty", String::len($HudMove::LayoutsFile) > 0 && getWord($HudMove::LayoutsFile, 0) == "L");
+    HudMove::setGrid(8);
+    HudMove::resetAll();
+    HudMove::keep("MoveTestHud", "", "");
+    HudMove::keep("MoveTestHud2", "", "");
+    HudPanel::hide(Obj::named("HudMoveBar"));
+    // take the test HUDs away, with their grips, so they do not show up in edit mode
+    HudMove::forget("MoveTestHud");
+    HudMove::forget("MoveTestHud2");
+    deleteObject(Control::getId("MoveTestHud"));
+    deleteObject(Control::getId("MoveTestHud2"));
+    ControlsTest::check("move forget removes a HUD", HudMove::find("MoveTestHud") == -1 && Control::getId("MoveTestHudMoveGrip") == -1);
 }
 
 function ControlsTest::drawerOpen()

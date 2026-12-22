@@ -472,6 +472,13 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudStack::wrap](#hudstackwrap)
   - [HudStack::size](#hudstacksize)
   - [HudStack::reset](#hudstackreset)
+- [std.hudmove: move the HUDs and save layouts](#stdhudmove-move-the-huds-and-save-layouts)
+  - [HudMove::add and addAll](#hudmoveadd-and-addall)
+  - [HudMove::edit, flip and openKey](#hudmoveedit-flip-and-openkey)
+  - [HudMove::toolbar](#hudmovetoolbar)
+  - [HudMove::set, get, reset and resetAll](#hudmoveset-get-reset-and-resetall)
+  - [HudMove::setGrid](#hudmovesetgrid)
+  - [HudMove::saveLayout, useLayout, layouts and deleteLayout](#hudmovesavelayout-uselayout-layouts-and-deletelayout)
 - [std.hudsize: resize the default HUDs](#stdhudsize-resize-the-default-huds)
   - [HudSize::add](#hudsizeadd)
   - [HudSize::addAll](#hudsizeaddall)
@@ -5163,6 +5170,79 @@ Go back to the start. A script that runs again gets the same stack back from `Ob
 
 ```
 HudStack::reset(%col);
+```
+
+---
+
+## std.hudmove: move the HUDs and save layouts
+
+A layout editor for the game's own HUDs. Drag any HUD where you want it, with a snap grid and guide lines, then save the layout under a name and bring it back later. It works like `std.hudsize`, which resizes the HUDs, and the two can be used together.
+
+```
+import("std.hudmove");
+```
+
+### HudMove::add and addAll
+
+`HudMove::add("name")` and `HudMove::addAll()`
+
+Make a HUD movable by its control name (`chatDisplayHud`, `compassHud`, or the name of one of your own HUDs). `addAll` adds every HUD there is, except the grips of this library and of `std.hudsize` and the fixed 1 pixel ones; `HudMove::skip("name")` leaves one out. A HUD the game makes later (the flag HUD, the item HUD) is added when a match starts.
+
+```
+HudMove::add("chatDisplayHud");
+HudMove::skip("clockHud");
+HudMove::addAll();
+```
+
+### HudMove::edit, flip and openKey
+
+`HudMove::edit(1)`, `HudMove::flip()` and `HudMove::openKey("f6")`
+
+Edit mode shows a small orange square on the top left corner of every added HUD, with its name beside it. Drag the square to move the HUD. It snaps to the grid, and to the edges of the screen and of the other HUDs when it comes within 6 pixels (a thin orange line shows the edge it caught). `edit(0)` hides the squares again. Edit mode turns the mouse on and turning it off turns it off again. `openKey` binds a key to `flip`.
+
+```
+HudMove::openKey("f6");
+```
+
+### HudMove::toolbar
+
+`HudMove::toolbar()`
+
+Opens the small Layout window: a switch for edit mode, the grid size (0, 8, 16 or 32), the list of saved layouts (click one to choose it), a box for a name and the buttons Save, Load, Delete and Reset every HUD.
+
+```
+HudMove::toolbar();
+```
+
+### HudMove::set, get, reset and resetAll
+
+`HudMove::set("name", x, y)`, `HudMove::get("name")`, `HudMove::reset("name")` `HudMove::resetAll()` and `HudMove::forget("name")`
+
+Move a HUD from a script (it is kept on the screen and remembered), read its place as `"x y"`, and put one or all back where they were when added. `forget` stops moving a HUD and deletes its square. Places are saved in `hudmove_saved.cs` in your config folder and put back the next time the HUD is added.
+
+```
+HudMove::set("chatDisplayHud", 40, 300);
+```
+
+### HudMove::setGrid
+
+`HudMove::setGrid(pixels)`
+
+The size of the snap grid. 0 turns the grid off; the default is 8.
+
+```
+HudMove::setGrid(16);
+```
+
+### HudMove::saveLayout, useLayout, layouts and deleteLayout
+
+`HudMove::saveLayout("name")`, `HudMove::useLayout("name")`, `HudMove::layouts()` and `HudMove::deleteLayout("name")`
+
+A layout is the place of every added HUD under a name, for example one for fighting and one for flag running. `useLayout` puts them all back and gives 1 (0 if there is no such layout); `layouts` gives the names as one string. They are saved in `hudmove_layouts.cs`.
+
+```
+HudMove::saveLayout("Fight");
+HudMove::useLayout("Fight");
 ```
 
 ---

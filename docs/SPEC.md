@@ -66,7 +66,7 @@ Start with the [Quick start](#quick-start). Each library name links to its secti
 |---|---|
 | **Writing scripts** | [class](#stdclass-classes-and-objects), [help](#stdhelp-look-up-a-function-from-inside-the-game), [hook](#stdhook-run-your-function-before-or-after-another), [mock](#stdmock-stand-in-for-a-function-while-you-test), [once](#stdonce-run-something-only-one-time), [signal](#stdsignal-your-own-events), [test](#stdtest-checks-and-tests-for-your-scripts), [trace](#stdtrace-watch-a-function-being-called) |
 | **Game info and events** | [events](#stdevents-the-games-events), [goals](#stdgoals-be-told-when-a-stat-reaches-a-number), [item](#stditem-the-items-you-carry), [listen](#stdlisten-server-text-to-method-calls), [match](#stdmatch-where-you-are), [phase](#stdphase-what-stage-the-match-is-in), [roster](#stdroster-who-is-on-the-server), [session](#stdsession-totals-across-matches), [stats](#stdstats-kills-deaths-and-flag-counts), [watch](#stdwatch-react-when-a-variable-changes), [when](#stdwhen-do-something-when-something-happens) |
-| **HUDs and screens** | [chattabs](#stdchattabs-tabs-on-the-chat), [hud](#stdhud-boxes-on-screen), [hudaccordion](#stdhudaccordion-sections-you-open-and-close), [hudchart](#stdhudchart-a-line-chart-with-axes-and-a-legend), [huddock](#stdhuddock-panels-that-share-the-edges-of-the-screen), [hudlayout](#stdhudlayout-place-controls-without-counting-pixels), [hudmenubar](#stdhudmenubar-a-menu-bar-with-drop-down-menus), [hudsize](#stdhudsize-resize-the-default-huds), [hudwindow](#stdhudwindow-dialogs-and-drawers), [scoreboard](#stdscoreboard-a-ranked-player-panel), [textfit](#stdtextfit-make-text-fit), [toast](#stdtoast-short-messages-on-screen) |
+| **HUDs and screens** | [chattabs](#stdchattabs-tabs-on-the-chat), [hud](#stdhud-boxes-on-screen), [hudaccordion](#stdhudaccordion-sections-you-open-and-close), [hudchart](#stdhudchart-a-line-chart-with-axes-and-a-legend), [huddock](#stdhuddock-panels-that-share-the-edges-of-the-screen), [hudlayout](#stdhudlayout-place-controls-without-counting-pixels), [hudmenubar](#stdhudmenubar-a-menu-bar-with-drop-down-menus), [hudmove](#stdhudmove-move-the-huds-and-save-layouts), [hudsize](#stdhudsize-resize-the-default-huds), [hudwindow](#stdhudwindow-dialogs-and-drawers), [scoreboard](#stdscoreboard-a-ranked-player-panel), [textfit](#stdtextfit-make-text-fit), [toast](#stdtoast-short-messages-on-screen) |
 | **Menus and input** | [cmd](#stdcmd-chat-commands), [confirm](#stdconfirm-a-yes-or-no-question), [hub](#stdhub-one-key-for-all-your-panels), [menu](#stdmenu-a-keyboard-menu-on-screen), [palette](#stdpalette-a-command-palette), [settings](#stdsettings-a-panel-of-checkboxes-and-sliders) |
 | **Lists and data** | [cycle](#stdcycle-step-through-a-list), [list](#stdlist-using-lists), [map](#stdmap-names-and-numbers), [pile](#stdpile-a-pile-of-items), [queue](#stdqueue-a-line-of-items), [set](#stdset-things-with-no-duplicates) |
 | **Timing** | [break](#stdbreak-take-a-break), [timer](#stdtimer-delays-and-cooldowns) |
@@ -4621,6 +4621,77 @@ HudStack::reset(%col);
 ```
 
 ---
+
+### std.hudmove: move the HUDs and save layouts
+
+A layout editor for the game's own HUDs. Drag any HUD where you want it, with a snap grid and guide lines, then save the layout under a name and bring it back later. It works like `std.hudsize`, which resizes the HUDs, and the two can be used together.
+
+```
+import("std.hudmove");
+```
+
+#### HudMove::add and addAll
+
+`HudMove::add("name")` and `HudMove::addAll()`
+
+Make a HUD movable by its control name (`chatDisplayHud`, `compassHud`, or the name of one of your own HUDs). `addAll` adds every HUD there is, except the grips of this library and of `std.hudsize` and the fixed 1 pixel ones; `HudMove::skip("name")` leaves one out. A HUD the game makes later (the flag HUD, the item HUD) is added when a match starts.
+
+```
+HudMove::add("chatDisplayHud");
+HudMove::skip("clockHud");
+HudMove::addAll();
+```
+
+#### HudMove::edit, flip and openKey
+
+`HudMove::edit(1)`, `HudMove::flip()` and `HudMove::openKey("f6")`
+
+Edit mode shows a small orange square on the top left corner of every added HUD, with its name beside it. Drag the square to move the HUD. It snaps to the grid, and to the edges of the screen and of the other HUDs when it comes within 6 pixels (a thin orange line shows the edge it caught). `edit(0)` hides the squares again. Edit mode turns the mouse on and turning it off turns it off again. `openKey` binds a key to `flip`.
+
+```
+HudMove::openKey("f6");
+```
+
+#### HudMove::toolbar
+
+`HudMove::toolbar()`
+
+Opens the small Layout window: a switch for edit mode, the grid size (0, 8, 16 or 32), the list of saved layouts (click one to choose it), a box for a name and the buttons Save, Load, Delete and Reset every HUD.
+
+```
+HudMove::toolbar();
+```
+
+#### HudMove::set, get, reset and resetAll
+
+`HudMove::set("name", x, y)`, `HudMove::get("name")`, `HudMove::reset("name")` `HudMove::resetAll()` and `HudMove::forget("name")`
+
+Move a HUD from a script (it is kept on the screen and remembered), read its place as `"x y"`, and put one or all back where they were when added. `forget` stops moving a HUD and deletes its square. Places are saved in `hudmove_saved.cs` in your config folder and put back the next time the HUD is added.
+
+```
+HudMove::set("chatDisplayHud", 40, 300);
+```
+
+#### HudMove::setGrid
+
+`HudMove::setGrid(pixels)`
+
+The size of the snap grid. 0 turns the grid off; the default is 8.
+
+```
+HudMove::setGrid(16);
+```
+
+#### HudMove::saveLayout, useLayout, layouts and deleteLayout
+
+`HudMove::saveLayout("name")`, `HudMove::useLayout("name")`, `HudMove::layouts()` and `HudMove::deleteLayout("name")`
+
+A layout is the place of every added HUD under a name, for example one for fighting and one for flag running. `useLayout` puts them all back and gives 1 (0 if there is no such layout); `layouts` gives the names as one string. They are saved in `hudmove_layouts.cs`.
+
+```
+HudMove::saveLayout("Fight");
+HudMove::useLayout("Fight");
+```
 
 ### std.hudsize: resize the default HUDs
 
