@@ -100,7 +100,7 @@ def fix_toc(path, first_heading, last_before, top_level):
 SPEC_CATEGORIES = [
     ("Writing scripts", "class signal hook once help test mock trace"),
     ("Game info and events", "events match roster item phase stats session goals listen when watch"),
-    ("HUDs and screens", "hud hudaccordion hudchart huddock hudlayout hudmenubar hudmove hudsize hudwindow scoreboard textfit toast chattabs"),
+    ("HUDs and screens", "hud hudaccordion hudchart huddock hudlayout hudmenubar hudmove hudsize hudstudio hudtheme hudwindow scoreboard textfit toast chattabs"),
     ("Menus and input", "menu palette confirm settings hub cmd"),
     ("Lists and data", "list map set pile queue cycle"),
     ("Timing", "timer break"),

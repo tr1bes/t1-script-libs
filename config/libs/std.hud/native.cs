@@ -138,11 +138,11 @@ function HudInput::init(%this, %panel, %x, %y, %w)
         %o.borderColor = HudKit::edgeColor();
         %o.selectBorderColor = HudKit::edgeColor();
         %o.ghostBorderColor = HudKit::edgeColor();
-        %o.selectFillColor = "0.06 0.06 0.06";
-        %o.ghostFillColor = "0.06 0.06 0.06";
+        %o.selectFillColor = HudKit::fieldColor();
+        %o.ghostFillColor = HudKit::fieldColor();
         // the game draws a green line under the text that no color setting changes: cover it with the
         // fill color, and redraw the bottom edge in the frame color
-        HudKit::box(Obj::get(%panel, "name"), %name @ "Cov", %x + 1, %y + 15, %w - 2, 3, "0.06 0.06 0.06", "");
+        HudKit::box(Obj::get(%panel, "name"), %name @ "Cov", %x + 1, %y + 15, %w - 2, 3, HudKit::fieldColor(), "");
         HudKit::box(Obj::get(%panel, "name"), %name @ "Edge", %x, %y + 18, %w, 1, HudKit::edgeColor(), "");
         %o.consoleCommand = "HudInput::keyed(" @ %this @ ");";
         %o.altConsoleCommand = "HudInput::entered(" @ %this @ ");";

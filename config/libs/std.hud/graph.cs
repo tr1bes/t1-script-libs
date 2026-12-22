@@ -207,7 +207,7 @@ function HudClickMap::build(%this)
                 HudKit::box(%pn, %name @ "LH" @ %j, %x + 1, %y + floor(%j * %h / %rows), %w - 2, 1, "0.16 0.16 0.16", "");
             }
         }
-        HudKit::box(%pn, %name @ "M", %x, %y, 0, 0, %edge, "0.9 0.9 0.9");
+        HudKit::box(%pn, %name @ "M", %x, %y, 0, 0, %edge, HudKit::knobColor());
         for (%j = 0; %j < %rows; %j++) {
             for (%i = 0; %i < %cols; %i++) {
                 %b = newObject(%name @ "C" @ %i @ "_" @ %j, FearGui::FGUniversalButton, %x + floor(%i * %w / %cols), %y + floor(%j * %h / %rows), floor(%w / %cols) + 1, floor(%h / %rows) + 1);

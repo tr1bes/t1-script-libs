@@ -383,7 +383,11 @@ function HudGrid::build(%this)
     }
     if ($HudKit::LabelMade[%name @ "B"] != 1) {
         $HudKit::LabelMade[%name @ "B"] = 1;
-        HudKit::box(%pn, %name @ "B", %x, %y + 21, %w, %rows * 16 + 4, "0 0 0", %edge);
+        %body = Obj::get(%this, "body");            // a fill for the body: Obj::set(%grid, "body", "r g b") before the rows are shown
+        if (String::len(%body) == 0) {
+            %body = "0 0 0";
+        }
+        HudKit::box(%pn, %name @ "B", %x, %y + 21, %w, %rows * 16 + 4, %body, %edge);
         HudKit::box(%pn, %name @ "S", %x + 1, %y + 23, 0, 0, HudKit::onColor(), "");
     }
     for (%r = 0; %r < %rows; %r++) {
@@ -402,8 +406,8 @@ function HudGrid::build(%this)
         }
         // the scroll bar: a track, a thumb, click strips, and on top an empty HudCtrl to drag
         %sx = %x + %w - 11;
-        HudKit::box(%pn, %name @ "T", %sx, %y + 21, 11, %rows * 16 + 4, "0.06 0.06 0.06", %edge);
-        HudKit::box(%pn, %name @ "K", %sx, %y + 22, 11, 12, %edge, "0.9 0.9 0.9");
+        HudKit::box(%pn, %name @ "T", %sx, %y + 21, 11, %rows * 16 + 4, HudKit::fieldColor(), %edge);
+        HudKit::box(%pn, %name @ "K", %sx, %y + 22, 11, 12, %edge, HudKit::knobColor());
         for (%r = 0; %r < %rows; %r++) {
             %b = newObject(%name @ "P" @ %r, FearGui::FGUniversalButton, %sx, %y + 23 + %r * 16, 11, 16);
             HudKit::addChild(%pn, %name @ "P" @ %r);

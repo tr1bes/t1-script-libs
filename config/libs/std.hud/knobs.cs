@@ -34,7 +34,7 @@ function HudPad::init(%this, %panel, %x, %y, %w, %h)
         HudKit::box(%pn, %name @ "A", %x, %y, %w, %h, "0.03 0.03 0.03", %edge);
         HudKit::box(%pn, %name @ "LH", %x + 1, %y, %w - 2, 1, "0.25 0.25 0.25", "");
         HudKit::box(%pn, %name @ "LV", %x, %y + 1, 1, %h - 2, "0.25 0.25 0.25", "");
-        HudKit::box(%pn, %name @ "K", %x, %y, 9, 9, %edge, "0.9 0.9 0.9");
+        HudKit::box(%pn, %name @ "K", %x, %y, 9, 9, %edge, HudKit::knobColor());
         for (%j = 0; %j < %nr; %j++) {
             for (%i = 0; %i < %nc; %i++) {
                 %b = newObject(%name @ "C" @ %i @ "_" @ %j, FearGui::FGUniversalButton, %x + floor(%i * %w / %nc), %y + floor(%j * %h / %nr), floor(%w / %nc) + 1, floor(%h / %nr) + 1);

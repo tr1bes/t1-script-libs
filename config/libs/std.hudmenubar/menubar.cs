@@ -147,6 +147,7 @@ function HudMenuBar::showNode(%this, %node, %ax, %ay)
         %pop = Obj::named(%pn, "HudPanel", 0, 0, %w, %h, 1);
         %g = Obj::named(%pn @ "Grid", "HudGrid", %pop, 2, -19, %w - 4, %rows);
         Obj::set(%g, "noHead", 1);
+        Obj::set(%g, "body", HudKit::surfaceColor());      // a lighter body than the black boxes around it
         HudGrid::addColumn(%g, "", %w - 4 - 11, "left");
         HudGrid::setSortable(%g, 0);
         for (%i = 0; %i < %kids; %i++) {

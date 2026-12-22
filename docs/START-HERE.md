@@ -479,6 +479,17 @@ A note on the examples: `%name` variables only last for one function or one type
   - [HudMove::set, get, reset and resetAll](#hudmoveset-get-reset-and-resetall)
   - [HudMove::setGrid](#hudmovesetgrid)
   - [HudMove::saveLayout, useLayout, layouts and deleteLayout](#hudmovesavelayout-uselayout-layouts-and-deletelayout)
+- [std.hudtheme: change the colors of every HUD](#stdhudtheme-change-the-colors-of-every-hud)
+  - [HudTheme::set and get](#hudthemeset-and-get)
+  - [HudTheme::use and presets](#hudthemeuse-and-presets)
+  - [HudTheme::save and delete](#hudthemesave-and-delete)
+  - [HudTheme::editor](#hudthemeeditor)
+- [std.hudstudio: design the colors of every HUD](#stdhudstudio-design-the-colors-of-every-hud)
+  - [HudStudio::open, close, flip and openKey](#hudstudioopen-close-flip-and-openkey)
+  - [The workspace](#the-workspace)
+  - [The inspector](#the-inspector)
+  - [Undo, redo and Original](#undo-redo-and-original)
+  - [Export and import](#export-and-import)
 - [std.hudsize: resize the default HUDs](#stdhudsize-resize-the-default-huds)
   - [HudSize::add](#hudsizeadd)
   - [HudSize::addAll](#hudsizeaddall)
@@ -5243,6 +5254,106 @@ A layout is the place of every added HUD under a name, for example one for fight
 ```
 HudMove::saveLayout("Fight");
 HudMove::useLayout("Fight");
+```
+
+---
+
+## std.hudtheme: change the colors of every HUD
+
+A theme for every std.hud control: four colors, changed live, with presets and an editor window. Change one color and every panel, button, slider and list on the screen follows at once, including the ones from other scripts that use std.hud. The colors are saved in `hudtheme_saved.cs` in your config folder and come back next time you start.
+
+```
+import("std.hudtheme");
+```
+
+The four places are `frame` (outlines), `on` (a chosen tab, box button or switch), `field` (the dark fill of tracks, input boxes and lists) and `knob` (the light knobs and handles). The text keeps its own colors, because the game only has a few fonts.
+
+### HudTheme::set and get
+
+`HudTheme::set("frame", "#f08020")` and `HudTheme::get("frame")`
+
+Change one place to a hex color and read it back (without the #). New controls made afterward use the new color too.
+
+```
+HudTheme::set("on", "#4992db");
+```
+
+### HudTheme::use and presets
+
+`HudTheme::use("name")` and `HudTheme::presets()`
+
+Put a whole set of four colors on at once. `tangerine`, `green` and `slate` are built in. `presets` gives the names as one string.
+
+```
+HudTheme::use("slate");
+```
+
+### HudTheme::save and delete
+
+`HudTheme::save("name")` and `HudTheme::delete("name")`
+
+Keep the four colors you have now under a name, or forget one you saved. The three built in names cannot be saved over or deleted.
+
+```
+HudTheme::save("Mine");
+```
+
+### HudTheme::editor
+
+`HudTheme::editor()`
+
+Opens the Theme window: pick a place (frame, on, field, knob), drag in the color picker, and the whole screen changes as you go. Under it is the list of presets (click one to use it), a box for a name, and the buttons Save and Delete.
+
+```
+HudTheme::editor();
+```
+
+---
+
+## std.hudstudio: design the colors of every HUD
+
+A theme designer in one window: a workspace of mock game screens made of real std.hud controls, an inspector for the colors, and undo and redo. It opens in the middle of the screen, sized to fit it (four fifths of the screen, at most 960 by 680), the first time you open it. It builds on `std.hudtheme`, which does the recoloring.
+
+```
+import("std.hudstudio");
+HudStudio::open();
+```
+
+The window has a menu bar (File, Edit, View), Undo, Redo and Original buttons at the right end of the menu row, the list of themes on the left, a row of screen tabs above the workspace in the middle, and the inspector on the right. The status line at the bottom says which color place you are editing and how many undo and redo steps there are.
+
+### HudStudio::open, close, flip and openKey
+
+`HudStudio::open()`, `HudStudio::close()`, `HudStudio::flip()` and `HudStudio::openKey("f8")`
+
+Open the Studio in the middle of the screen, close it, open it if it is shut and shut it if it is open, or bind a key to `flip`. Each time it opens, the colors on the screen at that moment become the start colors that Original and Revert go back to. The window is made at the screen size of the first open; start the game at the size you play at.
+
+```
+HudStudio::openKey("f8");
+```
+
+### The workspace
+
+Click a tab above the workspace, or use View: Match (chat, compass, score, flag, bars and items), Scoreboard, Menu and Controls. They are copies built from real controls, so they recolor as you edit. Use a part (click a tab, a button or an item, drag a slider, switch a toggle, type in a box, pick a row) and the inspector jumps to the color place that part is made of.
+
+### The inspector
+
+The four color places are `frame` (outlines), `on` (a chosen tab, row or switch), `field` (the dark fill of boxes) and `knob` (switch knobs and the edge of slider knobs). Choose one at the top, then click or drag in the color picker. Under it are a name box with Save and Delete for themes of your own, and a legend whose swatches show the colors now. Click a theme in the list on the left to put all four colors on at once.
+
+### Undo, redo and Original
+
+`HudStudio::undo()`, `HudStudio::redo()`, `HudStudio::revert()` and `HudStudio::compare()`
+
+Every change is a step, and the steps of one drag in the picker count as one. Undo and Redo are buttons at the right end of the menu row (a click lights the button for half a second) and are also in the Edit menu. Original shows the colors the Studio was opened with; press it again (it lights up and now says Mine) to come back to yours. Revert to start in the Edit menu puts the start colors back as a step you can undo.
+
+### Export and import
+
+`HudStudio::export()` and `HudStudio::import()`
+
+File: Export theme opens a small dialog where you type a name and press OK or Cancel. OK writes the colors now to `hudtheme_NAME.cs` in the config folder. A name may use letters, digits, `_` and `-`. File: Import themes adds every `hudtheme_*.cs` file in the config folder to the theme list. A theme file is one line, so you can give it to a friend. Import skips names that are built in (green, tangerine, slate), and a file made after the game started is found at the next start.
+
+```
+HudStudio::export();
+HudStudio::import();
 ```
 
 ---

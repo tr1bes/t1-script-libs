@@ -224,7 +224,7 @@ function HudSplit::init(%this, %panel, %x, %y, %size, %mode)
     }
     if (HudKit::check() && $HudKit::LabelMade[%name] != 1) {
         $HudKit::LabelMade[%name] = 1;
-        HudKit::box(%pn, %name @ "D", %x, %y, 6, 6, "0.06 0.06 0.06", HudKit::edgeColor());
+        HudKit::box(%pn, %name @ "D", %x, %y, 6, 6, HudKit::fieldColor(), HudKit::edgeColor());
         HudKit::box(%pn, %name @ "M", %x, %y, 2, 2, HudKit::edgeColor(), "");
         newObject(%name @ "G", FearGui::HudCtrl, %x, %y, 6, 6);
         HudKit::addChild(%pn, %name @ "G");
@@ -434,7 +434,7 @@ function HudSplit::mark(%this, %on)
 {
     %m = Control::getId(Obj::get(%this, "name") @ "M");
     if (%on == 1) {
-        %m.fillColor = "0.9 0.9 0.9";
+        %m.fillColor = HudKit::knobColor();
     }
     else {
         %m.fillColor = HudKit::edgeColor();

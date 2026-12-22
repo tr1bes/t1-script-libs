@@ -200,6 +200,68 @@ function HudKit::box(%panelName, %name, %x, %y, %w, %h, %fill, %edge)
     }
 }
 
+// the fill of the dark fields (slider tracks, input boxes, off switches) and the light knobs: set
+// $HudKit::FieldColor and $HudKit::KnobColor (std.hudtheme does this for you)
+function HudKit::fieldColor()
+{
+    if (String::len($HudKit::FieldColor) == 0) {
+        return "0.06 0.06 0.06";
+    }
+    return HudKit::color($HudKit::FieldColor);
+}
+
+// a fill for menus and dialogs that is not the black of the boxes around them: the field color with a third of the
+// frame color mixed in, so it takes the tint of the theme. std.hudtheme repaints it when the field or frame changes.
+function HudKit::surfaceOf(%field, %frame)
+{
+    %out = "";
+    for (%i = 0; %i < 3; %i++) {
+        %v = getWord(%field, %i) + 0.35 * getWord(%frame, %i);
+        if (%v > 1) { %v = 1; }
+        %out = %out @ %v @ " ";
+    }
+    return %out;
+}
+
+function HudKit::surfaceColor()
+{
+    return HudKit::surfaceOf(HudKit::fieldColor(), HudKit::edgeColor());
+}
+
+// 1 if two "r g b" colors are the same to within a hair
+function HudKit::sameColor(%a, %b)
+{
+    for (%i = 0; %i < 3; %i++) {
+        %d = getWord(%a, %i) - getWord(%b, %i);
+        if (%d < 0) { %d = 0 - %d; }
+        if (%d > 0.012) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// every control below %c with the fill %old gets the fill %new (used to give a menu the surface color)
+function HudKit::swapFill(%c, %old, %new)
+{
+    %count = Group::objectCount(%c);
+    for (%i = 0; %i < %count; %i++) {
+        %k = Group::getObject(%c, %i);
+        if (HudKit::sameColor(%k.fillColor, %old)) {
+            %k.fillColor = %new;
+        }
+        HudKit::swapFill(%k, %old, %new);
+    }
+}
+
+function HudKit::knobColor()
+{
+    if (String::len($HudKit::KnobColor) == 0) {
+        return "0.9 0.9 0.9";
+    }
+    return HudKit::color($HudKit::KnobColor);
+}
+
 // the fill of a chosen box button or tab: green unless $HudKit::OnColor is set
 function HudKit::onColor()
 {

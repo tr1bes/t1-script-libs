@@ -41,9 +41,9 @@ function HudSlider::init(%this, %panel, %x, %y, %w, %range)
     if (HudKit::check() && $HudKit::LabelMade[%name] != 1) {
         $HudKit::LabelMade[%name] = 1;
         %edge = HudKit::edgeColor();
-        HudKit::box(%pn, %name @ "T", %x, %y + 6, %w, 6, "0.06 0.06 0.06", %edge);
+        HudKit::box(%pn, %name @ "T", %x, %y + 6, %w, 6, HudKit::fieldColor(), %edge);
         HudKit::box(%pn, %name @ "F", %x + 1, %y + 7, 1, 4, %edge, "");
-        HudKit::box(%pn, %name @ "K", %x, %y + 1, 7, 16, %edge, "0.9 0.9 0.9");
+        HudKit::box(%pn, %name @ "K", %x, %y + 1, 7, 16, %edge, HudKit::knobColor());
         for (%k = 0; %k < %n; %k++) {
             %b = newObject(%name @ "C" @ %k, FearGui::FGUniversalButton, %x + floor(%k * %w / %n), %y, floor(%w / %n) + 1, 18);
             HudKit::addChild(%pn, %name @ "C" @ %k);
@@ -270,7 +270,7 @@ function HudToggle::init(%this, %panel, %x, %y, %label)
     %ok = HudKit::check();
     if (%ok && $HudKit::LabelMade[%name] != 1) {
         $HudKit::LabelMade[%name] = 1;
-        HudKit::box(%pn, %name @ "T", %x, %y + 2, 28, 14, "0.06 0.06 0.06", HudKit::edgeColor());
+        HudKit::box(%pn, %name @ "T", %x, %y + 2, 28, 14, HudKit::fieldColor(), HudKit::edgeColor());
         HudKit::box(%pn, %name @ "K", %x + 2, %y + 4, 10, 10, "0.5 0.5 0.5", "");
     }
     Obj::set(%this, "text", Obj::named(%name @ "L", "HudLabel", %panel, %x + 34, %y, %lw, 16));
@@ -348,10 +348,10 @@ function HudToggle::slide(%this)
     if (Obj::get(%this, "on") == 1) {
         %goal = %x + 16;
         %t.fillColor = HudKit::onColor();
-        %k.fillColor = "0.9 0.9 0.9";
+        %k.fillColor = HudKit::knobColor();
     }
     else {
-        %t.fillColor = "0.06 0.06 0.06";
+        %t.fillColor = HudKit::fieldColor();
         %k.fillColor = "0.5 0.5 0.5";
     }
     %kx = Obj::get(%this, "kx");
@@ -431,7 +431,7 @@ function HudRadio::add(%this, %label)
     %ok = HudKit::check();
     if (%ok && $HudKit::LabelMade[%name @ "D" @ %i] != 1) {
         $HudKit::LabelMade[%name @ "D" @ %i] = 1;
-        HudKit::box(%pn, %name @ "D" @ %i, %x, %ly + 3, 11, 11, "0.06 0.06 0.06", HudKit::edgeColor());
+        HudKit::box(%pn, %name @ "D" @ %i, %x, %ly + 3, 11, 11, HudKit::fieldColor(), HudKit::edgeColor());
     }
     $HudRadio::Text[%this @ "_" @ %i] = Obj::named(%name @ "L" @ %i, "HudLabel", %panel, %x + 17, %ly, %w - 17, 16);
     if (%ok && $HudKit::LabelMade[%name @ "B" @ %i] != 1) {
@@ -520,7 +520,7 @@ function HudRadio::drawLine(%this, %i)
         if (Obj::get(%this, "mark") == 1) { %color = "<f2>"; }
     }
     else {
-        %d.fillColor = "0.06 0.06 0.06";
+        %d.fillColor = HudKit::fieldColor();
     }
     HudLabel::setText($HudRadio::Text[%this @ "_" @ %i], %color @ HudText::escape($HudRadio::Label[%this @ "_" @ %i]));
 }

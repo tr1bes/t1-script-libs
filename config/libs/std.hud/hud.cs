@@ -241,6 +241,7 @@ function HudPanel::makeFrame(%this, %w, %h)
             %color = "0.172549 0.6 0.070588";
         }
         $HudKit::TabColor[%name] = %color;
+        $HudKit::PanelList = $HudKit::PanelList @ %name @ " ";       // std.hudtheme repaints these
         %o = newObject(%outline, FearGui::FGControl, 8, 20, %w - 16, %h - 28);
         HudKit::addChild(%name, %outline);
         %o.border = "True";
@@ -426,7 +427,7 @@ function HudPanel::resizable(%this, %minW, %minH)
     %h = Obj::get(%this, "h");
     if ($HudKit::LabelMade[%name @ "Grip"] != 1) {
         $HudKit::LabelMade[%name @ "Grip"] = 1;
-        HudKit::box(%name, %name @ "GripMark", %w - 24, %h - 24, 12, 12, "0.06 0.06 0.06", HudKit::edgeColor());
+        HudKit::box(%name, %name @ "GripMark", %w - 24, %h - 24, 12, 12, HudKit::fieldColor(), HudKit::edgeColor());
         newObject(%name @ "Grip", FearGui::HudCtrl, %w - 24, %h - 24, 12, 12);
         HudKit::addChild(%name, %name @ "Grip");
     }

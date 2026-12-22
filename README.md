@@ -61,6 +61,8 @@ Obj::new("Greeter");
 | `std.hud` | `HudBox`, a box with text on screen, framed panels, buttons, boxes, tabs, sliders, sortable tables, dials, pads, color pickers, text boxes, drop-downs, lists, bars, graphs, split panels, resizable panels and tree views (needs a `Hud::New` manager script) |
 | `std.hudlayout` | place HUD controls in a column, a row, or rows that wrap, without counting pixels |
 | `std.hudmove` | move the game's HUDs with a snap grid and guide lines, and save layouts |
+| `std.hudtheme` | change the colors of every HUD control live, with presets and an editor window |
+| `std.hudstudio` | a theme designer window: mock game screens, color inspector, undo and redo, export and import |
 | `std.hudsize` | resize the chat box and the Tab score screen by dragging a grip; sizes are remembered |
 | `std.item` | count and use the items you carry: Item::count, has, useIf |
 | `std.list` | lists, with sorting, joining and splitting |

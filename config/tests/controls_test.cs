@@ -60,6 +60,8 @@ function ControlsTest::run()
     import("std.toast");
     import("std.chattabs");
     import("std.hudmove");
+    import("std.hudtheme");
+    import("std.hudstudio");
     %p = Obj::named("CtlTestPanel" @ $ControlsTest::Gen, "HudPanel", 20, 40, 300, 330, 2);
     HudPanel::setTitle(%p, "Control tests");
     ControlsTest::basics(%p);
@@ -70,6 +72,8 @@ function ControlsTest::run()
     ControlsTest::windows(%p);
     ControlsTest::chat();
     ControlsTest::move();
+    ControlsTest::theme();
+    ControlsTest::studio();
     HudPanel::hide(%p);
     schedule("ControlsTest::finish();", 3);
 }
@@ -604,6 +608,70 @@ function ControlsTest::move()
     ControlsTest::check("move forget removes a HUD", HudMove::find("MoveTestHud") == -1 && Control::getId("MoveTestHudMoveGrip") == -1);
 }
 
+// ---- theme (hudtheme) ----
+function ControlsTest::theme()
+{
+    %orig = $HudTheme::Cur;
+    %tp = Obj::named("CtlThemePanel" @ $ControlsTest::Gen, "HudPanel", 30, 50, 260, 200, 2);
+    %b = Obj::named("CtlThemeBtn" @ $ControlsTest::Gen, "HudBoxButton", %tp, 10, 30, 80, "Box");
+    HudBoxButton::setOn(%b, 1);
+    %sl = Obj::named("CtlThemeSlider" @ $ControlsTest::Gen, "HudSlider", %tp, 10, 60, 120, "0 10");
+    %tg = Obj::named("CtlThemeToggle" @ $ControlsTest::Gen, "HudToggle", %tp, 10, 90, "Sound");
+    %box = Obj::get(%b, "box");
+    %n = HudTheme::set("frame", "#3070d0");
+    ControlsTest::check("theme frame repaints controls", %n > 0 && HudTheme::same(Control::getId(%box).borderColor, HudKit::color("#3070d0")));
+    ControlsTest::check("theme frame repaints a panel outline", HudTheme::same(Control::getId(Obj::get(%tp, "outline")).borderColor, HudKit::color("#3070d0")));
+    ControlsTest::check("theme get and std.hud variable", HudTheme::get("frame") == "3070d0" && HudKit::hex(HudKit::edgeColor()) == "3070d0");
+    ControlsTest::check("theme on repaints a chosen button", HudTheme::set("on", "#206040") > 0 && HudTheme::same(Control::getId(%box).fillColor, HudKit::color("#206040")));
+    ControlsTest::check("theme field repaints tracks", HudTheme::set("field", "#101830") > 0 && HudKit::hex(HudKit::fieldColor()) == "101830");
+    ControlsTest::check("surface differs from field", !HudKit::sameColor(HudKit::surfaceColor(), HudKit::fieldColor()));
+    HudKit::box(Obj::get(%tp, "name"), "CtlThemeSurf" @ $ControlsTest::Gen, 150, 100, 40, 20, HudKit::surfaceColor(), "");
+    HudTheme::set("field", "#182028");
+    ControlsTest::check("theme field repaints the surface too", HudKit::sameColor(Control::getId("CtlThemeSurf" @ $ControlsTest::Gen).fillColor, HudKit::surfaceColor()));
+    HudTheme::set("frame", "#40a060");
+    ControlsTest::check("theme frame repaints the surface too", HudKit::sameColor(Control::getId("CtlThemeSurf" @ $ControlsTest::Gen).fillColor, HudKit::surfaceColor()));
+    HudTheme::set("frame", "#3070d0");
+    HudKit::swapFill(Control::getId(Obj::get(%tp, "name")), HudKit::surfaceColor(), "1 0 0");
+    ControlsTest::check("swapFill changes a fill", HudKit::sameColor(Control::getId("CtlThemeSurf" @ $ControlsTest::Gen).fillColor, "1 0 0"));
+    ControlsTest::check("theme knob repaints knobs", HudTheme::set("knob", "#ffeecc") > 0 && HudKit::hex(HudKit::knobColor()) == "ffeecc");
+    ControlsTest::check("theme knob repaints the slider knob", HudTheme::same(Control::getId(Obj::get(%sl, "name") @ "K").borderColor, HudKit::color("#ffeecc")));
+    ControlsTest::check("theme same color changes nothing", HudTheme::set("knob", "#ffeecc") == 0);
+    %b2 = Obj::named("CtlThemeBtn2" @ $ControlsTest::Gen, "HudBoxButton", %tp, 100, 30, 80, "New");
+    ControlsTest::check("theme new controls use the colors", HudTheme::same(Control::getId(Obj::get(%b2, "box")).borderColor, HudKit::color("#3070d0")));
+    ControlsTest::check("theme unknown place", HudTheme::set("nothing", "#ffffff") == 0);
+    ControlsTest::check("theme preset", HudTheme::use("slate") == 1 && HudTheme::get("frame") == "6aa0d0" && HudTheme::get("knob") == "e0ecf8");
+    ControlsTest::check("theme preset that is not there", HudTheme::use("nonesuch") == 0);
+    ControlsTest::check("theme saves a preset", HudTheme::save("TestTheme") == 1 && String::findSubStr(HudTheme::presets(), "TestTheme") != -1);
+    ControlsTest::check("theme built in names are kept", HudTheme::save("green") == 0);
+    HudTheme::use("tangerine");
+    ControlsTest::check("theme own preset comes back", HudTheme::use("TestTheme") == 1 && HudTheme::get("frame") == "6aa0d0");
+    HudTheme::delete("TestTheme");
+    ControlsTest::check("theme preset deleted", String::findSubStr(HudTheme::presets(), "TestTheme") == -1 && HudTheme::use("TestTheme") == 0);
+    ControlsTest::check("theme file never empty", getWord($HudTheme::SavedFile, 0) == "T" && String::len(getWord($HudTheme::SavedFile, 4)) == 6);
+    // the window
+    HudTheme::editor();
+    HudTheme::edToken("", 1, "on");
+    ControlsTest::check("theme window shows a place", HudColor::hex($HudTheme::EdColor) == HudTheme::get("on"));
+    HudTheme::edColor("", "", "ff8800");
+    ControlsTest::check("theme window changes a color", HudTheme::get("on") == "ff8800");
+    HudTheme::use("slate");
+    ControlsTest::check("theme window follows a preset", HudColor::hex($HudTheme::EdColor) == HudTheme::get($HudTheme::EdToken));
+    ControlsTest::check("theme window paints itself", HudTheme::same(Control::getId(Obj::get(Obj::named("HudThemeSave"), "box")).borderColor, HudKit::color(HudTheme::get("frame"))));
+    HudTheme::edPick("", "tangerine", 0);
+    ControlsTest::check("theme window picks a preset", HudTheme::get("frame") == "f08020" && HudInput::get($HudTheme::EdName) == "tangerine");
+    HudInput::set($HudTheme::EdName, "TestEd");
+    HudTheme::edSave("", "");
+    ControlsTest::check("theme window saves", String::findSubStr(HudTheme::presets(), "TestEd") != -1);
+    HudTheme::edDelete("", "");
+    ControlsTest::check("theme window deletes", String::findSubStr(HudTheme::presets(), "TestEd") == -1);
+    HudPanel::hide(Obj::named("HudThemeBar"));
+    HudPanel::hide(%tp);
+    // put the colors back the way they were
+    for (%i = 0; %i < 4; %i++) {
+        HudTheme::set(getWord($HudTheme::Tokens, %i), getWord(%orig, %i));
+    }
+}
+
 function ControlsTest::drawerOpen()
 {
     ControlsTest::check("drawer slid open", Obj::get($ControlsTest::D, "at") == 0 && HudDrawer::isOpen($ControlsTest::D) == 1);
@@ -615,4 +683,59 @@ function ControlsTest::finish()
     ControlsTest::chatDone();
     ControlsTest::check("drawer slid shut", Obj::get($ControlsTest::D, "at") == HudDrawer::offAt($ControlsTest::D) && HudDrawer::isOpen($ControlsTest::D) == 0);
     echo("Controls: " @ $ControlsTest::Run @ " run, " @ ($ControlsTest::Run - $ControlsTest::Fail) @ " passed, " @ $ControlsTest::Fail @ " failed");
+}
+
+// ---- theme studio (hudstudio) ----
+function ControlsTest::studio()
+{
+    %orig = $HudTheme::Cur;
+    HudStudio::open();
+    ControlsTest::check("studio opens and builds", $HudStudio::Made == 1 && $HudStudio::Shown == 1 && $HudStudio::N == 1 && $HudStudio::Pos == 0);
+    ControlsTest::check("studio fits the screen", $HudStudio::W <= getWord(playGui.extent, 0) && $HudStudio::H <= getWord(playGui.extent, 1) && $HudStudio::W >= 620);
+    HudStudio::show("Scoreboard");
+    ControlsTest::check("studio shows a screen", $HudStudio::Screen == "Scoreboard" && HudTabs::current($HudStudio::ScreenTabs) == "Scoreboard");
+    HudStudio::pick("on", 0, 0);
+    ControlsTest::check("studio part picks its color place", $HudStudio::Token == "on" && HudSegment::get($HudStudio::Seg) == 1);
+    %on = HudTheme::get("on");
+    HudStudio::colorChange("", "", "#102030");
+    ControlsTest::check("studio color change is a step", HudTheme::get("on") == "102030" && $HudStudio::Pos == 1 && $HudStudio::N == 2);
+    HudStudio::colorChange("", "", "#203040");
+    ControlsTest::check("studio drag steps merge", HudTheme::get("on") == "203040" && $HudStudio::Pos == 1);
+    HudStudio::undo();
+    ControlsTest::check("studio undo", HudTheme::get("on") == %on && $HudStudio::Pos == 0);
+    HudStudio::redo();
+    ControlsTest::check("studio redo", HudTheme::get("on") == "203040" && $HudStudio::Pos == 1);
+    HudStudio::compare();
+    ControlsTest::check("studio Original shows the start colors", HudTheme::get("on") == %on && $HudStudio::Cmp == 1);
+    HudStudio::compare();
+    ControlsTest::check("studio Mine brings yours back", HudTheme::get("on") == "203040" && $HudStudio::Cmp == 0);
+    HudStudio::revert();
+    ControlsTest::check("studio revert", HudTheme::get("on") == %on && $HudStudio::Pos == 2);
+    HudStudio::undo();
+    ControlsTest::check("studio undo of a revert", HudTheme::get("on") == "203040");
+    HudInput::set($HudStudio::Name, "StudioTest");
+    HudStudio::save("", "");
+    ControlsTest::check("studio saves a theme", String::findSubStr(HudTheme::presets(), "StudioTest") != -1 && HudList::count($HudStudio::Themes) == 4);
+    HudStudio::themePick("", "tangerine", 0);
+    ControlsTest::check("studio theme list puts a theme on", HudTheme::get("frame") == "f08020");
+    HudInput::set($HudStudio::Name, "StudioTest");
+    HudStudio::delete("", "");
+    ControlsTest::check("studio deletes a theme", String::findSubStr(HudTheme::presets(), "StudioTest") == -1);
+    HudStudio::export();
+    ControlsTest::check("studio export asks for a name", $HudStudio::DlgShown == 1 && HudInput::get($HudStudio::DlgName) == "StudioTest");
+    $HudStudio::Out = "";
+    HudStudio::exportCancel();
+    ControlsTest::check("studio export Cancel writes nothing", $HudStudio::DlgShown == 0 && String::len($HudStudio::Out) == 0);
+    HudStudio::export();
+    HudInput::set($HudStudio::DlgName, "bad name?");
+    HudStudio::exportOk();
+    ControlsTest::check("studio export refuses a bad name", $HudStudio::DlgShown == 1 && String::len($HudStudio::Out) == 0);
+    HudInput::set($HudStudio::DlgName, "studiotest");
+    HudStudio::exportOk();
+    ControlsTest::check("studio export OK writes the theme", $HudStudio::DlgShown == 0 && getWord($HudStudio::Out, 0) == "T" && getWord($HudStudio::Out, 1) == "studiotest" && getWord($HudStudio::Out, 2) == HudTheme::get("frame"));
+    HudStudio::close();
+    ControlsTest::check("studio closes", $HudStudio::Shown == 0);
+    for (%i = 0; %i < 4; %i++) {
+        HudTheme::set(getWord($HudTheme::Tokens, %i), getWord(%orig, %i));
+    }
 }
