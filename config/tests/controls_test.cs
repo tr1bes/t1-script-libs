@@ -141,6 +141,12 @@ function ControlsTest::inputs(%p)
     HudSlider::onChange(%s, "ControlsTest::cb", "sl");
     HudSlider::step(%s, 1);
     ControlsTest::check("slider step up", HudSlider::get(%s) > 0 && $ControlsTest::Calls >= 1);
+    HudPanel::hide(%p);
+    %gen = $HudKit::TickGen;
+    HudPanel::show(%p);
+    ControlsTest::check("showing a panel restarts the drag tick", $HudKit::TickGen == %gen + 1);
+    HudPanel::show(%p);
+    ControlsTest::check("showing it again does not", $HudKit::TickGen == %gen + 1);
 
     ControlsTest::reset();
     %t = Obj::named("CtlToggle" @ $ControlsTest::Gen, "HudToggle", %p, 10, 50, "Sound");

@@ -164,7 +164,11 @@ function HudPanel::name(%this)
 
 function HudPanel::show(%this)
 {
-    Control::SetVisible(Obj::get(%this, "name"), true);
+    %name = Obj::get(%this, "name");
+    if (!Control::getVisible(%name)) {
+        HudSlider::rearm();                     // leaving a game loses the tick that drags its sliders
+    }
+    Control::SetVisible(%name, true);
 }
 
 // Move the panel to the middle of the screen (the play screen's size and the panel's own).

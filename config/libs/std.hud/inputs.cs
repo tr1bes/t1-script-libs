@@ -145,10 +145,13 @@ function HudSlider::mark(%this, %on)
 // about 30 times a second: a grab handle that was dragged sets its slider. A drag needs the mouse
 // cursor, so while it is off (in play) the pass over the sliders is skipped: with 40 or more
 // sliders it stalled a frame on every tick.
-function HudSlider::tick()
+function HudSlider::tick(%gen)
 {
+    if (%gen != $HudKit::TickGen) {             // HudSlider::rearm has started a newer one
+        return;
+    }
     if (!isCursorOn(MainWindow)) {
-        schedule("HudSlider::tick();", 0.03);
+        schedule("HudSlider::tick(" @ $HudKit::TickGen @ ");", 0.03);
         return;
     }
     for (%i = 0; %i < $HudKit::SliderN; %i++) {
@@ -195,8 +198,22 @@ function HudSlider::tick()
             HudPanel::gripped(%g, %pos);
         }
     }
-    schedule("HudSlider::tick();", 0.03);
+    schedule("HudSlider::tick(" @ $HudKit::TickGen @ ");", 0.03);
 }
+
+// Leaving a game (EndGame in gui.cs) deletes the game's ConsoleScheduler and every scheduled call with it, so
+// in the next game the tick would never run and nothing could be dragged. It is started again on every connect
+// and when a hidden panel is shown. The generation number stops a copy that survived.
+function HudSlider::rearm()
+{
+    if ($HudKit::SliderTick != 1) {             // no control needs it yet
+        return;
+    }
+    $HudKit::TickGen++;
+    schedule("HudSlider::tick(" @ $HudKit::TickGen @ ");", 0.03);
+}
+
+Event::Attach(eventConnected, "HudSlider::rearm();");
 
 // the grab handle is at %pos ("x y"): the value at that spot. The handle is left where the mouse
 // put it (moving it back would fight the mouse and judder), except that it is kept on the line.
