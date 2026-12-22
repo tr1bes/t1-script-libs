@@ -6169,7 +6169,8 @@ config\
       hub.cs
     std.hud\                  HUD panels, labels and feeds (sits on the Hud.cs manager)
       library.cs
-      hud.cs
+      hud.cs                  panels, labels, HudLines, HudBox, text helpers, arrow keys
+      buttons.cs  layout.cs  inputs.cs  knobs.cs  native.cs  grid.cs  tree.cs  graph.cs
 ```
 
 ### Install
