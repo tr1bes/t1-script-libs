@@ -59,44 +59,16 @@ function Fn::exists(%name)
 // ------------------------------------------------------------
 // Calling a function by a name that is only known at run time
 // ------------------------------------------------------------
-// Arguments go through globals so quotes inside them cannot break eval.
-// Trailing empty arguments are left off, so functions are never called
-// with more arguments than they were given.
-// CHECK: eval must be able to assign a function result to a global.
+// *%fn(...) calls the function named in %fn, with no eval. Trailing empty
+// arguments are left off: the game's own functions refuse extra arguments.
 function Fn::call(%fn, %a0, %a1, %a2, %a3, %a4, %a5)
 {
-    $Fn::a0 = %a0;
-    $Fn::a1 = %a1;
-    $Fn::a2 = %a2;
-    $Fn::a3 = %a3;
-    $Fn::a4 = %a4;
-    $Fn::a5 = %a5;
-
-    %last = 0;
-    if (String::len(%a5) > 0) {
-        %last = 5;
-    }
-    else if (String::len(%a4) > 0) {
-        %last = 4;
-    }
-    else if (String::len(%a3) > 0) {
-        %last = 3;
-    }
-    else if (String::len(%a2) > 0) {
-        %last = 2;
-    }
-    else if (String::len(%a1) > 0) {
-        %last = 1;
-    }
-
-    %args = "$Fn::a0";
-    for (%i = 1; %i <= %last; %i++) {
-        %args = %args @ ",$Fn::a" @ %i;
-    }
-
-    $Fn::ret = "";
-    eval("$Fn::ret = " @ %fn @ "(" @ %args @ ");");
-    return $Fn::ret;
+    if (String::len(%a5) > 0) return *%fn(%a0, %a1, %a2, %a3, %a4, %a5);
+    if (String::len(%a4) > 0) return *%fn(%a0, %a1, %a2, %a3, %a4);
+    if (String::len(%a3) > 0) return *%fn(%a0, %a1, %a2, %a3);
+    if (String::len(%a2) > 0) return *%fn(%a0, %a1, %a2);
+    if (String::len(%a1) > 0) return *%fn(%a0, %a1);
+    return *%fn(%a0);
 }
 
 // ------------------------------------------------------------

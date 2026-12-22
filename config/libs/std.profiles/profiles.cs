@@ -51,15 +51,15 @@ function Profiles::current()
     return $Profiles::Current;
 }
 
+// %var is a variable's name, such as "$pref::FOV"; *%var is that variable
 function Profiles::read(%var)
 {
-    eval("$Profiles::Tmp = " @ %var @ ";");
-    return $Profiles::Tmp;
+    return *%var;
 }
 
 function Profiles::write(%var, %value)
 {
-    eval(%var @ " = \"" @ %value @ "\";");
+    *%var = %value;
 }
 
 // the profile's slot number, made if it is new

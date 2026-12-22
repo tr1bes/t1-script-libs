@@ -53,8 +53,7 @@ function WatchEntry::onDestroy(%this)
 // the value of a variable given by name
 function Watch::read(%name)
 {
-    eval("$Watch::Tmp = " @ %name @ ";");
-    return $Watch::Tmp;
+    return *%name;          // *%name is the variable %name names (no eval)
 }
 
 // the id of the watch for this variable (and function, if given), or ""

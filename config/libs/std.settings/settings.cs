@@ -25,15 +25,15 @@
 // before that. The mouse must be on the screen to click: if your setup needs
 // open() turns it on with cursorOn(MainWindow) and close() turns it off.
 
+// %var is a variable's name, such as "$pref::FOV"; *%var is that variable
 function Settings::read(%var)
 {
-    eval("$Settings::Tmp = " @ %var @ ";");
-    return $Settings::Tmp;
+    return *%var;
 }
 
 function Settings::write(%var, %value)
 {
-    eval(%var @ " = " @ %value @ ";");
+    *%var = %value;
 }
 
 // 1 if a toggle is on. A checkbox stores the text True or False (as every checkbox in
