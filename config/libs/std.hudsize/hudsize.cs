@@ -207,6 +207,75 @@ function HudSize::purge(%name)
     }
 }
 
+// ---- old copies ----
+// The game saves the whole play screen (play.gui.cs) when it exits and builds it again at the next start. Grips
+// saved that way come back as dead copies: they never move with their HUD or hide. So the grips and marks are
+// deleted when the game exits, and copies from a file saved before (or by an older version) are deleted when a
+// match starts.
+
+// the HUD a grip or mark is for ("chatDisplayHud" for chatDisplayHudSizeMark3), or "" when it is not one
+function HudSize::owner(%name)
+{
+    %at = String::findSubStr(%name, "SizeMark");
+    if (%at > 0) {
+        %rest = String::getSubStr(%name, %at + 8, 9);
+        %digits = String::len(%rest) > 0;
+        for (%c = 0; %c < String::len(%rest); %c++) {
+            if (String::findSubStr("0123456789", String::getSubStr(%rest, %c, 1)) == -1) {
+                %digits = 0;
+            }
+        }
+        if (%digits == 1) {
+            return String::getSubStr(%name, 0, %at);
+        }
+    }
+    %at = String::findSubStr(%name, "SizeGrip");
+    if (%at > 0 && %at + 8 == String::len(%name)) {
+        return String::getSubStr(%name, 0, %at);
+    }
+    return "";
+}
+
+// delete the grips and marks on the play screen: all of them (%all = 1), or only the ones that are not for a HUD
+// this library has built since the game started
+function HudSize::stale(%all)
+{
+    if (Control::getId("playGui") == -1) {
+        return;
+    }
+    for (%i = Group::objectCount(playGui) - 1; %i >= 0; %i--) {
+        %k = Group::getObject(playGui, %i);
+        %hud = HudSize::owner(Object::getName(%k));
+        if (String::len(%hud) > 0) {
+            %n = HudSize::find(%hud);
+            if (%all == 1 || %n < 0 || $HudSize::Built[%n] != 1) {
+                deleteObject(%k);
+                if (%n >= 0) {
+                    $HudSize::Built[%n] = 0;      // HudSize::build makes them again
+                }
+            }
+        }
+    }
+}
+
+function HudSize::atExit()
+{
+    HudSize::stale(1);
+}
+
+function HudSize::hooks()
+{
+    if ($HudSize::Hooked == 1) {
+        return;
+    }
+    $HudSize::Hooked = 1;
+    Event::Attach(eventExit, "HudSize::atExit();");
+    Event::Attach(eventMatchStarted, "schedule(\"HudSize::stale(0);\", 0.5);");
+}
+
+HudSize::hooks();
+HudSize::stale(0);
+
 function HudSize::markMake(%name, %parent)
 {
     HudSize::purge(%name);

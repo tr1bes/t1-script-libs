@@ -364,11 +364,11 @@ function HudToggle::slide(%this)
     %k = Control::getId(%name @ "K");
     if (Obj::get(%this, "on") == 1) {
         %goal = %x + 16;
-        %t.fillColor = HudKit::onColor();
-        %k.fillColor = HudKit::knobColor();
+        %t.fillColor = HudKit::tint(%name @ "T", "on");
+        %k.fillColor = HudKit::tint(%name @ "K", "knob");
     }
     else {
-        %t.fillColor = HudKit::fieldColor();
+        %t.fillColor = HudKit::tint(%name @ "T", "field");
         %k.fillColor = "0.5 0.5 0.5";
     }
     %kx = Obj::get(%this, "kx");
@@ -533,11 +533,11 @@ function HudRadio::drawLine(%this, %i)
     %d = Control::getId(Obj::get(%this, "name") @ "D" @ %i);
     %color = "<f1>";
     if (%i == Obj::get(%this, "sel")) {
-        %d.fillColor = HudKit::edgeColor();
+        %d.fillColor = HudKit::tint(Obj::get(%this, "name"), "frame");
         if (Obj::get(%this, "mark") == 1) { %color = "<f2>"; }
     }
     else {
-        %d.fillColor = HudKit::fieldColor();
+        %d.fillColor = HudKit::tint(Obj::get(%this, "name"), "field");
     }
     HudLabel::setText($HudRadio::Text[%this @ "_" @ %i], %color @ HudText::escape($HudRadio::Label[%this @ "_" @ %i]));
 }

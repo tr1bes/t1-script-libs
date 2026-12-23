@@ -8,7 +8,7 @@
 //   HudMove::skip("myFixedHud");             // addAll leaves this one out
 //   HudMove::edit(1);                        // show the grips: drag one to move its HUD (edit(0) hides them)
 //   HudMove::openKey("f6");                  // this key switches edit mode on and off
-//   HudMove::toolbar();                      // the small "Layout" window: grid, names, Save, Load, Reset
+//   (std.hudstudio has the Layout screen: a map of your HUDs to drag, the grid, and saved layouts)
 //
 //   HudMove::set("chatDisplayHud", 40, 300); // from a script, and the other way round:
 //   HudMove::get("chatDisplayHud");          // "x y"
@@ -209,7 +209,8 @@ function HudMove::add(%name)
 }
 
 // Add every HUD there is: each control in playGui that has a name and a real size. It leaves out the
-// grips and marks of this library and of std.hudsize, controls with no name and the 1 pixel ones the game
+// grips and marks of this library and of std.hudsize, the pop-ups, menu catchers and modal backdrops the
+// HUD libraries make (they set $HudKit::Layer[name]), controls with no name and the 1 pixel ones the game
 // uses for sounds and hooks. HUDs the game makes later (CtfHUD::Container and the like) are added when a
 // match starts.
 function HudMove::addAll()
@@ -254,7 +255,7 @@ function HudMove::sweep()
         %k = Group::getObject(playGui, %i);
         %name = Object::getName(%k);
         if (String::len(%name) > 0 && %name != "false" && HudMove::skipped(%name) == 0 && getWord(%k.extent, 0) >= 24 && getWord(%k.extent, 1) >= 12
-            && HudMove::ours(%name) == 0 && HudMove::find(%name) < 0) {
+            && HudMove::ours(%name) == 0 && $HudKit::Layer[%name] != 1 && HudMove::find(%name) < 0) {
             HudMove::add(%name);
         }
     }
@@ -300,6 +301,76 @@ function HudMove::purge(%name)
         deleteObject(Control::getId(%name));
     }
 }
+
+// The grips, marks, names and guides are deleted when the game exits, so they are not saved in play.gui.cs, and
+// old copies (from a file saved before) are deleted when a match starts: a saved copy never moves or hides.
+
+// the HUD a mark, name or grip is for, "-" for the guides, or "" when %name is not one of ours
+function HudMove::owner(%name)
+{
+    if (%name == "HudMoveGuideV" || %name == "HudMoveGuideH") {
+        return "-";
+    }
+    %n = String::len(%name);
+    for (%w = 0; %w < 3; %w++) {
+        %end = getWord("MoveMark MoveName MoveGrip", %w);
+        %at = String::findSubStr(%name, %end);
+        if (%at > 0 && %at + 8 == %n) {
+            return String::getSubStr(%name, 0, %at);
+        }
+    }
+    return "";
+}
+
+// delete them all (%all = 1), or only the ones this library has not made since the game started
+function HudMove::stale(%all)
+{
+    if (Control::getId("playGui") == -1) {
+        return;
+    }
+    for (%i = Group::objectCount(playGui) - 1; %i >= 0; %i--) {
+        %k = Group::getObject(playGui, %i);
+        %hud = HudMove::owner(Object::getName(%k));
+        if (String::len(%hud) > 0) {
+            %old = 0;
+            %n = -1;
+            if (%hud == "-") {
+                %old = $HudMove::GuidesMade != 1;
+            }
+            else {
+                %n = HudMove::find(%hud);
+                %old = %n < 0 || $HudMove::Built[%n] != 1;
+            }
+            if (%all == 1 || %old == 1) {
+                deleteObject(%k);
+                if (%hud != "-" && %n >= 0) {
+                    $HudMove::Built[%n] = 0;      // HudMove::build makes them again
+                }
+            }
+        }
+    }
+    if (%all == 1) {
+        $HudMove::GuidesMade = 0;
+    }
+}
+
+function HudMove::atExit()
+{
+    HudMove::stale(1);
+}
+
+function HudMove::hooks()
+{
+    if ($HudMove::Hooked == 1) {
+        return;
+    }
+    $HudMove::Hooked = 1;
+    Event::Attach(eventExit, "HudMove::atExit();");
+    Event::Attach(eventMatchStarted, "schedule(\"HudMove::stale(0);\", 0.5);");
+}
+
+HudMove::hooks();
+HudMove::stale(0);
 
 function HudMove::guides()
 {
@@ -640,93 +711,4 @@ function HudMove::gripTick(%i)
             HudMove::guideShow();
         }
     }
-}
-
-// ---- the Layout window ----
-// A small window for the editor: edit mode on and off, the grid size, the saved layouts (click one to
-// choose it) and buttons to Save under the name typed, Load the chosen one, Delete it and Reset every HUD.
-
-function HudMove::toolbar()
-{
-    %p = Obj::named("HudMoveBar", "HudPanel", 20, 60, 200, 232, 2);
-    HudPanel::setTitle(%p, "Layout");
-    if ($HudMove::BarMade != 1) {
-        $HudMove::BarMade = 1;
-        %t = Obj::named("HudMoveEdit", "HudToggle", %p, 10, 30, "Edit HUD positions");
-        HudToggle::onChange(%t, "HudMove::barEdit", "");
-        $HudMove::BarToggle = %t;
-        Obj::named("HudMoveGridLabel", "HudLabel", %p, 10, 54, 40, 16);
-        HudLabel::setText(Obj::named("HudMoveGridLabel"), "<f1>Grid");
-        %s = Obj::named("HudMoveGridSeg", "HudSegment", %p, 50, 52, 34);
-        HudSegment::add(%s, "0");
-        HudSegment::add(%s, "8");
-        HudSegment::add(%s, "16");
-        HudSegment::add(%s, "32");
-        HudSegment::onChange(%s, "HudMove::barGrid", "");
-        $HudMove::BarSeg = %s;
-        %l = Obj::named("HudMoveLayouts", "HudList", %p, 10, 78, 180, 70);
-        HudList::onPick(%l, "HudMove::barPick", "");
-        $HudMove::BarList = %l;
-        %in = Obj::named("HudMoveNameBox", "HudInput", %p, 10, 154, 180);
-        $HudMove::BarName = %in;
-        %b = Obj::named("HudMoveSave", "HudBoxButton", %p, 10, 180, 56, "Save");
-        HudBoxButton::onClick(%b, "HudMove::barSave", "");
-        %b = Obj::named("HudMoveLoad", "HudBoxButton", %p, 70, 180, 56, "Load");
-        HudBoxButton::onClick(%b, "HudMove::barLoad", "");
-        %b = Obj::named("HudMoveDel", "HudBoxButton", %p, 130, 180, 60, "Delete");
-        HudBoxButton::onClick(%b, "HudMove::barDelete", "");
-        %b = Obj::named("HudMoveReset", "HudBoxButton", %p, 10, 204, 180, "Reset every HUD");
-        HudBoxButton::onClick(%b, "HudMove::barReset", "");
-        HudSegment::set(%s, "8");
-    }
-    HudMove::barFill();
-    HudPanel::show(%p);
-    cursorOn(MainWindow);
-}
-
-// the list of layouts
-function HudMove::barFill()
-{
-    HudList::clear($HudMove::BarList);
-    for (%k = 0; getWord(HudMove::layouts(), %k) != -1; %k++) {
-        HudList::add($HudMove::BarList, getWord(HudMove::layouts(), %k));
-    }
-}
-
-function HudMove::barEdit(%arg, %on)
-{
-    HudMove::edit(%on);
-    cursorOn(MainWindow);                    // the window itself needs the mouse
-}
-
-function HudMove::barGrid(%arg, %number, %label)
-{
-    HudMove::setGrid(%label);
-}
-
-function HudMove::barPick(%arg, %text, %index)
-{
-    HudInput::set($HudMove::BarName, %text);
-}
-
-function HudMove::barSave(%arg, %label)
-{
-    HudMove::saveLayout(HudInput::get($HudMove::BarName));
-    HudMove::barFill();
-}
-
-function HudMove::barLoad(%arg, %label)
-{
-    HudMove::useLayout(HudInput::get($HudMove::BarName));
-}
-
-function HudMove::barDelete(%arg, %label)
-{
-    HudMove::deleteLayout(HudInput::get($HudMove::BarName));
-    HudMove::barFill();
-}
-
-function HudMove::barReset(%arg, %label)
-{
-    HudMove::resetAll();
 }

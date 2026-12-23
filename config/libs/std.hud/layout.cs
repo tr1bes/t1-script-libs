@@ -434,9 +434,9 @@ function HudSplit::mark(%this, %on)
 {
     %m = Control::getId(Obj::get(%this, "name") @ "M");
     if (%on == 1) {
-        %m.fillColor = HudKit::knobColor();
+        %m.fillColor = HudKit::tint(Obj::get(%this, "name") @ "M", "knob");
     }
     else {
-        %m.fillColor = HudKit::edgeColor();
+        %m.fillColor = HudKit::tint(Obj::get(%this, "name") @ "M", "frame");
     }
 }

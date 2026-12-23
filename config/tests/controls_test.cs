@@ -60,6 +60,7 @@ function ControlsTest::run()
     import("std.toast");
     import("std.chattabs");
     import("std.hudmove");
+    import("std.hudsize");
     import("std.hudtheme");
     import("std.hudstudio");
     %p = Obj::named("CtlTestPanel" @ $ControlsTest::Gen, "HudPanel", 20, 40, 300, 330, 2);
@@ -72,8 +73,10 @@ function ControlsTest::run()
     ControlsTest::windows(%p);
     ControlsTest::chat();
     ControlsTest::move();
+    ControlsTest::size();
     ControlsTest::theme();
     ControlsTest::studio();
+    ControlsTest::parts();
     HudPanel::hide(%p);
     schedule("ControlsTest::finish();", 3);
 }
@@ -544,6 +547,39 @@ function ControlsTest::chatDone()
     ControlsTest::check("chat hide", $ChatTabs::On == 0);
 }
 
+// ---- resizing (hudsize) ----
+function ControlsTest::size()
+{
+    ControlsTest::check("size knows its own controls", HudSize::owner("chatDisplayHudSizeMark3") == "chatDisplayHud" && HudSize::owner("chatDisplayHudSizeGrip") == "chatDisplayHud" && HudSize::owner("XSizeMarker") == "" && HudSize::owner("XSizeGripper") == "" && HudSize::owner("SizeGrip") == "");
+    // copies saved in play.gui.cs by an earlier game: not for a HUD built now, so they go
+    newObject("SzOldSizeMark0", FearGui::FGControl, 0, 0, 1, 1);
+    addToSet(playGui, Control::getId("SzOldSizeMark0"));
+    newObject("SzOldSizeGrip", FearGui::HudCtrl, 0, 0, 12, 12);
+    addToSet(playGui, Control::getId("SzOldSizeGrip"));
+    newObject("SzKeepSizeMarker", FearGui::FGControl, 0, 0, 1, 1);
+    addToSet(playGui, Control::getId("SzKeepSizeMarker"));
+    HudSize::stale(0);
+    ControlsTest::check("size deletes old copies", Control::getId("SzOldSizeMark0") == -1 && Control::getId("SzOldSizeGrip") == -1 && Control::getId("SzKeepSizeMarker") != -1);
+    deleteObject(Control::getId("SzKeepSizeMarker"));
+    // a HUD of its own: its grip is kept, then deleted at exit, then made again
+    newObject("SzTestHud", FearGui::FGControl, 100, 300, 120, 50);
+    addToSet(playGui, Control::getId("SzTestHud"));
+    HudSize::add("SzTestHud", 40, 20);
+    %i = HudSize::find("SzTestHud");
+    ControlsTest::check("size makes a grip", $HudSize::Built[%i] == 1 && Control::getId("SzTestHudSizeGrip") != -1 && Control::getId("SzTestHudSizeMark11") != -1);
+    ControlsTest::check("size grip hidden outside edit mode", Control::getVisible("SzTestHudSizeGrip") != 1 && Control::getVisible("SzTestHudSizeGrip") != "True");
+    HudSize::stale(0);
+    ControlsTest::check("size keeps the grips it made", Control::getId("SzTestHudSizeGrip") != -1);
+    HudSize::atExit();
+    ControlsTest::check("size deletes its grips at exit", Control::getId("SzTestHudSizeGrip") == -1 && Control::getId("SzTestHudSizeMark0") == -1 && $HudSize::Built[%i] == 0);
+    HudSize::build();
+    ControlsTest::check("size makes them again", Control::getId("SzTestHudSizeGrip") != -1 && $HudSize::Built[%i] == 1);
+    // clean up: the test HUD and its grips go, and HudSize forgets it
+    HudSize::atExit();
+    deleteObject(Control::getId("SzTestHud"));
+    $HudSize::Name[%i] = "";
+}
+
 // ---- layout editor (hudmove) ----
 function ControlsTest::move()
 {
@@ -589,23 +625,90 @@ function ControlsTest::move()
     ControlsTest::check("move layout listed", String::findSubStr(HudMove::layouts(), "TestL") != -1);
     HudMove::deleteLayout("TestL");
     ControlsTest::check("move layout deleted", HudMove::useLayout("TestL") == 0 && String::findSubStr(HudMove::layouts(), "TestL") == -1);
-    // the window
-    HudMove::toolbar();
-    HudInput::set($HudMove::BarName, "TestBar");
-    HudMove::barSave("", "");
-    ControlsTest::check("move window saves a layout", String::findSubStr(HudMove::layouts(), "TestBar") != -1);
-    HudMove::barPick("", "TestBar", 0);
-    ControlsTest::check("move window pick fills the name", HudInput::get($HudMove::BarName) == "TestBar");
-    HudMove::barGrid("", 1, "16");
-    ControlsTest::check("move window grid", HudMove::getGrid() == 16);
-    HudMove::barDelete("", "");
-    ControlsTest::check("move window deletes", String::findSubStr(HudMove::layouts(), "TestBar") == -1);
+    // old copies: grips saved in play.gui.cs come back at the next start and must be deleted
+    ControlsTest::check("move knows its own controls", HudMove::owner("MoveTestHudMoveGrip") == "MoveTestHud" && HudMove::owner("XMoveName") == "X" && HudMove::owner("HudMoveGuideV") == "-" && HudMove::owner("MoveGripper") == "" && HudMove::owner("MoveTestHud") == "");
+    newObject("ZzOldMoveGrip", FearGui::HudCtrl, 0, 0, 12, 12);
+    addToSet(playGui, Control::getId("ZzOldMoveGrip"));
+    HudMove::stale(0);
+    ControlsTest::check("move deletes old copies", Control::getId("ZzOldMoveGrip") == -1 && Control::getId("MoveTestHudMoveGrip") != -1 && Control::getId("HudMoveGuideV") != -1);
+    HudMove::atExit();
+    ControlsTest::check("move deletes its grips at exit", Control::getId("MoveTestHudMoveGrip") == -1 && Control::getId("MoveTestHud2MoveMark") == -1 && Control::getId("HudMoveGuideV") == -1 && $HudMove::Built[HudMove::find("MoveTestHud")] == 0);
+    HudMove::build();
+    ControlsTest::check("move makes them again", Control::getId("MoveTestHudMoveGrip") != -1 && Control::getId("HudMoveGuideH") != -1);
+    // the Studio's layout screen (it holds std.hudmove's editor)
+    HudStudio::open();
+    HudStudio::show("Layout");
+    %k = -1;
+    for (%i = 0; %i < $HudStudio::LayN; %i++) {
+        if ($HudStudio::LayHud[%i] == "MoveTestHud") { %k = %i; }
+    }
+    ControlsTest::check("layout map has the test HUD", %k != -1);
+    ControlsTest::check("layout map skips the studio", $HudStudio::LayN >= 2 && HudStudio::layLeave("HudStudio") == 1);
+    ControlsTest::check("layout shows its properties", $HudKit::Folded[Obj::get($HudStudio::PropLayout, "name")] == 0 && $HudKit::Folded[Obj::get($HudStudio::PropColor, "name")] == 1 && HudList::getIndex($HudStudio::ScreenList) == -1);
+    ControlsTest::check("layout HUD drop-down lists the HUDs", HudSelect::count($HudStudio::LayHudSel) == $HudStudio::LayN);
+    // pop-ups and menu catchers are not HUDs: edit mode must not give them grips
+    HudSelect::open($HudStudio::ThemeSel);
+    HudSelect::close($HudStudio::ThemeSel);
+    HudMove::addAll();
+    %bad = "";
+    for (%i = 0; %i < $HudMove::N; %i++) {
+        if ($HudKit::Layer[$HudMove::Name[%i]] == 1) { %bad = %bad @ " " @ $HudMove::Name[%i]; }
+    }
+    %pop = Obj::get($HudStudio::ThemeSel, "name") @ "Pop" @ Obj::get($HudStudio::ThemeSel, "gen");
+    ControlsTest::check("move addAll leaves out pop-ups and menu catchers", String::len(%bad) == 0 && $HudKit::Layer[%pop] == 1 && Control::getId(%pop) != -1);
+    HudStudio::layGrid("", 2, "16");
+    ControlsTest::check("grid 16 draws lines on the map", $HudStudio::LayGN > 4 && Control::getId("HudStudioLayG" @ $HudStudio::LayGen @ "_0") != -1 && String::findSubStr(HudLabel::getText($HudStudio::LayGridInfo), "16") != -1);
+    ControlsTest::check("an empty spot of the map does not drag the window", Control::getId("HsLyBgStop") != -1 && Control::getId("HsMcBgStop") != -1);
+    HudStudio::laySnapClick("", "");
+    ControlsTest::check("Snap to grid off: no snapping, lines stay", HudMove::getGrid() == 0 && $HudStudio::LaySnap == 0 && $HudStudio::LayGN > 4 && String::findSubStr(HudLabel::getText($HudStudio::LayGridInfo), "off") != -1 && String::len(HudBoxButton::getLabel($HudStudio::LaySnapBox)) == 0);
+    HudStudio::layGrid("", 2, "32");
+    ControlsTest::check("choosing a grid size turns snapping on", HudMove::getGrid() == 32 && $HudStudio::LaySnap == 1 && HudBoxButton::getLabel($HudStudio::LaySnapBox) == "x");
+    HudStudio::laySnapClick("", "");
+    HudStudio::laySnapClick("", "");
+    ControlsTest::check("Snap to grid back on keeps the size", HudMove::getGrid() == 32);
+    HudStudio::layGrid("", 1, "16");
+    HudMove::set("MoveTestHud", 0, 0);
+    HudStudio::layRefresh();
+    Control::getId("HudStudioLayH" @ $HudStudio::LayGen @ "_" @ %k).position = "70 50";
+    HudStudio::layPoll(%k);
+    ControlsTest::check("layout drag moves the HUD on the grid", HudMove::get("MoveTestHud") != "0 0" && getWord(HudMove::get("MoveTestHud"), 0) % 16 == 0);
+    ControlsTest::check("a dragged box is chosen and marked", $HudStudio::LaySel == %k && $HudStudio::HiOn == 1 && HudSelect::get($HudStudio::LayHudSel) == "MoveTestHud" && String::findSubStr(HudLabel::getText($HudStudio::LayPos), HudMove::get("MoveTestHud")) != -1);
+    %at = HudStudio::layAt(%k);
+    ControlsTest::check("the blue box sits round the chosen box", Control::getPosition("HudStudioHi" @ $HudStudio::HiGen @ "_0") == (getWord(%at, 0) - 3) @ " " @ (getWord(%at, 1) - 3));
+    HudStudio::layHudPick("", "", 0);
+    ControlsTest::check("picking a HUD in the drop-down chooses it", $HudStudio::LaySel == 0 && $HudStudio::LaySelName == $HudStudio::LayHud[0]);
+    HudStudio::layHudPick("", "", %k);
+    HudInput::set($HudStudio::LayName, "");
+    HudStudio::laySave("", "");
+    ControlsTest::check("layout save without a name asks for one", String::findSubStr(HudLabel::getText($HudStudio::LStatus), "name") != -1);
+    HudInput::set($HudStudio::LayName, "TestBar");
+    HudStudio::laySave("", "");
+    ControlsTest::check("layout saves", String::findSubStr(HudMove::layouts(), "TestBar") != -1);
+    ControlsTest::check("layout save says so", HudLabel::getText($HudStudio::LStatus) == "Saved the layout TestBar");
+    HudStudio::layReset("", "");
+    ControlsTest::check("layout reset", HudMove::get("MoveTestHud") != "" && String::findSubStr(HudLabel::getText($HudStudio::LStatus), "back") != -1);
+    HudStudio::layLoad("", "");
+    ControlsTest::check("layout load says so", HudLabel::getText($HudStudio::LStatus) == "Loaded the layout TestBar");
+    HudStudio::layScan("", "");
+    ControlsTest::check("rescan keeps the chosen HUD", $HudStudio::LaySelName == "MoveTestHud" && $HudStudio::HiOn == 1 && String::findSubStr(HudLabel::getText($HudStudio::LStatus), "Found") != -1);
+    HudStudio::layDelete("", "");
+    ControlsTest::check("layout deletes", String::findSubStr(HudMove::layouts(), "TestBar") == -1);
+    HudStudio::chipClick("knob", "");
+    ControlsTest::check("chips work on the layout screen", $HudStudio::Token == "knob" && $HudKit::Folded[Obj::get($HudStudio::PropLayout, "name")] == 0);
+    HudStudio::themePick("", "tangerine", 0);
+    ControlsTest::check("picking a theme fills the name", HudInput::get($HudStudio::Name) == "tangerine");
+    HudStudio::layoutClick("", "");
+    ControlsTest::check("the Layout button goes back to the screen you were coloring", $HudStudio::Screen == "Match");
+    HudStudio::layoutClick("", "");
+    ControlsTest::check("the Layout button opens the Layout screen", $HudStudio::Screen == "Layout");
+    HudStudio::screenPick("", "Match", 0);
+    ControlsTest::check("the screens list switches screens", $HudStudio::Screen == "Match" && $HudKit::Folded[Obj::get($HudStudio::Sec["Layout"], "name")] == 1 && $HudKit::Folded[Obj::get($HudStudio::Sec["Match"], "name")] == 0 && $HudKit::Folded[Obj::get($HudStudio::PropColor, "name")] == 0 && $HudStudio::HiOn == 0);
+    HudStudio::close();
     ControlsTest::check("move saved file never empty", String::len($HudMove::LayoutsFile) > 0 && getWord($HudMove::LayoutsFile, 0) == "L");
     HudMove::setGrid(8);
     HudMove::resetAll();
     HudMove::keep("MoveTestHud", "", "");
     HudMove::keep("MoveTestHud2", "", "");
-    HudPanel::hide(Obj::named("HudMoveBar"));
     // take the test HUDs away, with their grips, so they do not show up in edit mode
     HudMove::forget("MoveTestHud");
     HudMove::forget("MoveTestHud2");
@@ -654,23 +757,6 @@ function ControlsTest::theme()
     HudTheme::delete("TestTheme");
     ControlsTest::check("theme preset deleted", String::findSubStr(HudTheme::presets(), "TestTheme") == -1 && HudTheme::use("TestTheme") == 0);
     ControlsTest::check("theme file never empty", getWord($HudTheme::SavedFile, 0) == "T" && String::len(getWord($HudTheme::SavedFile, 4)) == 6);
-    // the window
-    HudTheme::editor();
-    HudTheme::edToken("", 1, "on");
-    ControlsTest::check("theme window shows a place", HudColor::hex($HudTheme::EdColor) == HudTheme::get("on"));
-    HudTheme::edColor("", "", "ff8800");
-    ControlsTest::check("theme window changes a color", HudTheme::get("on") == "ff8800");
-    HudTheme::use("slate");
-    ControlsTest::check("theme window follows a preset", HudColor::hex($HudTheme::EdColor) == HudTheme::get($HudTheme::EdToken));
-    ControlsTest::check("theme window paints itself", HudTheme::same(Control::getId(Obj::get(Obj::named("HudThemeSave"), "box")).borderColor, HudKit::color(HudTheme::get("frame"))));
-    HudTheme::edPick("", "tangerine", 0);
-    ControlsTest::check("theme window picks a preset", HudTheme::get("frame") == "f08020" && HudInput::get($HudTheme::EdName) == "tangerine");
-    HudInput::set($HudTheme::EdName, "TestEd");
-    HudTheme::edSave("", "");
-    ControlsTest::check("theme window saves", String::findSubStr(HudTheme::presets(), "TestEd") != -1);
-    HudTheme::edDelete("", "");
-    ControlsTest::check("theme window deletes", String::findSubStr(HudTheme::presets(), "TestEd") == -1);
-    HudPanel::hide(Obj::named("HudThemeBar"));
     HudPanel::hide(%tp);
     // put the colors back the way they were
     for (%i = 0; %i < 4; %i++) {
@@ -698,10 +784,28 @@ function ControlsTest::studio()
     HudStudio::open();
     ControlsTest::check("studio opens and builds", $HudStudio::Made == 1 && $HudStudio::Shown == 1 && $HudStudio::N == 1 && $HudStudio::Pos == 0);
     ControlsTest::check("studio fits the screen", $HudStudio::W <= getWord(playGui.extent, 0) && $HudStudio::H <= getWord(playGui.extent, 1) && $HudStudio::W >= 620);
+    ControlsTest::check("studio opens on Match with nothing chosen", $HudStudio::Screen == "Match" && HudList::get($HudStudio::ScreenList) == "Match" && HudLabel::getText($HudStudio::PName) == "<f2>Nothing chosen" && HudInput::get($HudStudio::Name) == "");
     HudStudio::show("Scoreboard");
-    ControlsTest::check("studio shows a screen", $HudStudio::Screen == "Scoreboard" && HudTabs::current($HudStudio::ScreenTabs) == "Scoreboard");
-    HudStudio::pick("on", 0, 0);
-    ControlsTest::check("studio part picks its color place", $HudStudio::Token == "on" && HudSegment::get($HudStudio::Seg) == 1);
+    ControlsTest::check("studio shows a screen", $HudStudio::Screen == "Scoreboard" && $HudKit::Folded[Obj::get($HudStudio::Sec["Scoreboard"], "name")] == 0 && $HudKit::Folded[Obj::get($HudStudio::Sec["Match"], "name")] == 1);
+    HudStudio::show("Parts");
+    ControlsTest::check("an unknown screen changes nothing", $HudStudio::Screen == "Scoreboard");
+    HudStudio::show("Controls");
+    ControlsTest::check("the Controls screen has a card for every kind", Control::getId("HsCtTabsCard") != -1 && Control::getId("HsCtBarCard") != -1 && Control::getId("HsCtPageStop") != -1);
+    HudStudio::pick("HsPtSlider", 0, 0);
+    ControlsTest::check("a part picks its color place", $HudStudio::Token == "knob" && $HudStudio::Sel == "HsPtSlider");
+    ControlsTest::check("a picked part is marked with the blue box", $HudStudio::HiOn == 1 && Control::getPosition("HudStudioHi" @ $HudStudio::HiGen @ "_0") == ($HudStudio::MX["HsPtSlider"] - 3) @ " " @ ($HudStudio::MY["HsPtSlider"] - 3));
+    ControlsTest::check("properties show the picked part", HudLabel::getText($HudStudio::PName) == "<f2>Slider" && HudLabel::getText($HudStudio::PKind) == "<f2>Kind: HudSlider" && HudLabel::getText($HudStudio::PTok) == "<f2>Color: knob");
+    HudStudio::pick("HsPtBarK", 0, 0);
+    ControlsTest::check("bars can be picked too", $HudStudio::Token == "frame" && HudLabel::getText($HudStudio::PName) == "<f2>Bars");
+    HudStudio::show("Match");
+    ControlsTest::check("another screen clears the choice", $HudStudio::HiOn == 0 && String::len($HudStudio::Sel) == 0 && HudLabel::getText($HudStudio::PName) == "<f2>Nothing chosen");
+    HudStudio::pick("HsMcChatK", 0, 0);
+    ControlsTest::check("a HUD box of the Match screen can be picked", $HudStudio::Sel == "HsMcChatK" && HudLabel::getText($HudStudio::PName) == "<f2>Chat");
+    HudStudio::pick("HsMcItem1", 0, 0);
+    ControlsTest::check("studio part picks its color place", $HudStudio::Token == "on");
+    HudStudio::pick("knob", 0, 0);
+    ControlsTest::check("a color place name still picks it", $HudStudio::Token == "knob");
+    HudStudio::select("on");
     %on = HudTheme::get("on");
     HudStudio::colorChange("", "", "#102030");
     ControlsTest::check("studio color change is a step", HudTheme::get("on") == "102030" && $HudStudio::Pos == 1 && $HudStudio::N == 2);
@@ -719,16 +823,36 @@ function ControlsTest::studio()
     ControlsTest::check("studio revert", HudTheme::get("on") == %on && $HudStudio::Pos == 2);
     HudStudio::undo();
     ControlsTest::check("studio undo of a revert", HudTheme::get("on") == "203040");
+    HudInput::set($HudStudio::Name, "");
+    HudStudio::save("", "");
+    ControlsTest::check("theme save without a name asks for one", String::findSubStr(HudLabel::getText($HudStudio::LStatus), "name") != -1 && HudSelect::count($HudStudio::ThemeSel) == 3);
     HudInput::set($HudStudio::Name, "StudioTest");
     HudStudio::save("", "");
-    ControlsTest::check("studio saves a theme", String::findSubStr(HudTheme::presets(), "StudioTest") != -1 && HudList::count($HudStudio::Themes) == 4);
+    ControlsTest::check("studio saves a theme", String::findSubStr(HudTheme::presets(), "StudioTest") != -1 && HudSelect::count($HudStudio::ThemeSel) == 4);
     HudStudio::themePick("", "tangerine", 0);
     ControlsTest::check("studio theme list puts a theme on", HudTheme::get("frame") == "f08020");
+    ControlsTest::check("theme drop-down shows the theme", HudSelect::get($HudStudio::ThemeSel) == "tangerine");
+    HudStudio::select("frame");
+    HudStudio::colorChange("", "", "#123456");
+    ControlsTest::check("changing a color keeps the theme name in the drop-down", HudSelect::get($HudStudio::ThemeSel) == "tangerine" && HudTheme::name() == "tangerine");
+    HudStudio::themePick("", "slate", 2);
+    ControlsTest::check("picking another theme names it", HudSelect::get($HudStudio::ThemeSel) == "slate" && $HudTheme::Name == "slate");
+    HudStudio::undo();
+    ControlsTest::check("undo brings the theme name back too", HudSelect::get($HudStudio::ThemeSel) == "tangerine");
+    $HudTheme::Name = "";
+    HudStudio::themeShow();
+    ControlsTest::check("with no theme set the closest one is named", HudTheme::name() == "tangerine" && HudSelect::get($HudStudio::ThemeSel) == "tangerine");
+    ControlsTest::check("the closest preset", HudTheme::nearest("2c990f 004514 0f0f0f e6e6e6") == "green" && HudTheme::nearest("6aa0d1 1a3550 0a1018 e0ecf8") == "slate" && HudTheme::nearest("8c4714 964a0e 0f0f0f e6e6e6") == "tangerine");
+    HudStudio::undo();
     HudInput::set($HudStudio::Name, "StudioTest");
     HudStudio::delete("", "");
-    ControlsTest::check("studio deletes a theme", String::findSubStr(HudTheme::presets(), "StudioTest") == -1);
+    ControlsTest::check("studio deletes a theme", String::findSubStr(HudTheme::presets(), "StudioTest") == -1 && HudSelect::count($HudStudio::ThemeSel) == 3);
     HudStudio::export();
     ControlsTest::check("studio export asks for a name", $HudStudio::DlgShown == 1 && HudInput::get($HudStudio::DlgName) == "StudioTest");
+    HudStudio::exportCancel();
+    HudInput::set($HudStudio::Name, "");
+    HudStudio::export();
+    ControlsTest::check("studio export suggests the theme that is set", HudInput::get($HudStudio::DlgName) == HudTheme::name());
     $HudStudio::Out = "";
     HudStudio::exportCancel();
     ControlsTest::check("studio export Cancel writes nothing", $HudStudio::DlgShown == 0 && String::len($HudStudio::Out) == 0);
@@ -741,6 +865,101 @@ function ControlsTest::studio()
     ControlsTest::check("studio export OK writes the theme", $HudStudio::DlgShown == 0 && getWord($HudStudio::Out, 0) == "T" && getWord($HudStudio::Out, 1) == "studiotest" && getWord($HudStudio::Out, 2) == HudTheme::get("frame"));
     HudStudio::close();
     ControlsTest::check("studio closes", $HudStudio::Shown == 0);
+    for (%i = 0; %i < 4; %i++) {
+        HudTheme::set(getWord($HudTheme::Tokens, %i), getWord(%orig, %i));
+    }
+}
+
+// ---- a part's own colors (std.hud, std.hudtheme) and the Studio's My HUDs ----
+function ControlsTest::parts()
+{
+    %orig = $HudTheme::Cur;
+    %g = $ControlsTest::Gen;
+    %hn = "PtHud" @ %g;
+    %bn = "PtBtn" @ %g;
+    %hp = Obj::named(%hn, "HudPanel", 40, 60, 260, 160, 2);
+    HudPanel::setTitle(%hp, "Parts");
+    %b = Obj::named(%bn, "HudBoxButton", %hp, 16, 30, 90, "Go");
+    %tg = Obj::named("PtTog" @ %g, "HudToggle", %hp, 16, 60, "Sound");
+    %bar = Obj::named("PtBar" @ %g, "HudBar", %hp, 16, 90, 120, 10);
+    // who made what
+    ControlsTest::check("class knows a key and what made it", $Obj::Known[%bn] == 1 && $Obj::ClassOf[%bn] == "HudBoxButton" && $Obj::MadeIn[%bn @ "Text"] == %bn && $Obj::Making == "");
+    ControlsTest::check("part of a game control", HudKit::top(%bn @ "Box") == %bn && HudKit::top(%bn @ "Text") == %bn && HudKit::top(%hn @ "Outline") == %hn && HudKit::top("NoSuchThing" @ %g) == "");
+    // own colors
+    %box = Control::getId(Obj::get(%b, "box"));
+    ControlsTest::check("part own color", HudTheme::setPart(%bn, "frame", "#c03020") == 1 && HudTheme::part(%bn, "frame") == "c03020" && HudKit::sameColor(%box.borderColor, HudKit::color("#c03020")));
+    ControlsTest::check("part own color leaves the rest", HudKit::sameColor(Control::getId(%hn @ "Outline").borderColor, HudKit::edgeColor()));
+    HudTheme::set("frame", "#3070d0");
+    ControlsTest::check("theme change keeps a part's own color", HudKit::sameColor(%box.borderColor, HudKit::color("#c03020")) && HudKit::sameColor(Control::getId(%hn @ "Outline").borderColor, HudKit::color("#3070d0")));
+    HudTheme::setPart(%bn, "on", "#20a0a0");
+    HudBoxButton::setOn(%b, 1);
+    ControlsTest::check("part own on color when chosen", HudKit::sameColor(%box.fillColor, HudKit::color("#20a0a0")));
+    HudBoxButton::setOn(%b, 0);
+    ControlsTest::check("part off is black again", HudKit::sameColor(%box.fillColor, "0 0 0"));
+    HudTheme::setPart(%bn, "frame", "");
+    ControlsTest::check("part back to the theme", HudTheme::part(%bn, "frame") == "" && HudKit::sameColor(%box.borderColor, HudKit::color("#3070d0")));
+    HudTheme::setPart("PtTog" @ %g, "on", "#a040c0");
+    HudToggle::set(%tg, 1);
+    ControlsTest::check("part own on color of a switch", HudKit::sameColor(Control::getId("PtTog" @ %g @ "T").fillColor, HudKit::color("#a040c0")));
+    HudTheme::setPart(%hn, "frame", "#e0c020");
+    ControlsTest::check("part own frame of a HUD", HudKit::sameColor(Control::getId(%hn @ "Outline").borderColor, HudKit::color("#e0c020")) && HudKit::sameColor(Control::getId(%hn @ "Tab").borderColor, HudKit::color("#e0c020")) && HudKit::sameColor(%box.borderColor, HudKit::color("#3070d0")));
+    // a control made after its own color was set gets it at once
+    HudTheme::setPart("PtLate" @ %g, "frame", "#40e080");
+    %late = Obj::named("PtLate" @ %g, "HudBoxButton", %hp, 120, 30, 80, "Late");
+    ControlsTest::check("part own color on a new control", HudKit::sameColor(Control::getId(Obj::get(%late, "box")).borderColor, HudKit::color("#40e080")));
+    ControlsTest::check("part colors are kept", String::findSubStr(HudTheme::parts(), %bn @ " on 20a0a0") != -1 && getWord($HudTheme::SavedParts, 0) == "P" && String::findSubStr($HudTheme::SavedParts, "PtLate" @ %g @ " frame 40e080") != -1);
+    ControlsTest::check("part unknown place", HudTheme::setPart(%bn, "nothing", "#ffffff") == 0);
+    // a bar follows the theme after a change (it used to keep the color it was made with)
+    HudBar::set(%bar, 50);
+    HudTheme::set("frame", "#50b0e0");
+    HudBar::set(%bar, 60);
+    ControlsTest::check("bar follows the theme", HudKit::sameColor(Control::getId("PtBar" @ %g).fillColor, HudKit::color("#50b0e0")));
+    // My HUDs in the Studio
+    %back = Control::getId(%hn).position;
+    HudStudio::open();
+    HudStudio::parts();
+    ControlsTest::check("my huds steps aside", $HudStudio::Parts == 1 && HudStudio::shown("HudStudio") == 0 && HudStudio::shown("HudStudioSide") == 1 && HudLabel::getText($HudStudio::PPName) == "<f2>Nothing chosen");
+    %found = 0;
+    %ours = 0;
+    for (%i = 0; %i < HudSelect::count($HudStudio::PHudSel); %i++) {
+        if (Obj::get($HudStudio::PHudSel, "t" @ %i) == %hn) { %found = 1; }
+        if (String::findSubStr(Obj::get($HudStudio::PHudSel, "t" @ %i), "HudStudio") == 0) { %ours = 1; }
+    }
+    ControlsTest::check("my huds asks for a part first", HudLabel::getText($HudStudio::PAbout) == "<f2>click a part to color it");
+    ControlsTest::check("my huds lists the HUDs", %found == 1 && %ours == 0 && HudSelect::getIndex($HudStudio::PHudSel) == -1);
+    HudPanel::hide(%hp);
+    ControlsTest::check("my huds brings a HUD to the middle", HudStudio::partsHud(%hn) == 1 && Control::getId(%hn).position != %back && HudStudio::shown(%hn) == 1 && HudStudio::shown("HudStudioPick") == 1);
+    %k = $HudStudio::PIdx[%bn];
+    ControlsTest::check("my huds finds the parts", %k > 0 && String::len($HudStudio::PIdx["PtTog" @ %g]) > 0 && $HudStudio::PIdx[%bn @ "Text"] == "" && $HudStudio::PkN == $HudStudio::PN && $HudStudio::PR[%k] - $HudStudio::PL[%k] == 90);
+    HudStudio::partPick(%k);
+    ControlsTest::check("my huds picks a part", HudStudio::partKey() == %bn && $HudStudio::HiOn == 1 && HudLabel::getText($HudStudio::PPName) == "<f2>" @ %bn && HudLabel::getText($HudStudio::PPKind) == "<f2>Kind: HudBoxButton");
+    HudStudio::partSelect("frame");
+    ControlsTest::check("my huds shows the theme's color", HudLabel::getText($HudStudio::PPTok) == "<f2>frame: theme (" @ HudTheme::name() @ ")");
+    ControlsTest::check("my huds says what the place is on this part", HudLabel::getText($HudStudio::PAbout) == "<f2>this part's outline");
+    ControlsTest::check("my huds leaves a gap round the part", getWord(Control::getId("HudStudioHi" @ $HudStudio::HiGen @ "_0").position, 0) == $HudStudio::PL[%k] - 5 && $HudStudio::HiW == $HudStudio::PR[%k] - $HudStudio::PL[%k] + 4);
+    HudStudio::partColor("", "", "#2040e0");
+    ControlsTest::check("my huds gives a part its own color", HudTheme::part(%bn, "frame") == "2040e0" && HudKit::sameColor(%box.borderColor, HudKit::color("#2040e0")) && $HudStudio::PUP == 1 && HudLabel::getText($HudStudio::PPTok) == "<f2>frame: own #2040e0");
+    HudStudio::partUndo();
+    ControlsTest::check("my huds undo", HudTheme::part(%bn, "frame") == "" && $HudStudio::PUP == 0);
+    HudStudio::partRedo();
+    ControlsTest::check("my huds redo", HudTheme::part(%bn, "frame") == "2040e0" && $HudStudio::PUP == 1);
+    HudStudio::partTheme();
+    ControlsTest::check("my huds back to the theme color", HudTheme::part(%bn, "frame") == "" && HudKit::sameColor(%box.borderColor, HudKit::edgeColor()) && $HudStudio::PUP == 2);
+    ControlsTest::check("my huds knows what a part shows", HudStudio::partUses(%k, "on") == 1 && HudStudio::partUses(%k, "knob") == 0);
+    HudStudio::partPick(0);
+    ControlsTest::check("my huds picks the HUD's frame", HudStudio::partKey() == %hn && HudLabel::getText($HudStudio::PPKind) == "<f2>Kind: the HUD's frame" && HudLabel::getText($HudStudio::PAbout) == "<f2>HUD outline and tab");
+    HudStudio::partsDone();
+    ControlsTest::check("my huds done puts it all back", $HudStudio::Parts == 0 && Control::getId(%hn).position == %back && HudStudio::shown(%hn) == 0 && HudStudio::shown("HudStudioSide") == 0 && HudStudio::shown("HudStudioPick") == 0 && HudStudio::shown("HudStudio") == 1);
+    HudStudio::parts();
+    HudStudio::partsHud(%hn);
+    HudStudio::close();
+    ControlsTest::check("closing the Studio ends My HUDs too", $HudStudio::Parts == 0 && $HudStudio::Shown == 0 && Control::getId(%hn).position == %back && HudStudio::shown("HudStudioSide") == 0);
+    // clean up: no own colors left over from the test
+    HudTheme::setPart(%bn, "on", "");
+    HudTheme::setPart("PtTog" @ %g, "on", "");
+    HudTheme::setPart(%hn, "frame", "");
+    HudTheme::setPart("PtLate" @ %g, "frame", "");
+    ControlsTest::check("part colors cleaned up", String::findSubStr(HudTheme::parts(), "Pt") == -1);
     for (%i = 0; %i < 4; %i++) {
         HudTheme::set(getWord($HudTheme::Tokens, %i), getWord(%orig, %i));
     }

@@ -1741,11 +1741,22 @@ HudSelect::add(%s, "Night");
 
 `HudSelect::add(%select, "text")`, `HudSelect::set(%select, "text" or index)`, `HudSelect::get(%select)` and `HudSelect::getIndex(%select)`
 
-The index counts from 0 in the order you added the choices. `set` does not call the onChange function.
+The index counts from 0 in the order you added the choices. `set` does not call the onChange function. `set(%s, -1)` chooses nothing: the box shows only its title and `get` gives "".
 
 ```
 HudSelect::set(%s, "Night");
 %mode = HudSelect::get(%s);
+```
+
+### HudSelect::clear, count and setEmpty
+
+`HudSelect::clear(%select)`, `HudSelect::count(%select)` and `HudSelect::setEmpty(%select, "text")`
+
+`clear` takes every choice away so you can add them again (for a list that changes, like saved names); the drop-down list is made anew at the next click. `count` gives how many choices there are. `setEmpty` sets the text the box shows when nothing is chosen (after `set(%s, -1)`). A drop-down can sit in a `HudSection` inside a panel; its list opens under the box either way.
+
+```
+HudSelect::clear(%s);
+HudSelect::add(%s, "Day");
 ```
 
 ### HudSelect::onChange
@@ -4655,7 +4666,7 @@ import("std.hudmove");
 
 `HudMove::add("name")` and `HudMove::addAll()`
 
-Make a HUD movable by its control name (`chatDisplayHud`, `compassHud`, or the name of one of your own HUDs). `addAll` adds every HUD there is, except the grips of this library and of `std.hudsize` and the fixed 1 pixel ones; `HudMove::skip("name")` leaves one out. A HUD the game makes later (the flag HUD, the item HUD) is added when a match starts.
+Make a HUD movable by its control name (`chatDisplayHud`, `compassHud`, or the name of one of your own HUDs). `addAll` adds every HUD there is, except the grips of this library and of `std.hudsize`, the drop-down lists, menus and dimmed backdrops the HUD libraries make (each sets `$HudKit::Layer[name]`), and the fixed 1 pixel ones; `HudMove::skip("name")` leaves one out. A HUD the game makes later (the flag HUD, the item HUD) is added when a match starts.
 
 ```
 HudMove::add("chatDisplayHud");
@@ -4667,21 +4678,15 @@ HudMove::addAll();
 
 `HudMove::edit(1)`, `HudMove::flip()` and `HudMove::openKey("f6")`
 
-Edit mode shows a small orange square on the top left corner of every added HUD, with its name beside it. Drag the square to move the HUD. It snaps to the grid, and to the edges of the screen and of the other HUDs when it comes within 6 pixels (a thin orange line shows the edge it caught). `edit(0)` hides the squares again. Edit mode turns the mouse on and turning it off turns it off again. `openKey` binds a key to `flip`.
+Edit mode shows a small orange square on the top left corner of every added HUD, with its name beside it. Drag the square to move the HUD. It snaps to the grid, and to the edges of the screen and of the other HUDs when it comes within 6 pixels (a thin orange line shows the edge it caught). `edit(0)` hides the squares again. Edit mode turns the mouse on and turning it off turns it off again. `openKey` binds a key to `flip`. The squares are deleted when the game exits, so the game does not save them with its HUD layout.
 
 ```
 HudMove::openKey("f6");
 ```
 
-### HudMove::toolbar
+### Grid and saved layouts
 
-`HudMove::toolbar()`
-
-Opens the small Layout window: a switch for edit mode, the grid size (0, 8, 16 or 32), the list of saved layouts (click one to choose it), a box for a name and the buttons Save, Load, Delete and Reset every HUD.
-
-```
-HudMove::toolbar();
-```
+The grid size, the saved layouts and a map of your HUDs live in the Layout screen of `std.hudstudio` (open the Studio and press Layout at the top). Drag a box in the map to move that HUD; the grid, Snap to grid and the Save, Load, Delete, Reset every HUD and Rescan HUDs buttons are in the Properties panel on the right.
 
 ### HudMove::set, get, reset and resetAll
 
@@ -4718,7 +4723,7 @@ HudMove::useLayout("Fight");
 
 ## std.hudtheme: change the colors of every HUD
 
-A theme for every std.hud control: four colors, changed live, with presets and an editor window. Change one color and every panel, button, slider and list on the screen follows at once, including the ones from other scripts that use std.hud. The colors are saved in `hudtheme_saved.cs` in your config folder and come back next time you start.
+A theme for every std.hud control: four colors, changed live, with presets. To design a theme with a preview, use [std.hudstudio](#stdhudstudio-design-the-colors-of-every-hud). Change one color and every panel, button, slider and list on the screen follows at once, including the ones from other scripts that use std.hud. The colors are saved in `hudtheme_saved.cs` in your config folder and come back next time you start.
 
 ```
 import("std.hudtheme");
@@ -4746,6 +4751,16 @@ Put a whole set of four colors on at once. `tangerine`, `green` and `slate` are 
 HudTheme::use("slate");
 ```
 
+### HudTheme::name
+
+`HudTheme::name()`
+
+The theme that is set: the one you last put on with `use` (or saved with `save`), kept in `hudtheme_saved.cs` so it comes back next time. Changing one color keeps the name. When no theme was set this way (the colors came from a script of your own), it gives the preset whose colors are closest to the ones on the screen.
+
+```
+echo(HudTheme::name());
+```
+
 ### HudTheme::save and delete
 
 `HudTheme::save("name")` and `HudTheme::delete("name")`
@@ -4756,28 +4771,40 @@ Keep the four colors you have now under a name, or forget one you saved. The thr
 HudTheme::save("Mine");
 ```
 
-### HudTheme::editor
+### HudTheme::setPart and part
 
-`HudTheme::editor()`
+`HudTheme::setPart("key", "place", "#c03020")` and `HudTheme::part("key", "place")`
 
-Opens the Theme window: pick a place (frame, on, field, knob), drag in the color picker, and the whole screen changes as you go. Under it is the list of presets (click one to use it), a box for a name, and the buttons Save and Delete.
+Give one part of a HUD its own color for one place, so it no longer follows the theme. The key is the one you gave `Obj::named` for that part (a button, a slider, a list) or for the HUD itself (its frame and title tab). Pass `""` as the color to give the part the theme's color again. `part` gives the part's own color (without the #), or `""` when it uses the theme's. The theme still changes every other part, and the own colors are saved in `hudtheme_saved.cs` with the theme, so they come back next time. A part that is made later (after a restart, or when your script runs again) gets its own color as it is made.
 
 ```
-HudTheme::editor();
+HudTheme::setPart("OkBtn", "on", "#c03020");
+HudTheme::setPart("MyHud", "frame", "#148c40");
+echo(HudTheme::part("OkBtn", "on"));
+```
+
+### HudTheme::parts
+
+`HudTheme::parts()`
+
+Every own color that is set, as one string of three words each: the key, the place and the hex color.
+
+```
+echo(HudTheme::parts());   // OkBtn on c03020 MyHud frame 148c40
 ```
 
 ---
 
 ## std.hudstudio: design the colors of every HUD
 
-A theme designer in one window: a workspace of mock game screens made of real std.hud controls, an inspector for the colors, and undo and redo. It opens in the middle of the screen, sized to fit it (four fifths of the screen, at most 960 by 680), the first time you open it. It builds on `std.hudtheme`, which does the recoloring.
+A designer in one window, laid out like a paint program: a workspace in the middle, docked panels on the right, and the tools along the top. The workspace shows mock game screens made of real std.hud controls, or a map of your real HUDs for moving them. It opens in the middle of the screen, sized to fit it (95 percent of the screen), the first time you open it. It builds on `std.hudtheme`, which does the recoloring, and `std.hudmove`, which moves the HUDs.
 
 ```
 import("std.hudstudio");
 HudStudio::open();
 ```
 
-The window has a menu bar (File, Edit, View), Undo, Redo and Original buttons at the right end of the menu row, the list of themes on the left, a row of screen tabs above the workspace in the middle, and the inspector on the right. The status line at the bottom says which color place you are editing and how many undo and redo steps there are.
+The top row holds the File and Edit menus, the Theme drop-down (click it to pick a theme; it always shows the theme that is set, and changing a color keeps that name) with a name box, Save and Delete, and at the right end My HUDs, Layout, Original, Undo and Redo. (On a narrow window the theme controls get a row of their own.) The right side has three panels, one under the other: Color, Screens and Properties. The status line at the bottom says what you are doing, what a button just did, and how many undo and redo steps there are.
 
 ### HudStudio::open, close, flip and openKey
 
@@ -4789,25 +4816,51 @@ Open the Studio in the middle of the screen, close it, open it if it is shut and
 HudStudio::openKey("f8");
 ```
 
-### The workspace
+### The workspace and the Screens panel
 
-Click a tab above the workspace, or use View: Match (chat, compass, score, flag, bars and items), Scoreboard, Menu and Controls. They are copies built from real controls, so they recolor as you edit. Use a part (click a tab, a button or an item, drag a slider, switch a toggle, type in a box, pick a row) and the inspector jumps to the color place that part is made of.
+Click a screen in the Screens panel: Match (chat, compass, score, flag, bars and items), Scoreboard, Menu, or Controls (a card for every kind of control: tabs, buttons, switches, sliders, segments, a list, a text box and bars). They are copies built from real controls, so they recolor as you edit. Click any part of a screen (a box, a button, an item, a row or a tab, or drag a slider, switch a toggle, type in a box) and a blue box marks it, the Color panel jumps to the color place that part is made of, and the Properties panel shows it. Pressing an empty spot does nothing (it does not move the window).
 
-### The inspector
+### The Properties panel
 
-The four color places are `frame` (outlines), `on` (a chosen tab, row or switch), `field` (the dark fill of boxes) and `knob` (switch knobs and the edge of slider knobs). Choose one at the top, then click or drag in the color picker. Under it are a name box with Save and Delete for themes of your own, and a legend whose swatches show the colors now. Click a theme in the list on the left to put all four colors on at once.
+On a mock screen it shows the part you chose: its name, its kind (the std.hud control it is), its color place, and its position and size on the screen. With nothing chosen it says "Nothing chosen". On the Layout screen it holds the layout tools (see below).
+
+### The Layout screen
+
+Press Layout at the top; press it again to go back to the screen you were coloring. The map is a small copy of your real screen with one box for each HUD that `std.hudmove` knows (it looks for more each time you open it or press Rescan HUDs). Drag a box and the real HUD moves with it, snapped to the grid, and the box you moved is marked with the blue box. The map draws the grid as faint lines. The Properties panel holds:
+
+- HUD: a drop-down of every HUD in the map. Pick one to mark it; under it are its position and size.
+- Grid (8, 16, 32) and a Snap to grid check box. Choosing a size turns snapping on; with it off, HUDs go exactly where you drop them.
+- Saved layouts: click one in the list to put its name in the box, or type a new name, then Save, Load or Delete. Reset every HUD puts every HUD back where its script put it, and Rescan HUDs looks for new HUDs. The status line says what each button did.
+
+The Color panel stays beside the map, so you can recolor while you place HUDs. Layout moves are not part of Undo. This is the editor that used to be the small Layout window of `std.hudmove`; the F6 edit mode with orange squares on the real HUDs is still there.
+
+### The color places
+
+The four color places are `frame` (outlines), `on` (a chosen tab, row or switch), `field` (the dark fill of boxes) and `knob` (switch knobs and the edge of slider knobs). Each is a chip in the Color panel with a swatch of its color now; click a chip, then click or drag in the color picker under it. A line under the chips says what the place recolors. The Theme drop-down at the top puts all four colors of a theme on at once. To keep your own, type a name in the box beside it and press Save; Delete removes the one named in the box.
 
 ### Undo, redo and Original
 
 `HudStudio::undo()`, `HudStudio::redo()`, `HudStudio::revert()` and `HudStudio::compare()`
 
-Every change is a step, and the steps of one drag in the picker count as one. Undo and Redo are buttons at the right end of the menu row (a click lights the button for half a second) and are also in the Edit menu. Original shows the colors the Studio was opened with; press it again (it lights up and now says Mine) to come back to yours. Revert to start in the Edit menu puts the start colors back as a step you can undo.
+Every change is a step, and the steps of one drag in the picker count as one. Undo and Redo are buttons at the right end of the top row (a click lights the button for half a second) and are also in the Edit menu. Original shows the colors the Studio was opened with; press it again (it lights up and now says Mine) to come back to yours. Back to the start colors in the Edit menu puts the start colors back as a step you can undo.
 
 ### Export and import
 
 `HudStudio::export()` and `HudStudio::import()`
 
-File: Export theme opens a small dialog where you type a name and press OK or Cancel. OK writes the colors now to `hudtheme_NAME.cs` in the config folder. A name may use letters, digits, `_` and `-`. File: Import themes adds every `hudtheme_*.cs` file in the config folder to the theme list. A theme file is one line, so you can give it to a friend. Import skips names that are built in (green, tangerine, slate), and a file made after the game started is found at the next start.
+File: Export theme opens a small dialog where you type a name and press OK or Cancel; it starts with the name in the theme row, or the theme that is set when that is empty. OK writes the colors now to `hudtheme_NAME.cs` in the config folder. A name may use letters, digits, `_` and `-`. File: Import themes adds every `hudtheme_*.cs` file in the config folder to the theme list. A theme file is one line, so you can give it to a friend. Import skips names that are built in (green, tangerine, slate), and a file made after the game started is found at the next start.
+
+### HudStudio::parts
+
+`HudStudio::parts()`
+
+My HUDs: color your own HUDs part by part. Press My HUDs at the top (or call `parts`) and the Studio steps aside into a column on the right edge of the screen, titled My HUDs, with the same Color and Properties panels. Pick one of your HUDs in the drop-down at the top of the column: it comes to the middle of the screen. Click a part of it (a button, a switch, a slider, a bar, or an empty spot for the HUD's own frame and title tab) and a blue box marks it. The chips show the color places that part uses (a chip it does not use says so), and the picker gives that part its own color for the chosen place; every other part keeps following the theme. The Properties panel shows the part's name, its kind, whether the place has its own color or the theme's (`frame: theme (green)`), and its size. Use the theme color gives the part the theme's color again, and Undo and Redo step through your changes. Done (or the column's x) puts the HUD back where it was, hides it again if it was hidden, and brings the Studio back. A part that was never given a color uses the theme's, and the theme is green until you pick another. The own colors are kept with `HudTheme::setPart` (see std.hudtheme), so they are saved and come back next time.
+
+The list holds the HUDs made with `Obj::named` as a `HudPanel`: the std.hud windows of your own scripts. The Studio's own windows and the pop-ups of menus and drop-downs are left out.
+
+```
+HudStudio::parts();
+```
 
 ```
 HudStudio::export();
@@ -4827,7 +4880,7 @@ HudSize::add("ScoreGui", 400, 250);          // the Tab score screen
 HudSize::openKey("f7");                      // F7 shows and hides the grips
 ```
 
-A bigger HUD means more room, not bigger letters: the chat box shows more lines and the score screen shows more players. A HUD that is only a fixed picture (the health bar, the clock) does not stretch. The grips are hidden outside edit mode, so they never get in the way of play. The game only makes the score screen the first time you press Tab; `HudSize` watches for it and puts its grip on the menu's corner.
+A bigger HUD means more room, not bigger letters: the chat box shows more lines and the score screen shows more players. A HUD that is only a fixed picture (the health bar, the clock) does not stretch. The grips are hidden outside edit mode, so they never get in the way of play, and they are deleted when the game exits, so the game does not save them with its HUD layout (an old copy that a game saved before is deleted when a match starts). The game only makes the score screen the first time you press Tab; `HudSize` watches for it and puts its grip on the menu's corner.
 
 To try it: `exec("demos\hudsize_demo.cs"); HudSizeDemo::run();`.
 

@@ -1,5 +1,5 @@
-// hudtheme.cs  -  the colors of every std.hud control in four named places, changed live, with presets and an
-// editor window.
+// hudtheme.cs  -  the colors of every std.hud control in four named places, changed live, with presets. The
+// editor for them is std.hudstudio.
 //
 //   import("std.hudtheme");
 //
@@ -8,8 +8,12 @@
 //   HudTheme::use("tangerine");            // a whole set of four colors by name (also green and slate)
 //   HudTheme::save("Mine");                // keep the four colors you have now under a name
 //   HudTheme::presets();                   // the names, as one string
+//   HudTheme::name();                      // the theme that is set: the one last used or saved, else the closest
 //   HudTheme::delete("Mine");              // forget a preset you saved (the three built in stay)
-//   HudTheme::editor();                    // the Theme window: pick a color place, drag a color, pick or save presets
+//   HudTheme::setPart("OkBtn", "on", "#c03020");   // one part of a HUD gets its own color ("" = the theme's again)
+//   HudTheme::part("OkBtn", "on");         // "c03020", or "" when it uses the theme's
+//   HudTheme::parts();                     // every own color: "key place hex" three words each
+//   (the window to design a theme in is std.hudstudio: HudStudio::open())
 //
 // The four places:
 //   frame   the outlines of panels, boxes, fields and the track and knob edges
@@ -92,7 +96,12 @@ function HudTheme::paint(%c, %old, %new)
     for (%i = 0; %i < %count; %i++) {
         %k = Group::getObject(%c, %i);
         %name = Object::getName(%k);
-        if (String::findSubStr(%name, "HudThemeColor") == -1) {
+        // a part with its own color for the place being changed keeps it (std.hudstudio sets these)
+        %keep = 0;
+        if (String::len($HudTheme::Place) > 0 && String::len($HudKit::OwnKeys) > 0 && String::len(%name) > 0) {
+            %keep = String::len($HudKit::Own[HudKit::top(%name) @ "_" @ $HudTheme::Place]) > 0;
+        }
+        if (String::findSubStr(%name, "HudThemeColor") == -1 && %keep == 0) {
             %changed = 0;
             if (HudTheme::same(%k.borderColor, %old)) {
                 %k.borderColor = %new;
@@ -106,7 +115,10 @@ function HudTheme::paint(%c, %old, %new)
                 %k.selectBorderColor = %new;
                 %changed = 1;
             }
-            %n = %n + %changed + HudTheme::paint(%k, %old, %new);
+            %n = %n + %changed;
+        }
+        if (String::findSubStr(%name, "HudThemeColor") == -1) {
+            %n = %n + HudTheme::paint(%k, %old, %new);
         }
     }
     return %n;
@@ -139,7 +151,9 @@ function HudTheme::set(%token, %color)
         return 0;
     }
     %surfOld = HudKit::surfaceColor();        // menus and dialogs use a fill made from the field and frame colors
+    $HudTheme::Place = %token;
     %n = HudTheme::paint(playGui, HudKit::color(%old), HudKit::color(%new));
+    $HudTheme::Place = "";
     if (%token == "frame") {
         HudTheme::panels(HudKit::color(%old), HudKit::color(%new));
     }
@@ -149,9 +163,6 @@ function HudTheme::set(%token, %color)
         HudTheme::paint(playGui, %surfOld, HudKit::surfaceColor());
     }
     HudTheme::keep();
-    if ($HudTheme::EdMade == 1 && %token == $HudTheme::EdToken && $HudTheme::Dragging != 1) {
-        HudColor::set($HudTheme::EdColor, %new);              // the window shows the color it is now
-    }
     return %n;
 }
 
@@ -201,7 +212,7 @@ function HudTheme::find(%name)
     return "";
 }
 
-// put on all four colors of a preset; 1 if there is such a preset
+// put on all four colors of a preset; 1 if there is such a preset. It becomes the theme that is set.
 function HudTheme::use(%name)
 {
     %c = HudTheme::find(%name);
@@ -211,7 +222,53 @@ function HudTheme::use(%name)
     for (%i = 0; %i < 4; %i++) {
         HudTheme::set(getWord($HudTheme::Tokens, %i), getWord(%c, %i));
     }
+    $HudTheme::Name = %name;
+    HudTheme::keep();
     return 1;
+}
+
+// the theme that is set: the one last put on with use (or saved), as long as it is still a preset. When there is
+// none (the colors came from a script), the preset whose colors are closest to the colors on the screen.
+function HudTheme::name()
+{
+    if (String::len($HudTheme::Name) > 0 && String::len(HudTheme::find($HudTheme::Name)) > 0) {
+        return $HudTheme::Name;
+    }
+    return HudTheme::nearest($HudTheme::Cur);
+}
+
+// the preset closest to four hex colors (the sum of the differences of every channel)
+function HudTheme::nearest(%four)
+{
+    %best = "";
+    %bestD = 1000;
+    %names = HudTheme::presets();
+    for (%k = 0; getWord(%names, %k) != -1; %k++) {
+        %d = HudTheme::far(%four, HudTheme::find(getWord(%names, %k)));
+        if (%d < %bestD) {
+            %bestD = %d;
+            %best = getWord(%names, %k);
+        }
+    }
+    return %best;
+}
+
+// how far apart two sets of four hex colors are: every channel's difference (0 to 1 each), added up
+function HudTheme::far(%a, %b)
+{
+    %d = 0;
+    for (%i = 0; %i < 4; %i++) {
+        %x = HudKit::color(getWord(%a, %i));
+        %y = HudKit::color(getWord(%b, %i));
+        for (%j = 0; %j < 3; %j++) {
+            %e = getWord(%x, %j) - getWord(%y, %j);
+            if (%e < 0) {
+                %e = -%e;
+            }
+            %d = %d + %e;
+        }
+    }
+    return %d;
 }
 
 // keep the colors you have now under a name (a name used before is replaced; the built in names cannot be used)
@@ -227,6 +284,7 @@ function HudTheme::save(%name)
     }
     HudTheme::delete(%name);
     $HudTheme::Mine = $HudTheme::Mine @ %name @ " " @ $HudTheme::Cur;
+    $HudTheme::Name = %name;
     HudTheme::keep();
     return 1;
 }
@@ -257,17 +315,59 @@ function HudTheme::delete(%name)
         }
     }
     $HudTheme::Mine = %out;
+    if ($HudTheme::Name == %name) {
+        $HudTheme::Name = "";
+    }
     HudTheme::keep();
+}
+
+// ---- a part's own colors ----
+// One control of a HUD (a part: anything made with Obj::named) can have its own color for a place; the theme then
+// leaves that place of that part alone. std.hudstudio's My HUDs screen sets these; they are kept with the theme.
+
+// give a part its own color for a place (hex or "r g b"), or "" to give it the theme's again
+function HudTheme::setPart(%key, %place, %color)
+{
+    if (HudKit::setOwn(%key, %place, %color) != 1) {
+        return 0;
+    }
+    HudTheme::keep();
+    return 1;
+}
+
+// a part's own color for a place, hex, or "" when it uses the theme's
+function HudTheme::part(%key, %place)
+{
+    return $HudKit::Own[%key @ "_" @ %place];
+}
+
+// every own color, as "key place hex" groups of three words
+function HudTheme::parts()
+{
+    %out = "";
+    for (%i = 0; getWord($HudKit::OwnKeys, %i) != -1; %i++) {
+        %k = getWord($HudKit::OwnKeys, %i);
+        for (%j = 0; %j < 4; %j++) {
+            %p = getWord($HudTheme::Tokens, %j);
+            if (String::len($HudKit::Own[%k @ "_" @ %p]) > 0) {
+                %out = %out @ %k @ " " @ %p @ " " @ $HudKit::Own[%k @ "_" @ %p] @ " ";
+            }
+        }
+    }
+    return %out;
 }
 
 // ---- keeping it ----
 // The file holds "T frame on field knob" and then the presets you saved. The first word is always there, so the
 // variable is never empty (export does not write an empty one, and an old copy of the file would come back).
+// The name of the theme that is set goes in a second variable, "N name" (a file from before it had none).
 
 function HudTheme::keep()
 {
     $HudTheme::SavedFile = "T " @ $HudTheme::Cur @ $HudTheme::Mine;
-    export("$HudTheme::SavedFile", $HudTheme::File);
+    $HudTheme::SavedName = "N " @ $HudTheme::Name;
+    $HudTheme::SavedParts = "P " @ HudTheme::parts();
+    export("$HudTheme::Saved*", $HudTheme::File);
 }
 
 // the colors std.hud has when nothing was set: frame and on as std.hud answers now, field and knob from the table
@@ -276,8 +376,13 @@ function HudTheme::start()
     $HudTheme::Cur = HudKit::hex(HudKit::edgeColor()) @ " " @ HudKit::hex(HudKit::onColor()) @ " " @ HudKit::hex(HudKit::fieldColor()) @ " " @ HudKit::hex(HudKit::knobColor()) @ " ";
     $HudTheme::Mine = "";
     if (Lib::fileExists("hudtheme_saved.cs")) {
+        $HudTheme::SavedName = "";
+        $HudTheme::SavedParts = "";
         exec("hudtheme_saved.cs");
         %saved = $HudTheme::SavedFile;
+        if (getWord($HudTheme::SavedName, 0) == "N" && getWord($HudTheme::SavedName, 1) != -1) {
+            $HudTheme::Name = getWord($HudTheme::SavedName, 1);
+        }
         $HudTheme::Mine = "";
         for (%w = 5; getWord(%saved, %w) != -1; %w++) {
             $HudTheme::Mine = $HudTheme::Mine @ getWord(%saved, %w) @ " ";
@@ -289,87 +394,14 @@ function HudTheme::start()
                 HudTheme::set(getWord($HudTheme::Tokens, %i), getWord(%want, %i));
             }
         }
+        // the parts' own colors, "P key place hex ..."
+        %parts = $HudTheme::SavedParts;
+        if (getWord(%parts, 0) == "P") {
+            for (%w = 1; getWord(%parts, %w + 2) != -1; %w = %w + 3) {
+                HudKit::setOwn(getWord(%parts, %w), getWord(%parts, %w + 1), getWord(%parts, %w + 2));
+            }
+        }
     }
 }
 
 HudTheme::start();
-
-// ---- the Theme window ----
-// Pick one of the four places at the top, drag the color, and everything on the screen follows. The list holds the
-// presets (click one to put it on); type a name and press Save to keep what you have now, Delete to forget a preset
-// you saved.
-
-function HudTheme::editor()
-{
-    %p = Obj::named("HudThemeBar", "HudPanel", 240, 60, 212, 318, 2);
-    HudPanel::setTitle(%p, "Theme");
-    if ($HudTheme::EdMade != 1) {
-        $HudTheme::EdMade = 1;
-        $HudTheme::EdToken = "frame";
-        %s = Obj::named("HudThemeSeg", "HudSegment", %p, 10, 30, 48);
-        HudSegment::add(%s, "frame");
-        HudSegment::add(%s, "on");
-        HudSegment::add(%s, "field");
-        HudSegment::add(%s, "knob");
-        HudSegment::onChange(%s, "HudTheme::edToken", "");
-        $HudTheme::EdSeg = %s;
-        %c = Obj::named("HudThemeColor", "HudColor", %p, 10, 60);
-        HudColor::onChange(%c, "HudTheme::edColor", "");
-        $HudTheme::EdColor = %c;
-        %l = Obj::named("HudThemeList", "HudList", %p, 10, 192, 190, 64);
-        HudList::onPick(%l, "HudTheme::edPick", "");
-        $HudTheme::EdList = %l;
-        $HudTheme::EdName = Obj::named("HudThemeNameBox", "HudInput", %p, 10, 262, 190);
-        %b = Obj::named("HudThemeSave", "HudBoxButton", %p, 10, 288, 90, "Save");
-        HudBoxButton::onClick(%b, "HudTheme::edSave", "");
-        %b = Obj::named("HudThemeDelete", "HudBoxButton", %p, 110, 288, 90, "Delete");
-        HudBoxButton::onClick(%b, "HudTheme::edDelete", "");
-    }
-    HudSegment::set($HudTheme::EdSeg, $HudTheme::EdToken);
-    HudColor::set($HudTheme::EdColor, HudTheme::get($HudTheme::EdToken));
-    HudTheme::edFill();
-    HudPanel::show(%p);
-    cursorOn(MainWindow);
-}
-
-function HudTheme::edFill()
-{
-    HudList::clear($HudTheme::EdList);
-    for (%k = 0; getWord(HudTheme::presets(), %k) != -1; %k++) {
-        HudList::add($HudTheme::EdList, getWord(HudTheme::presets(), %k));
-    }
-}
-
-// a place was chosen: show its color in the picker (this does not change anything)
-function HudTheme::edToken(%arg, %number, %label)
-{
-    $HudTheme::EdToken = %label;
-    HudColor::set($HudTheme::EdColor, HudTheme::get(%label));
-}
-
-// the color was dragged
-function HudTheme::edColor(%arg, %rgb, %hex)
-{
-    $HudTheme::Dragging = 1;                  // the picker made this change, so it is not set again from here
-    HudTheme::set($HudTheme::EdToken, %hex);
-    $HudTheme::Dragging = 0;
-}
-
-function HudTheme::edPick(%arg, %text, %index)
-{
-    HudTheme::use(%text);
-    HudInput::set($HudTheme::EdName, %text);
-    HudColor::set($HudTheme::EdColor, HudTheme::get($HudTheme::EdToken));
-}
-
-function HudTheme::edSave(%arg, %label)
-{
-    HudTheme::save(HudInput::get($HudTheme::EdName));
-    HudTheme::edFill();
-}
-
-function HudTheme::edDelete(%arg, %label)
-{
-    HudTheme::delete(HudInput::get($HudTheme::EdName));
-    HudTheme::edFill();
-}

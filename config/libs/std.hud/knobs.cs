@@ -361,7 +361,7 @@ function HudDial::draw(%this)
     %lit = floor(%f * 10 + 0.5);
     if (%lit != Obj::get(%this, "lit")) {
         Obj::set(%this, "lit", %lit);
-        %on = HudKit::edgeColor();
+        %on = HudKit::tint(%name, "frame");
         for (%i = 0; %i < 11; %i++) {
             %d = Control::getId(%name @ "D" @ %i);
             if (%i <= %lit) {

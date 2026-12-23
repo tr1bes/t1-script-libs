@@ -133,6 +133,7 @@ function HudBoxButton::init(%this, %panel, %x, %y, %w, %label)
             %c = "0.172549 0.6 0.070588";
         }
         %o.borderColor = %c;
+        HudKit::own(%o, %key @ "Box");
     }
     // the text is its own label at an exact spot (the center tag does not center in a small
     // label); the button goes on top of it, with no text, so a click anywhere on the box is caught
@@ -198,6 +199,7 @@ function HudKit::box(%panelName, %name, %x, %y, %w, %h, %fill, %edge)
         %o.border = "True";
         %o.borderColor = %edge;
     }
+    HudKit::own(%o, %name);
 }
 
 // the fill of the dark fields (slider tracks, input boxes, off switches) and the light knobs: set
@@ -271,11 +273,160 @@ function HudKit::onColor()
     return HudKit::color($HudKit::OnColor);
 }
 
+// ---- a part's own colors ----
+// A part is a control made with Obj::named (a button, a slider, a HUD's frame). std.hudstudio can give one part its
+// own color for a color place (frame, on, field or knob); the theme then leaves that place of that part alone.
+//   $HudKit::Own[key @ "_" @ place]   the part's own color, hex ("" = the theme's)
+//   $HudKit::OwnKeys                  the keys that have one, as words
+// A part draws with game controls named after its key (a box button "Ok" makes OkBox, OkText and OkClick), and the
+// pieces it makes for itself (the label of a box button) belong to it too.
+
+// the theme's color for a place, "r g b"
+function HudKit::theme(%place)
+{
+    if (%place == "on") { return HudKit::onColor(); }
+    if (%place == "field") { return HudKit::fieldColor(); }
+    if (%place == "knob") { return HudKit::knobColor(); }
+    return HudKit::edgeColor();
+}
+
+// 1 if a control of this class is a piece of the one that made it (std.hud controls other than the containers a
+// script fills itself)
+function HudKit::piece(%key)
+{
+    %c = $Obj::ClassOf[%key];
+    return String::findSubStr(%c, "Hud") == 0 && %c != "HudPanel" && %c != "HudTab" && %c != "HudSection";
+}
+
+// the key of the part a game control belongs to: the longest named key its name starts with, then up through the
+// controls that made it as a piece. "" if none.
+function HudKit::top(%name)
+{
+    %was = $HudKit::TopOf[%name];           // remembered: names do not change ("-" = none)
+    if (%was == "-") {
+        return "";
+    }
+    if (String::len(%was) > 0) {
+        return %was;
+    }
+    %p = "";
+    for (%l = String::len(%name); %l > 0; %l--) {
+        if (String::len(%p) == 0) {
+            %s = String::getSubStr(%name, 0, %l);
+            if ($Obj::Known[%s] == 1) {
+                %p = %s;
+            }
+        }
+    }
+    if (String::len(%p) == 0) {
+        $HudKit::TopOf[%name] = "-";
+        return "";
+    }
+    for (%i = 0; %i < 8; %i++) {
+        %m = $Obj::MadeIn[%p];
+        if (String::len(%m) > 0 && HudKit::piece(%m)) {
+            %p = %m;
+        }
+    }
+    $HudKit::TopOf[%name] = %p;
+    return %p;
+}
+
+// the color a game control should have for a place: its part's own color, else the theme's
+function HudKit::tint(%name, %place)
+{
+    if (String::len($HudKit::OwnKeys) > 0) {
+        %own = $HudKit::Own[HudKit::top(%name) @ "_" @ %place];
+        if (String::len(%own) > 0) {
+            return HudKit::color(%own);
+        }
+    }
+    return HudKit::theme(%place);
+}
+
+// a game control was just made with the theme's colors: give it its part's own colors
+function HudKit::own(%o, %name)
+{
+    if (String::len($HudKit::OwnKeys) == 0 || %o == -1) {
+        return;
+    }
+    %top = HudKit::top(%name);
+    for (%i = 0; %i < 4; %i++) {
+        %place = getWord("frame on field knob", %i);
+        %own = $HudKit::Own[%top @ "_" @ %place];
+        if (String::len(%own) > 0) {
+            HudKit::swap(%o, HudKit::theme(%place), HudKit::color(%own));
+        }
+    }
+}
+
+// every color of one game control that is %old becomes %new
+function HudKit::swap(%o, %old, %new)
+{
+    if (HudKit::sameColor(%o.borderColor, %old)) { %o.borderColor = %new; }
+    if (HudKit::sameColor(%o.fillColor, %old)) { %o.fillColor = %new; }
+    if (HudKit::sameColor(%o.selectBorderColor, %old)) { %o.selectBorderColor = %new; }
+    if (HudKit::sameColor(%o.ghostBorderColor, %old)) { %o.ghostBorderColor = %new; }
+    if (HudKit::sameColor(%o.selectFillColor, %old)) { %o.selectFillColor = %new; }
+    if (HudKit::sameColor(%o.ghostFillColor, %old)) { %o.ghostFillColor = %new; }
+}
+
+// give a part its own color for a place (hex or "r g b"; "" goes back to the theme's): what is on the screen follows
+function HudKit::setOwn(%key, %place, %color)
+{
+    if (String::len(%key) == 0 || String::findSubStr(" frame on field knob ", " " @ %place @ " ") == -1) {
+        return 0;
+    }
+    %old = HudKit::tint(%key, %place);
+    %hex = "";
+    if (String::len(%color) > 0) {
+        %hex = HudKit::hex(HudKit::color(%color));
+    }
+    $HudKit::Own[%key @ "_" @ %place] = %hex;
+    // the list of keys with any own color
+    %any = 0;
+    for (%i = 0; %i < 4; %i++) {
+        if (String::len($HudKit::Own[%key @ "_" @ getWord("frame on field knob", %i)]) > 0) {
+            %any = 1;
+        }
+    }
+    %out = "";
+    for (%i = 0; getWord($HudKit::OwnKeys, %i) != -1; %i++) {
+        if (getWord($HudKit::OwnKeys, %i) != %key) {
+            %out = %out @ getWord($HudKit::OwnKeys, %i) @ " ";
+        }
+    }
+    if (%any == 1) {
+        %out = %out @ %key @ " ";
+    }
+    $HudKit::OwnKeys = %out;
+    $HudKit::TopOf[%key] = %key;
+    %new = HudKit::tint(%key, %place);
+    if (HudKit::sameColor(%old, %new) == 0) {
+        HudKit::ownWalk(playGui, %key, %old, %new);
+    }
+    return 1;
+}
+
+// repaint the game controls of one part below %c from %old to %new
+function HudKit::ownWalk(%c, %key, %old, %new)
+{
+    %count = Group::objectCount(%c);
+    for (%i = 0; %i < %count; %i++) {
+        %k = Group::getObject(%c, %i);
+        %name = Object::getName(%k);
+        if (String::len(%name) > 0 && %name != "false" && String::findSubStr(%name, %key) == 0 && HudKit::top(%name) == %key) {
+            HudKit::swap(%k, %old, %new);
+        }
+        HudKit::ownWalk(%k, %key, %old, %new);
+    }
+}
+
 function HudBoxButton::setOn(%this, %on)
 {
     %o = Control::getId(Obj::get(%this, "box"));
     if (%on == 1) {
-        %o.fillColor = HudKit::onColor();
+        %o.fillColor = HudKit::tint(Obj::get(%this, "box"), "on");
     }
     else {
         %o.fillColor = "0 0 0";

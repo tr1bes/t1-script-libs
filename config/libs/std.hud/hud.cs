@@ -250,6 +250,7 @@ function HudPanel::makeFrame(%this, %w, %h)
         HudKit::addChild(%name, %outline);
         %o.border = "True";
         %o.borderColor = %color;
+        HudKit::own(%o, %outline);
     }
     HudPanel::setTitle(%this, "");
 }
@@ -278,6 +279,7 @@ function HudPanel::setTitle(%this, %title)
         %t.borderColor = $HudKit::TabColor[%name];
         %t.opaque = "True";
         %t.fillColor = "0 0 0";
+        HudKit::own(%t, %tab);
         newObject(%text, FearGuiFormattedText, 32, 2, %tw - 10, 16);   // 7 pixels each side (checked on screen)
         addToSet(%path, %text);
         // the close box: top right, bottom edge on the outline's top line, right edge
@@ -289,6 +291,7 @@ function HudPanel::setTitle(%this, %title)
         %x.borderColor = $HudKit::TabColor[%name];
         %x.opaque = "True";
         %x.fillColor = "0 0 0";
+        HudKit::own(%x, %name @ "CloseBox");
         newObject(%name @ "CloseX", FearGuiFormattedText, %cx + 8, 1, 12, 16);   // the x sits 2 pixels higher than the -
         addToSet(%path, %name @ "CloseX");
         Control::SetValue(%name @ "CloseX", HudText::color(2) @ "x");
@@ -300,6 +303,7 @@ function HudPanel::setTitle(%this, %title)
         %m.borderColor = $HudKit::TabColor[%name];
         %m.opaque = "True";
         %m.fillColor = "0 0 0";
+        HudKit::own(%m, %name @ "MinBox");
         newObject(%name @ "MinText", FearGuiFormattedText, %mx + 8, 3, 12, 16);
         addToSet(%path, %name @ "MinText");
         Control::SetValue(%name @ "MinText", HudText::color(2) @ "-");

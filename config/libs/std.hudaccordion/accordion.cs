@@ -153,7 +153,7 @@ function HudAccordion::layout(%this)
         %b = Control::getId(%name @ "B" @ %i);
         %b.position = %x @ " " @ %cy;
         if (%open == 1) {
-            %b.fillColor = HudKit::onColor();
+            %b.fillColor = HudKit::tint(%name @ "B" @ %i, "on");
         }
         else {
             %b.fillColor = "0 0 0";

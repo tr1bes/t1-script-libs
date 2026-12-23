@@ -29,6 +29,7 @@ function HudMenuBar::init(%this, %panel, %x, %y)
     Obj::set(%this, "n", 0);                        // the number of items made; they are numbered from 1
     Obj::set(%this, "open", 0);                     // how many menus are open, one inside the next
     $HudMenuBar::KidN[%this @ "_r"] = 0;
+    $HudKit::Layer[%name @ "Catch"] = 1;           // not a HUD: std.hudmove leaves it out
     %catch = Obj::named(%name @ "Catch", "HudPanel", 0, 0, 100, 100, 0);
     Obj::set(%this, "catch", %catch);
     if (HudKit::check() && $HudKit::LabelMade[%name @ "CatchBtn"] != 1) {
@@ -144,6 +145,7 @@ function HudMenuBar::showNode(%this, %node, %ax, %ay)
         $HudMenuBar::Built[%this @ "_" @ %node] = %kids;
         $HudMenuBar::Gen = $HudMenuBar::Gen + 1;
         %pn = %name @ "Pop" @ %node @ "g" @ $HudMenuBar::Gen;
+        $HudKit::Layer[%pn] = 1;
         %pop = Obj::named(%pn, "HudPanel", 0, 0, %w, %h, 1);
         %g = Obj::named(%pn @ "Grid", "HudGrid", %pop, 2, -19, %w - 4, %rows);
         Obj::set(%g, "noHead", 1);

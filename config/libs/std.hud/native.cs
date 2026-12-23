@@ -24,7 +24,7 @@ function HudBar::init(%this, %panel, %x, %y, %w, %h)
     Obj::set(%this, "min", 0);
     Obj::set(%this, "max", 100);
     Obj::set(%this, "v", 0);
-    Obj::set(%this, "color", HudKit::edgeColor());
+    Obj::set(%this, "color", "");               // "" = the frame color, read each time (it follows the theme)
     if (HudKit::check() && $HudKit::LabelMade[%name] != 1) {
         $HudKit::LabelMade[%name] = 1;
         instant SimGui::ProgressCtrl %name {
@@ -82,6 +82,9 @@ function HudBar::set(%this, %v)
     }
     Control::setValue(Obj::get(%this, "name"), %f);
     %c = Obj::get(%this, "color");
+    if (String::len(%c) == 0) {
+        %c = HudKit::tint(Obj::get(%this, "name"), "frame");
+    }
     if (String::len(Obj::get(%this, "warnAt")) > 0 && %f < Obj::get(%this, "warnAt")) {
         %c = Obj::get(%this, "warnColor");
     }
@@ -140,6 +143,7 @@ function HudInput::init(%this, %panel, %x, %y, %w)
         %o.ghostBorderColor = HudKit::edgeColor();
         %o.selectFillColor = HudKit::fieldColor();
         %o.ghostFillColor = HudKit::fieldColor();
+        HudKit::own(%o, %name);
         // the game draws a green line under the text that no color setting changes: cover it with the
         // fill color, and redraw the bottom edge in the frame color
         HudKit::box(Obj::get(%panel, "name"), %name @ "Cov", %x + 1, %y + 15, %w - 2, 3, HudKit::fieldColor(), "");
@@ -219,6 +223,9 @@ function HudInput::entered(%this)
 //   %s = Obj::named("Mode", "HudSelect", %panel, 20, 40, 200, "Mode");   // x, y, width, title shown before the choice
 //   HudSelect::add(%s, "Day");  HudSelect::add(%s, "Night");  HudSelect::add(%s, "Auto");
 //   HudSelect::set(%s, "Night");  HudSelect::get(%s);  HudSelect::getIndex(%s);
+//   HudSelect::clear(%s);                                                 // take every choice away (to fill it again)
+//   HudSelect::set(%s, -1);                                               // nothing chosen: the box shows only the title
+//   HudSelect::setEmpty(%s, "none");                                      // ...or this text when nothing is chosen
 //   HudSelect::onChange(%s, "MyMod::mode", arg);                          // MyMod::mode(arg, text, index)
 // A drop-down drawn in your colors: a box showing the choice, and a list that opens under it when you
 // click the box (click it again to close). The choices stay in the order you add them; the index counts
@@ -276,10 +283,26 @@ function HudSelect::getIndex(%this)
 
 function HudSelect::get(%this)
 {
+    if (Obj::get(%this, "sel") < 0) {
+        return "";
+    }
     return Obj::get(%this, "t" @ Obj::get(%this, "sel"));
 }
 
-// choose by text or by index (this does not call the onChange function)
+// the text the box shows when nothing is chosen
+function HudSelect::setEmpty(%this, %text)
+{
+    Obj::set(%this, "empty", %text);
+    HudSelect::draw(%this);
+}
+
+// how many choices there are
+function HudSelect::count(%this)
+{
+    return Obj::get(%this, "n");
+}
+
+// choose by text or by index, or -1 for nothing chosen (this does not call the onChange function)
 function HudSelect::set(%this, %which)
 {
     %n = Obj::get(%this, "n");
@@ -288,9 +311,19 @@ function HudSelect::set(%this, %which)
             %which = %i;
         }
     }
-    if (%which >= 0 && %which < %n) {
+    if (%which >= -1 && %which < %n) {
         Obj::set(%this, "sel", %which);
     }
+    HudSelect::draw(%this);
+}
+
+// take every choice away, so it can be filled again (the list is made anew at the next click)
+function HudSelect::clear(%this)
+{
+    HudSelect::close(%this);
+    Obj::set(%this, "n", 0);
+    Obj::set(%this, "sel", -1);
+    Obj::set(%this, "built", -1);
     HudSelect::draw(%this);
 }
 
@@ -304,6 +337,9 @@ function HudSelect::onChange(%this, %fn, %arg)
 function HudSelect::draw(%this)
 {
     %text = HudSelect::get(%this);
+    if (Obj::get(%this, "sel") < 0) {
+        %text = Obj::get(%this, "empty");
+    }
     if (String::len(Obj::get(%this, "title")) > 0) {
         %text = Obj::get(%this, "title") @ ": " @ %text;
     }
@@ -360,6 +396,7 @@ function HudSelect::open(%this)
         Obj::set(%this, "built", %n);
         Obj::set(%this, "gen", Obj::get(%this, "gen") + 1);
         %pn = Obj::get(%this, "name") @ "Pop" @ Obj::get(%this, "gen");
+        $HudKit::Layer[%pn] = 1;                    // a pop-up, not a HUD: std.hudmove leaves it out
         %pop = Obj::named(%pn, "HudPanel", 0, 0, %w, %h, 1);
         %g = Obj::named(%pn @ "Grid", "HudGrid", %pop, 2, -19, %w - 4, %rows);
         Obj::set(%g, "noHead", 1);
@@ -373,11 +410,21 @@ function HudSelect::open(%this)
         Obj::set(%this, "grid", %g);
     }
     %pop = Obj::get(%this, "pop");
-    %pp = Control::getPosition(Obj::get(Obj::get(%this, "panel"), "name"));
-    %ax = getWord(%pp, 0) + Obj::get(%this, "x");
-    %ay = getWord(%pp, 1) + Obj::get(%this, "y") + 20;
+    // where the box is on the screen: add up the positions of its panel and of the containers it sits in
+    // (a drop-down in a HudSection inside a panel)
+    %bx = Obj::get(%this, "x");
+    %by = Obj::get(%this, "y");
+    %o = Obj::get(%this, "panel");
+    for (%k = 0; %k < 6 && String::len(Obj::get(%o, "name")) > 0; %k++) {
+        %pp = Control::getPosition(Obj::get(%o, "name"));
+        %bx = %bx + getWord(%pp, 0);
+        %by = %by + getWord(%pp, 1);
+        %o = Obj::get(%o, "panel");
+    }
+    %ax = %bx;
+    %ay = %by + 20;
     if (%ay + %h > getWord(playGui.extent, 1)) {
-        %ay = getWord(%pp, 1) + Obj::get(%this, "y") - %h;
+        %ay = %by - %h;
     }
     Control::getId(Obj::get(%pop, "name")).position = %ax @ " " @ %ay;
     HudGrid::select(Obj::get(%this, "grid"), Obj::get(%this, "sel"));

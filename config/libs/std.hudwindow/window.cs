@@ -37,6 +37,7 @@ function HudModal::init(%this, %w, %h, %title)
     Obj::set(%this, "h", %h);
     Obj::set(%this, "n", 0);
     Obj::set(%this, "dismiss", 0);
+    $HudKit::Layer[%name @ "Back"] = 1;            // the dark backdrop is not a HUD: std.hudmove leaves it out
     %back = Obj::named(%name @ "Back", "HudPanel", 0, 0, getWord(playGui.extent, 0), getWord(playGui.extent, 1), 1);
     %box = Obj::named(%name @ "Box", "HudPanel", 0, 0, %w, %h, 2);
     Obj::set(%this, "back", %back);

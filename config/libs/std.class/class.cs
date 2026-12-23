@@ -331,9 +331,18 @@ function Obj::named(%key, %class, %a0, %a1, %a2, %a3, %a4)
     if (Obj::isLoaded(%key)) {
         return $Obj::Named[%key];
     }
+    // who made what: the key is known from now on (also while its constructor runs), with its class and the
+    // key of the named object whose constructor was running when it was made ("" if none). std.hud uses this
+    // to tell a control's own pieces (the label of a box button) from the controls beside it.
+    $Obj::Known[%key] = 1;
+    $Obj::ClassOf[%key] = %class;
+    $Obj::MadeIn[%key] = $Obj::Making;
+    %outer = $Obj::Making;
+    $Obj::Making = %key;
     $Obj::NewKey = %key;
     %obj = Obj::new(%class, %a0, %a1, %a2, %a3, %a4);
     $Obj::NewKey = "";
+    $Obj::Making = %outer;
     $Obj::Named[%key] = %obj;
     return %obj;
 }
