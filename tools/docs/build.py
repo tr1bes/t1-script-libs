@@ -5,16 +5,16 @@
 docs/START-HERE.md and docs/SPEC.md are written by hand. Edit them directly. This script makes what
 can be made from them and from the code, and checks the rest:
 
-  1. The contents lists of both docs are rewritten from their headings.
+  1. START-HERE.md's contents table is rewritten from its headings. SPEC.md is reference only.
   2. config/libs/<library>/helpdoc.cs  -  what std.help shows in the game, one file in each
      library folder. Every "### Function" section of START-HERE.md becomes one Help::add line
      (name, the `signature`, the first paragraph) and its first code block becomes Help::line
      lines. The import system's help goes in config/libs/helpdoc.cs, beside lib.cs.
-  3. tools/docs/T1-Script-Libraries.md  -  SPEC.md followed by every file under config/ (not
+  3. tools/docs/T1-Script-Libraries.md  -  START-HERE.md and SPEC.md followed by every file under config/ (not
      committed; see .gitignore in this folder).
   4. Checks. It prints PROBLEM lines and exits with 1 if:
        - a heading slug is used twice, or a link goes to a heading that is not there;
-       - a library under config/libs is not mentioned in START-HERE.md, SPEC.md or README.md;
+       - a library under config/libs is not mentioned in START-HERE.md or README.md;
        - a doc quotes a library version that is not the current one;
        - START-HERE.md documents a function that is not defined in config/libs;
        - a function that a library's header comment lists as public is never named in START-HERE.md.
@@ -56,48 +56,9 @@ def headings(doc):
 
 # ------------------------------------------------------------ contents lists
 
-def make_toc(doc, first_heading, last_before, top_level):
-    """Contents lines for the headings from first_heading up to the line starting with last_before."""
-    lines = doc.split("\n")
-    s = next(i for i, l in enumerate(lines) if l == first_heading)
-    if first_heading == "## Contents":
-        s = next(i for i, l in enumerate(lines) if i > s and l == "---")      # headings after the list itself
-    if last_before is None:
-        e = len(lines)
-    else:
-        e = next(i for i, l in enumerate(lines) if i > s and l.startswith(last_before))
-    out, fence = [], False
-    for ln in lines[s:e]:
-        if ln.startswith("```"):
-            fence = not fence
-        m = None if fence else re.match(r"(#{2,6}) (.*)", ln)
-        if m and m.group(2).strip() != "Contents":
-            t = m.group(2).strip()
-            out.append(("- " if len(m.group(1)) == top_level else "  - ") + "[%s](#%s)" % (t, slug(t)))
-    return out
-
-
-def fix_toc(path, first_heading, last_before, top_level):
-    """Rewrite the contents list of a doc from its headings. True if the file changed."""
-    lines = read(path).split("\n")
-    gen = make_toc("\n".join(lines), first_heading, last_before, top_level)
-    gen = [g for g in gen if not g.startswith("- [Quick start]")]
-    gen.insert(0, "- [Quick start](#quick-start)")
-    i0 = next(i for i, l in enumerate(lines) if l.startswith("- [Quick start]"))
-    i1 = i0
-    while i1 < len(lines) and (lines[i1].startswith("- [") or lines[i1].startswith("  - [")):
-        i1 += 1
-    new = lines[:i0] + gen + lines[i1:]
-    if new == lines:
-        return False
-    with open(path, "w", newline="") as f:
-        f.write("\n".join(new))
-    return True
-
-
-# SPEC.md's contents: one row per category, each library a link to its section.
+# START-HERE.md's contents: one row per category, each library a link to its section.
 # A new library goes in one of these rows; until it does, it shows under "Not sorted yet".
-SPEC_CATEGORIES = [
+CATEGORIES = [
     ("Writing scripts", "class signal hook once help test mock trace"),
     ("Game info and events", "events match roster item phase stats session goals listen when watch"),
     ("HUDs and screens", "hud hudaccordion hudchart huddock hudlayout hudmenubar hudmove hudsize hudstudio hudtheme hudwindow scoreboard textfit toast chattabs"),
@@ -108,29 +69,28 @@ SPEC_CATEGORIES = [
 ]
 
 
-def fix_spec_contents(path):
-    """Rewrite SPEC.md's contents as a table of library categories. True if the file changed."""
+def fix_contents(path):
+    """Rewrite START-HERE.md's contents as a table of library categories. True if the file changed."""
     lines = read(path).split("\n")
-    c = next(i for i, l in enumerate(lines) if l == "### Contents")
-    e = next(i for i, l in enumerate(lines) if i > c and (l.startswith("#") or l == "---"))
-    goals = next(i for i, l in enumerate(lines) if l.startswith("## 1. Goals"))
+    c = lines.index("## Contents")
+    e = next(i for i, l in enumerate(lines) if i > c and l == "---")
     first, others, fence = {}, [], False
-    for ln in lines[e:goals]:
+    for ln in lines[e:]:
         if ln.startswith("```"):
             fence = not fence
-        m = None if fence else re.match(r"### (.*)", ln)
+        m = None if fence else re.match(r"## (.*)", ln)
         if not m:
             continue
         t = m.group(1).strip()
         if t.startswith("std."):
             lib = t.split(":")[0].split()[0][4:]            # "std.hud panels: ..." -> "hud"
             first.setdefault(lib, slug(t))                   # the library's first section
-        elif t != "Contents":
+        else:
             others.append("[%s](#%s)" % (t, slug(t)))
     gen = ["", "Start with the [Quick start](#quick-start). Each library name links to its section.", "",
            "| Category | Libraries |", "|---|---|"]
     placed = set()
-    for name, libs in SPEC_CATEGORIES:
+    for name, libs in CATEGORIES:
         have = sorted(l for l in libs.split() if l in first)
         placed.update(have)
         if have:
@@ -331,7 +291,7 @@ def check_libs(start, spec, problems):
     for lib in sorted(os.listdir(ROOT + "config/libs")):
         if not lib.startswith("std."):
             continue
-        for label, text in (("START-HERE.md", start), ("SPEC.md", spec), ("README.md", readme)):
+        for label, text in (("START-HERE.md", start), ("README.md", readme)):
             if lib not in text:
                 problems.append("%s does not mention %s" % (label, lib))
         manifest = read(ROOT + "config/libs/%s/library.cs" % lib)
@@ -444,11 +404,9 @@ def check_public(start, problems):
 
 
 def main():
-    # the contents lists are made from the headings
-    if fix_toc(ROOT + "docs/START-HERE.md", "## Contents", None, 2):
-        print("START-HERE.md: contents list rewritten")
-    if fix_spec_contents(ROOT + "docs/SPEC.md"):
-        print("SPEC.md: contents list rewritten")
+    # the contents table is made from the headings
+    if fix_contents(ROOT + "docs/START-HERE.md"):
+        print("START-HERE.md: contents table rewritten")
     start = read(ROOT + "docs/START-HERE.md")
     spec = read(ROOT + "docs/SPEC.md")
 
@@ -461,7 +419,7 @@ def main():
         os.remove(old)
 
     with open(os.path.join(HERE, "T1-Script-Libraries.md"), "w", newline="") as f:
-        f.write(make_everything(spec))
+        f.write(make_everything(start.rstrip("\n") + "\n\n" + spec))
     print("T1-Script-Libraries.md written")
 
     check_doc("START-HERE.md", start, problems)
