@@ -728,10 +728,10 @@ function ControlsTest::theme()
     %tg = Obj::named("CtlThemeToggle" @ $ControlsTest::Gen, "HudToggle", %tp, 10, 90, "Sound");
     %box = Obj::get(%b, "box");
     %n = HudTheme::set("frame", "#3070d0");
-    ControlsTest::check("theme frame repaints controls", %n > 0 && HudTheme::same(Control::getId(%box).borderColor, HudKit::color("#3070d0")));
-    ControlsTest::check("theme frame repaints a panel outline", HudTheme::same(Control::getId(Obj::get(%tp, "outline")).borderColor, HudKit::color("#3070d0")));
+    ControlsTest::check("theme frame repaints controls", %n > 0 && HudKit::sameColor(Control::getId(%box).borderColor, HudKit::color("#3070d0")));
+    ControlsTest::check("theme frame repaints a panel outline", HudKit::sameColor(Control::getId(Obj::get(%tp, "outline")).borderColor, HudKit::color("#3070d0")));
     ControlsTest::check("theme get and std.hud variable", HudTheme::get("frame") == "3070d0" && HudKit::hex(HudKit::edgeColor()) == "3070d0");
-    ControlsTest::check("theme on repaints a chosen button", HudTheme::set("on", "#206040") > 0 && HudTheme::same(Control::getId(%box).fillColor, HudKit::color("#206040")));
+    ControlsTest::check("theme on repaints a chosen button", HudTheme::set("on", "#206040") > 0 && HudKit::sameColor(Control::getId(%box).fillColor, HudKit::color("#206040")));
     ControlsTest::check("theme field repaints tracks", HudTheme::set("field", "#101830") > 0 && HudKit::hex(HudKit::fieldColor()) == "101830");
     ControlsTest::check("surface differs from field", !HudKit::sameColor(HudKit::surfaceColor(), HudKit::fieldColor()));
     HudKit::box(Obj::get(%tp, "name"), "CtlThemeSurf" @ $ControlsTest::Gen, 150, 100, 40, 20, HudKit::surfaceColor(), "");
@@ -743,10 +743,10 @@ function ControlsTest::theme()
     HudKit::swapFill(Control::getId(Obj::get(%tp, "name")), HudKit::surfaceColor(), "1 0 0");
     ControlsTest::check("swapFill changes a fill", HudKit::sameColor(Control::getId("CtlThemeSurf" @ $ControlsTest::Gen).fillColor, "1 0 0"));
     ControlsTest::check("theme knob repaints knobs", HudTheme::set("knob", "#ffeecc") > 0 && HudKit::hex(HudKit::knobColor()) == "ffeecc");
-    ControlsTest::check("theme knob repaints the slider knob", HudTheme::same(Control::getId(Obj::get(%sl, "name") @ "K").borderColor, HudKit::color("#ffeecc")));
+    ControlsTest::check("theme knob repaints the slider knob", HudKit::sameColor(Control::getId(Obj::get(%sl, "name") @ "K").borderColor, HudKit::color("#ffeecc")));
     ControlsTest::check("theme same color changes nothing", HudTheme::set("knob", "#ffeecc") == 0);
     %b2 = Obj::named("CtlThemeBtn2" @ $ControlsTest::Gen, "HudBoxButton", %tp, 100, 30, 80, "New");
-    ControlsTest::check("theme new controls use the colors", HudTheme::same(Control::getId(Obj::get(%b2, "box")).borderColor, HudKit::color("#3070d0")));
+    ControlsTest::check("theme new controls use the colors", HudKit::sameColor(Control::getId(Obj::get(%b2, "box")).borderColor, HudKit::color("#3070d0")));
     ControlsTest::check("theme unknown place", HudTheme::set("nothing", "#ffffff") == 0);
     ControlsTest::check("theme preset", HudTheme::use("slate") == 1 && HudTheme::get("frame") == "6aa0d0" && HudTheme::get("knob") == "e0ecf8");
     ControlsTest::check("theme preset that is not there", HudTheme::use("nonesuch") == 0);
@@ -925,7 +925,7 @@ function ControlsTest::parts()
         if (Obj::get($HudStudio::PHudSel, "t" @ %i) == %hn) { %found = 1; }
         if (String::findSubStr(Obj::get($HudStudio::PHudSel, "t" @ %i), "HudStudio") == 0) { %ours = 1; }
     }
-    ControlsTest::check("my huds asks for a part first", HudLabel::getText($HudStudio::PAbout) == "<f2>click a part to color it");
+    ControlsTest::check("my huds asks for a part first", HudLabel::getText($HudStudio::PAbout) == "<f2>Select a part to color");
     ControlsTest::check("my huds lists the HUDs", %found == 1 && %ours == 0 && HudSelect::getIndex($HudStudio::PHudSel) == -1);
     HudPanel::hide(%hp);
     ControlsTest::check("my huds brings a HUD to the middle", HudStudio::partsHud(%hn) == 1 && Control::getId(%hn).position != %back && HudStudio::shown(%hn) == 1 && HudStudio::shown("HudStudioPick") == 1);

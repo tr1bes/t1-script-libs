@@ -50,20 +50,6 @@ function Mock::isOn(%target)
     return 0;
 }
 
-function Mock::paramList(%names)
-{
-    %names = String::Replace(%names, "%", "");
-    %out = "";
-    %n = Str::wordCount(%names);
-    for (%i = 0; %i < %n; %i++) {
-        if (%i > 0) {
-            %out = %out @ ", ";
-        }
-        %out = %out @ "%" @ getWord(%names, %i);
-    }
-    return %out;
-}
-
 // ", %name, %stat"  for passing the arguments on (empty when there are none)
 function Mock::argList(%names)
 {
@@ -83,7 +69,7 @@ function Mock::start(%target, %names)
     }
     $Mock::NextId = $Mock::NextId + 1;
     %hook = "Mock::h" @ $Mock::NextId;
-    eval("function " @ %hook @ "(" @ Mock::paramList(%names) @ ") { %r = Mock::answer(\"" @ %target @ "\"" @ Mock::argList(%names) @ "); halt %r; }");
+    eval("function " @ %hook @ "(" @ Str::paramList(%names) @ ") { %r = Mock::answer(\"" @ %target @ "\"" @ Mock::argList(%names) @ "); halt %r; }");
     if (!isFunction(%hook)) {
         echo("std.mock: this game could not define a function from text with eval, so mocking is not available.");
         return 0;

@@ -53,21 +53,6 @@ function Trace::isOn(%target)
     return 0;
 }
 
-// "name stat"  ->  "%name, %stat"
-function Trace::paramList(%names)
-{
-    %names = String::Replace(%names, "%", "");
-    %out = "";
-    %n = Str::wordCount(%names);
-    for (%i = 0; %i < %n; %i++) {
-        if (%i > 0) {
-            %out = %out @ ", ";
-        }
-        %out = %out @ "%" @ getWord(%names, %i);
-    }
-    return %out;
-}
-
 // "name stat"  ->  %name @ ", " @ %stat    (code text that joins them for printing)
 function Trace::shownList(%names)
 {
@@ -95,7 +80,7 @@ function Trace::on(%target, %names)
     %id = $Trace::NextId;
     %before = "Trace::b" @ %id;
     %after = "Trace::a" @ %id;
-    %params = Trace::paramList(%names);
+    %params = Str::paramList(%names);
     %shown = Trace::shownList(%names);
 
     eval("function " @ %before @ "(" @ %params @ ") { Trace::enter(\"" @ %target @ "\", " @ %shown @ "); }");

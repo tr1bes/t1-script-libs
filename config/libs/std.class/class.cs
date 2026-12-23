@@ -31,19 +31,22 @@ function Str::eq(%a, %b)
 // counted by looking for spaces instead.
 function Str::wordCount(%s)
 {
-    %n = 0;
-    while (String::len(%s) > 0 && %n < 256) {
-        %sp = String::findSubStr(%s, " ");
-        if (%sp < 0) {
-            %n++;
-            return %n;
+    return Lib::wordCount(%s);
+}
+
+// "a b" (with or without % signs) as the parameter list "%a, %b"
+function Str::paramList(%names)
+{
+    %names = String::Replace(%names, "%", "");
+    %out = "";
+    %n = Str::wordCount(%names);
+    for (%i = 0; %i < %n; %i++) {
+        if (%i > 0) {
+            %out = %out @ ", ";
         }
-        if (%sp > 0) {
-            %n++;
-        }
-        %s = String::getSubStr(%s, %sp + 1, 9999);
+        %out = %out @ "%" @ getWord(%names, %i);
     }
-    return %n;
+    return %out;
 }
 
 // ------------------------------------------------------------

@@ -258,7 +258,7 @@ function HudStudio::fillThemes()
 function HudStudio::sameFour(%a, %b)
 {
     for (%i = 0; %i < 4; %i++) {
-        if (!HudTheme::same(HudKit::color(getWord(%a, %i)), HudKit::color(getWord(%b, %i)))) {
+        if (!HudKit::sameColor(HudKit::color(getWord(%a, %i)), HudKit::color(getWord(%b, %i)))) {
             return 0;
         }
     }
@@ -510,7 +510,7 @@ function HudStudio::canvas(%s, %key, %w, %h)
 function HudStudio::head(%s, %key, %y, %w, %text)
 {
     HudKit::box(Obj::get(%s, "name"), %key, 0, %y, %w, 20, HudKit::surfaceColor(), HudKit::edgeColor());
-    HudStudio::text(%s, %key @ "T", 8, %y + 3, %w - 16, %text);
+    HudStudio::text(%s, %key @ "T", 8, %y + 1, %w - 16, %text);
 }
 
 // a panel of the right column: a title band, and a see-through stop under the panel (a press on an empty spot
@@ -1004,7 +1004,7 @@ function HudStudio::build()
     HudStudio::panel(%li, "HudStudioBLay", %iw, 392, "Properties");
     HudStudio::text(%li, "HudStudioLayHudT", %px, 33, 34, "<f2>HUD");
     $HudStudio::LayHudSel = Obj::named("HudStudioLayHudSel", "HudSelect", %li, %px + 36, 30, %cw - 36, "");
-    HudSelect::setEmpty($HudStudio::LayHudSel, "pick a HUD");
+    HudSelect::setEmpty($HudStudio::LayHudSel, "Choose a HUD");
     HudSelect::onChange($HudStudio::LayHudSel, "HudStudio::layHudPick", "");
     $HudStudio::LayPos = HudStudio::text(%li, "HudStudioLayPos", %px, 60, %cw, "");
     $HudStudio::LaySize = HudStudio::text(%li, "HudStudioLaySize", %px, 80, %cw, "");
@@ -1310,7 +1310,7 @@ function HudStudio::layProps()
     if (%k < 0 || %k >= $HudStudio::LayN) {
         HudSelect::set($HudStudio::LayHudSel, -1);
         HudStudio::ptext($HudStudio::LayPos, "Drag a box in the map");
-        HudStudio::ptext($HudStudio::LaySize, "or pick a HUD above");
+        HudStudio::ptext($HudStudio::LaySize, "or choose a HUD above");
         return;
     }
     %c = Control::getId($HudStudio::LayHud[%k]);
@@ -1520,7 +1520,7 @@ function HudStudio::sideBuild()
     %h = Obj::named("HudStudioSHud", "HudSection", %p, 8, 28, %iw, 56);
     HudStudio::panel(%h, "HudStudioSBHud", %iw, 56, "HUD");
     $HudStudio::PHudSel = Obj::named("HudStudioSHudSel", "HudSelect", %h, %px, 28, %cw, "");
-    HudSelect::setEmpty($HudStudio::PHudSel, "pick a HUD");
+    HudSelect::setEmpty($HudStudio::PHudSel, "Choose a HUD");
     HudSelect::onChange($HudStudio::PHudSel, "HudStudio::partHudPick", "");
     HudSection::place(%h, 8, 28, 1);
 
@@ -1616,7 +1616,7 @@ function HudStudio::parts()
     HudPanel::attach($HudStudio::Side);
     HudStudio::partSelect("frame");
     HudStudio::partProps();
-    HudStudio::partSay("Pick one of your HUDs above");
+    HudStudio::partSay("Choose one of your HUDs above");
     cursorOn(MainWindow);
 }
 
@@ -1902,10 +1902,10 @@ function HudStudio::partProps()
     %place = $HudStudio::PPlace;
     if (String::len(%key) == 0) {
         HudColor::set($HudStudio::PColor, HudTheme::get(%place));
-        HudStudio::ptext($HudStudio::PAbout, "click a part to color it");
+        HudStudio::ptext($HudStudio::PAbout, "Select a part to color");
         HudStudio::ptext($HudStudio::PPName, "Nothing chosen");
         if (String::len($HudStudio::PHud) == 0) {
-            HudStudio::ptext($HudStudio::PPKind, "Pick a HUD above");
+            HudStudio::ptext($HudStudio::PPKind, "Choose a HUD above");
         }
         else {
             HudStudio::ptext($HudStudio::PPKind, "Click any part of it");

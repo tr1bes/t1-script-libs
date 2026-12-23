@@ -74,19 +74,6 @@ function HudTheme::apply(%token, %hex)
 
 // ---- painting what is on the screen ----
 
-// 1 if two "r g b" colors are the same to within a hair
-function HudTheme::same(%a, %b)
-{
-    for (%i = 0; %i < 3; %i++) {
-        %d = getWord(%a, %i) - getWord(%b, %i);
-        if (%d < 0) { %d = 0 - %d; }
-        if (%d > 0.012) {
-            return 0;
-        }
-    }
-    return 1;
-}
-
 // every control below %c that has the old color gets the new one; gives how many were changed. The picker in the
 // Theme window (named HudThemeColor...) is left alone: its cells hold the colors you pick from.
 function HudTheme::paint(%c, %old, %new)
@@ -103,15 +90,15 @@ function HudTheme::paint(%c, %old, %new)
         }
         if (String::findSubStr(%name, "HudThemeColor") == -1 && %keep == 0) {
             %changed = 0;
-            if (HudTheme::same(%k.borderColor, %old)) {
+            if (HudKit::sameColor(%k.borderColor, %old)) {
                 %k.borderColor = %new;
                 %changed = 1;
             }
-            if (HudTheme::same(%k.fillColor, %old)) {
+            if (HudKit::sameColor(%k.fillColor, %old)) {
                 %k.fillColor = %new;
                 %changed = 1;
             }
-            if (HudTheme::same(%k.selectBorderColor, %old)) {
+            if (HudKit::sameColor(%k.selectBorderColor, %old)) {
                 %k.selectBorderColor = %new;
                 %changed = 1;
             }
@@ -130,7 +117,7 @@ function HudTheme::panels(%old, %new)
 {
     for (%i = 0; getWord($HudKit::PanelList, %i) != -1; %i++) {
         %p = getWord($HudKit::PanelList, %i);
-        if (HudTheme::same($HudKit::TabColor[%p], %old)) {
+        if (HudKit::sameColor($HudKit::TabColor[%p], %old)) {
             $HudKit::TabColor[%p] = %new;
         }
     }
