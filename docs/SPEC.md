@@ -723,7 +723,7 @@ Map::incr(%f, "Zed");
 
 | Function | Purpose |
 |---|---|
-| `HudPanel::setTitle(%p, "text")` | title on the tab; the tab resizes to fit it each time |
+| `HudPanel::setTitle(%p, "text")` | title on the tab; the tab fits it again on every title change and every resize |
 | `HudPanel::setColor(%p, "r g b")` | outline and tab border color |
 | `HudPanel::collapse(%p)`, `expand`, `toggle` | minimize to the tab (the container is resized with `.extent`) and restore; clicking the `-` box toggles |
 | `HudPanel::onClose(%p, "Fn", arg)`, `HudPanel::close(%p)` | the `x` box in the top right corner hides the panel, then calls `Fn(arg)` |

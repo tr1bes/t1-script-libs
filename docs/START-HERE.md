@@ -1137,7 +1137,7 @@ HudPanel::setTitle($P, "My panel");
 
 `HudPanel::setTitle(%panel, "text")`
 
-Set the title on the tab. The tab fits itself to the title each time you change it; a title too long for the panel is cut with "...". A framed panel needs a width of at least 150. The content area starts 28 pixels from the top of the panel, below the tab.
+Set the title on the tab. The tab fits itself to the title each time you change it and each time the panel is resized; a title too long for the panel is cut with "...", and shows in full again when the panel grows. A framed panel needs a width of at least 150. The content area starts 28 pixels from the top of the panel, below the tab.
 
 ### HudPanel::center
 

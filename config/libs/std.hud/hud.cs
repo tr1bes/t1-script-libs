@@ -320,14 +320,25 @@ function HudPanel::setTitle(%this, %title)
     }
     Obj::set(%this, "tab", %text);
     Obj::set(%this, "title", %title);
-    // fit the title box to the text, every time the title changes
-    %shown = Text::fit(%title, Obj::get(%this, "w") - 96);
+    HudPanel::fitTitle(%this);
+}
+
+// fit the title box to the title and the panel's width: when the title changes and
+// when the panel is resized, so a title set before the panel got its size shows in full
+function HudPanel::fitTitle(%this)
+{
+    %name = Obj::get(%this, "name");
+    if ($HudKit::LabelMade[%name @ "Tab"] != 1) {
+        return;
+    }
+    %shown = Text::fit(Obj::get(%this, "title"), Obj::get(%this, "w") - 96);
+    Obj::set(%this, "titleShown", %shown);   // what the tab shows (formatted text cannot be read back)
     %tw = Text::width(%shown) + 14;
-    %t = Control::getId(%tab);
+    %t = Control::getId(%name @ "Tab");
     %t.extent = %tw @ " 18";
-    %x = Control::getId(%text);
+    %x = Control::getId(%name @ "TabText");
     %x.extent = (%tw - 10) @ " 16";
-    Control::SetValue(%text, HudText::color(2) @ HudText::escape(%shown));
+    Control::SetValue(%name @ "TabText", HudText::color(2) @ HudText::escape(%shown));
 }
 
 // Minimize: hide everything in the panel but the title tab. Click the - box to toggle,
@@ -470,7 +481,7 @@ function HudPanel::setSize(%this, %w, %h)
     }
 }
 
-// the new size: the panel, its frame and its title boxes; then your onResize function
+// the new size: the panel, its frame, its title boxes and the title; then your onResize function
 function HudPanel::applySize(%this, %w, %h)
 {
     %name = Obj::get(%this, "name");
@@ -504,6 +515,7 @@ function HudPanel::applySize(%this, %w, %h)
     Control::getId(%name @ "MinBox").position = (%cx - 22) @ " 2";
     Control::getId(%name @ "MinText").position = (%cx - 22 + 8) @ " 3";
     Control::getId(%name @ "TabBtn").position = (%cx - 22 + 1) @ " 3";
+    HudPanel::fitTitle(%this);
     %fn = Obj::get(%this, "sizeFn");
     if (String::len(%fn) > 0) {
         Fn::call(%fn, Obj::get(%this, "sizeArg"), %w, %h);

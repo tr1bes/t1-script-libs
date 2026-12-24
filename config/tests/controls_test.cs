@@ -85,6 +85,14 @@ function ControlsTest::run()
 function ControlsTest::basics(%p)
 {
     echo("basics");
+    // a title set while the panel is small is fitted again when the panel grows
+    %tp = Obj::named("CtlTitlePanel" @ $ControlsTest::Gen, "HudPanel", 340, 40, 100, 80, 2);
+    HudPanel::setTitle(%tp, "Model Viewer");
+    ControlsTest::check("title cut on a small panel", Obj::get(%tp, "titleShown") != "Model Viewer");
+    HudPanel::setSize(%tp, 300, 80);
+    ControlsTest::check("title fitted again on resize", Obj::get(%tp, "titleShown") == "Model Viewer");
+    ControlsTest::check("title box grows with the title", getWord(Control::getId(Obj::get(%tp, "name") @ "Tab").extent, 0) > 60);
+    HudPanel::hide(%tp);
     %l = Obj::named("CtlLabel" @ $ControlsTest::Gen, "HudLabel", %p, 10, 30, 100, 16);
     HudLabel::setText(%l, "hello");
     ControlsTest::check("label text", HudLabel::getText(%l) == "hello");
